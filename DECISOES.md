@@ -289,6 +289,19 @@ Cada item cita o commit do TesteApp (`git show <hash>`).
   vai pedir (identidade de usuário no analytics, chaves e trilha do Crashlytics, Mixpanel no Android). A validade da
   assinatura fora do `EntitlementKind` do Android não é defeito: é decisão registrada (a Play só devolve assinatura
   vigente).
+- **Publicado (17/11):**
+  - CoreKit iOS 0.1.9: `CoreKitNetwork` (o `NetworkKit` com os 174 testes, mais tempos limite, interceptadores e logger
+    do app, cabeçalhos e URL mascarados como parâmetros). CoreKit-Android 0.1.8: módulo `network`.
+  - CoreKit iOS 0.1.10 / Android 0.1.9: `CollectionPolicy` configurável, vários observadores no `NavigationDiagnostics`
+    (só iOS), `appAccountToken`/`obfuscatedAccountId` na compra, ordem dos produtos, chaves padrão do `ReviewGate` (só
+    iOS), CloudKit no `PersistentStore` (só iOS) e a correção do período de carência (só iOS).
+  - CoreKit iOS 0.1.11 / Android 0.1.10: `setUserID`, `setCrashKey`, `addBreadcrumb` (o último id é reenviado quando os
+    motores começam ou a chave volta) e o módulo `mixpanel` no Android.
+  - Cada peça nova tem teste provado por mutação nas duas plataformas.
+- **Na migração do Homer:** trocar `import NetworkKit` por `import CoreKitNetwork` (`NetworkServiceProtocol` →
+  `NetworkServing`) e apagar `Shared/NetworkKit`; no Android, trocar as peças genéricas de `core/network` pelas do
+  módulo `network` (o cabeçalho `X-Homer-No-Retry` vira `NO_RETRY_HEADER`), deixando envelopes, `HomerAuthPolicy`,
+  `SessionTokenRefresher` e uploads no app; juntar Sentry e analytics com `addObserver`; usar `setUserID` no login.
 - **Por quê:** o dono apontou que o CoreKit vai além do Homer; eu tinha avaliado a API da rede pelo uso do Homer.
 - **Nos apps:** nada muda até a migração; depois, cada app sobe de versão e usa o que precisar.
 
