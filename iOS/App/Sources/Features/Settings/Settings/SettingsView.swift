@@ -21,7 +21,6 @@ struct SettingsView: View {
             }
         }
         .navigationTitle("Ajustes")
-        .screenView("settings")
     }
 }
 

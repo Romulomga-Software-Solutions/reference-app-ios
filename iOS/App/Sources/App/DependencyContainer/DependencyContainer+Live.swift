@@ -1,3 +1,4 @@
+import CoreKitNavigation
 import Foundation
 
 extension DependencyContainer {
@@ -6,6 +7,7 @@ extension DependencyContainer {
     static func live(options: LaunchOptions) -> DependencyContainer? {
         let settings = AppSettings(defaults: .standard)
         let telemetry = FirebaseTelemetry(enabled: settings.telemetryEnabled, isAllowed: true)
+        reportScreens(to: telemetry)
 
         switch StoreFactory.open(forceDegraded: options.forceDegradedStore) {
         case .healthy(let modelContainer):
@@ -14,5 +16,11 @@ extension DependencyContainer {
         case .degraded:
             return nil
         }
+    }
+
+    /// Every screen the user sees reaches the telemetry by its route's name: the navigation already reports each
+    /// visible route (tab, push, sheet), so no screen reports itself. `routeName` never carries data.
+    static func reportScreens(to telemetry: any TelemetryLogging) {
+        NavigationDiagnostics.observe { route in telemetry.screen(route) }
     }
 }

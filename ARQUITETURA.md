@@ -90,7 +90,7 @@ iOS/
     ├── Sources/Components          views usadas por duas ou mais telas (recebem valores e closures)
     ├── Sources/Data                SwiftData (SchemaV1 + MigrationPlan), TesteAppStore, StoreStream, StoreFactory, SampleData,
     │                               Settings/AppSettings (preferências)
-    ├── Sources/Services            Telemetry (lista fechada AppEvent), Clock (AppClock)
+    ├── Sources/Services            Telemetry (lista fechada AppEvent; as telas chegam sozinhas pelo nome da rota), Clock
     ├── Shared/A11y                 identificadores de acessibilidade (app e UI tests)
     ├── Tests                       espelha Sources: Features/<Feature>/<Tela>/, Data/, Mocks/, Architecture/
     └── UITests                     XCUITest

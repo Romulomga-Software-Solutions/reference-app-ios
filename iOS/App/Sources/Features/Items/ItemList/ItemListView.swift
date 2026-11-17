@@ -25,7 +25,6 @@ struct ItemListView: View {
                     .accessibilityIdentifier(A11yID.itemsAdd)
                 }
             }
-            .screenView("items")
             .task { await viewModel.observe() }
     }
 

@@ -37,7 +37,6 @@ struct ItemEditorView: View {
                 .accessibilityIdentifier(A11yID.itemSave)
             }
         }
-        .screenView("item_editor")
         .task { viewModel.load() }
         .onAppear {
             // Focus is the view's: only when the sheet first opens on a new item.

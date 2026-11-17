@@ -19,10 +19,6 @@ final class DependencyContainer {
     let clock: AppClock
     let telemetry: any TelemetryLogging
 
-    // MARK: - Built on the roots
-
-    let screenTracker: ScreenTracker
-
     /// Kept alive with the store's context.
     private let modelContainer: ModelContainer
 
@@ -33,6 +29,5 @@ final class DependencyContainer {
         self.clock = clock
         self.telemetry = telemetry
         store = TesteAppStore(context: modelContainer.mainContext, telemetry: telemetry)
-        screenTracker = ScreenTracker { [telemetry] in telemetry.screen($0) }
     }
 }

@@ -72,7 +72,7 @@ struct ArchitectureTests {
     @Test func theRulesLeaveTheAllowedFormsAlone() throws {
         let found = try Self.check(Self.rules(models: ["Item"]), on: [
             "Features/A/AView.swift": ".task { await viewModel.load() }\n.task { await viewModel.observe() }\n",
-            "Components/Planted.swift": "@Environment(\\.screenTracker) private var screenTracker\n",
+            "Components/Planted.swift": "@Environment(\\.dismiss) private var dismiss\n",
             "Services/Clock/Clock.swift": "NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { _ in }\n",
             "App/DependencyContainer/DependencyContainer+Launch.swift": "ProcessInfo.processInfo.arguments\n",
             "App/RootView.swift": "struct RootView: View {\n",
