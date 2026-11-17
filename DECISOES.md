@@ -273,6 +273,25 @@ Cada item cita o commit do TesteApp (`git show <hash>`).
   analytics; o comentário diz que o envio é do CoreKit).
 - **Nos apps:** achatar as features de uma tela; ajudas de teste soltas vão para dentro do teste que as usa.
 
+## 24. CoreKit pensado para um app qualquer, e a rede entra nele
+
+- **Regra (no `CLAUDE.md` do CoreKit e do CoreKit-Android, e na tabela "onde pôr"):** API pública e pontos de extensão
+  se avaliam pelo que um app qualquer precisaria, não pelo que os apps de hoje usam. Nada fixo que o app deveria
+  escolher (argumentos, chaves, ordem, nomes); vira parâmetro com o comportamento de hoje como padrão. Funcionalidade
+  grande (níveis de assinatura, consumíveis, ofertas promocionais) entra quando o primeiro app precisa, mas o desenho
+  atual não pode impedi-la. Saiu do CoreKit iOS a regra "só é público o que um app usa".
+- **Rede:** o `NetworkKit` do Homer vira o `CoreKitNetwork` (iOS) e a parte genérica da rede do Homer Android vira o
+  módulo `network` do CoreKit-Android, arrumados antes de entrar (pastas por assunto, nomes, comentários em inglês) e
+  com toda a API pública mantida. Os Homers trocam o import só na fase de migração.
+- **Avaliação do resto do CoreKit (17/11):** portas a abrir (`CollectionPolicy` configurável, vários observadores no
+  `NavigationDiagnostics`, `appAccountToken` na compra, ordem dos produtos, padrão nas chaves do `ReviewGate`, CloudKit
+  no `PersistentStore`), um possível defeito (período de carência da assinatura no iOS) e funcionalidades que o Homer
+  vai pedir (identidade de usuário no analytics, chaves e trilha do Crashlytics, Mixpanel no Android). A validade da
+  assinatura fora do `EntitlementKind` do Android não é defeito: é decisão registrada (a Play só devolve assinatura
+  vigente).
+- **Por quê:** o dono apontou que o CoreKit vai além do Homer; eu tinha avaliado a API da rede pelo uso do Homer.
+- **Nos apps:** nada muda até a migração; depois, cada app sobe de versão e usa o que precisar.
+
 ## 13. Textos e localização (documentado nesta revisão; sem mudança de código)
 
 - **Regra (recomendada ao dono; ele pediu para documentar tudo, vetar se não concordar):** o String Catalog é o

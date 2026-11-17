@@ -418,7 +418,7 @@ esqueleto só tem gravações síncronas no SwiftData; o primeiro `SingleFlight`
 | Tela no analytics | nada: chega pelo `routeName` da rota | idem |
 | Outro serviço de analytics (Mixpanel…) | um motor a mais em `Analytics.start(engines:)` no `+Live`; se o CoreKit não tem o motor, ele entra no CoreKit | `CompositeAnalyticsSink` |
 | Teste de ViewModel | o mesmo caminho da tela, em `Tests/Features/` (`<Tela>ViewModelTests.swift`); ajuda de um teste só fica `private` nele, e `Mocks/` guarda só dublês | `test/.../feature/<x>/<tela>/` |
-| Padrão não visual que outro app repete | CoreKit (tag nova), nunca cópia aqui | CoreKit-Android |
+| Padrão não visual que outro app repete | CoreKit (tag nova), nunca cópia aqui. No CoreKit, API pública e pontos de extensão se avaliam pelo que um app qualquer precisaria, não pelo que os apps de hoje usam; nada fixo que o app deveria escolher; funcionalidade grande entra quando o primeiro app precisa, sem o desenho impedi-la (`CLAUDE.md` dos dois CoreKits) | CoreKit-Android |
 | Padrão visual que outro app repete | DSKit (tag nova) | DSKit-Android |
 
 ## Testes: cada regra testada uma vez, onde ela mora
