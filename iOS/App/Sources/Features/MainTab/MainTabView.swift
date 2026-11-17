@@ -4,7 +4,7 @@ import SwiftUI
 
 /// The tab shell. It gets the `ScreenBuilder`, never the container: each tab's host builds its screens through it.
 struct MainTabView: View {
-    let screens: ScreenBuilder
+    let screenBuilder: ScreenBuilder
 
     @State private var tabs = TabNavigation<Destination>(selection: .items)
     @State private var itemsCoordinator = AppCoordinator()
@@ -12,12 +12,12 @@ struct MainTabView: View {
 
     var body: some View {
         TabNavigationRoot(tabNavigation: tabs) {
-            NavigationHost(.items, coordinator: itemsCoordinator, viewBuilder: screens.screen(for:))
+            NavigationHost(.items, coordinator: itemsCoordinator, viewBuilder: screenBuilder.screen(for:))
                 .tabItem { Label("Itens", systemImage: "tray.full.fill") }
                 .tag(Destination.items)
                 .accessibilityIdentifier(A11yID.tabItems)
 
-            NavigationHost(.settings, coordinator: settingsCoordinator, viewBuilder: screens.screen(for:))
+            NavigationHost(.settings, coordinator: settingsCoordinator, viewBuilder: screenBuilder.screen(for:))
                 .tabItem { Label("Ajustes", systemImage: "gearshape.fill") }
                 .tag(Destination.settings)
                 .accessibilityIdentifier(A11yID.tabSettings)
