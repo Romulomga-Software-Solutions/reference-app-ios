@@ -1,0 +1,143 @@
+# Decisões da revisão do TesteApp (2026-11-17)
+
+O dono revisou o TesteApp ponto a ponto. **O TesteApp é o esqueleto de todos os apps** (Homer, Minha Micro Área,
+Recibo Já, Canetto, MagicPick e os que vierem): todos seguem a mesma arquitetura, e cada um guarda só as suas poucas
+nuances no próprio `CLAUDE.md`. Cada decisão abaixo tem o que mudou, por quê, o que foi descartado e o que conferir
+em cada app ao migrar ("Nos apps"); o Homer aparece como exemplo porque é o maior. O desenho final está no
+[`ARQUITETURA.md`](ARQUITETURA.md); este arquivo é o registro do caminho.
+
+**Como o Claude Code fica configurado (ordem combinada):**
+
+1. Terminar a revisão aqui.
+2. `CLAUDE.md` global: os princípios e as regras de todos os apps, apontando o esqueleto como referência (não mais o
+   Homer).
+3. Skill `novo-app-ios` (`SKILL.md` e `modelo/`): o modelo passa a ser este esqueleto, e app novo nasce igual.
+4. Cada app: `ARQUITETURA.md` igual ao do esqueleto, com o que ele tem a mais (rede, login, widget); `CLAUDE.md` só com
+   as nuances dele (flags, armadilhas, decisões de produto).
+5. Migrar os apps existentes, um de cada vez, com o ok do dono, ponto de volta e suítes verdes (regra do global).
+
+Cada item cita o commit do TesteApp (`git show <hash>`).
+
+## 1. `App/` só com a raiz (`b5bd2e9`)
+
+- **Mudou:** `StoreRecoveryView` saiu de `App/` para `Features/StoreRecovery/`; `AppSettings` foi para
+  `Data/Settings/`; `LaunchOptions` entrou no `+Launch`. Regra nova: "screen outside Features/" (nenhuma
+  `struct …: View` em `App/` além da `RootView`).
+- **Por quê:** `App/` tinha arquivos demais misturados; tela é tela mesmo sem rota.
+- **Nos apps:** tirar `StoreShotFixtures` (dublês DEBUG) de `App/`; conferir o que mais há em `App/` que não é raiz.
+
+## 2. `App/DependencyContainer/` (`6eb7006`)
+
+- **Mudou:** os quatro arquivos do container (núcleo, `+Live`, `+Preview`, `+Launch`) numa subpasta. O doc do núcleo
+  aponta o `+Launch`.
+- **Descartado:** juntar as extensões num arquivo só (cada uma tem um papel e cresce sozinha); uma pasta
+  "Navigation" com container e coordinator juntos (composição e navegação são coisas diferentes, e o teste de
+  arquitetura trata cada uma).
+- **Nos apps:** mesma subpasta (o `App/` do Homer tem 11 arquivos).
+
+## 3 e 4. Sem `ScreenBuilder`: a raiz passa uma closure (`52944ba`, `64f7426`)
+
+- **Mudou:** a `MainTabView<Screen>` recebe `screen: (Destination) -> Screen`; a raiz passa
+  `{ Destination.resolve($0, dependencies:) }`. O tipo `ScreenBuilder` sumiu.
+- **Por quê:** o dono achou confuso ter `screenBuilder`, coordinator por aba e `NavigationHost`; o tipo
+  intermediário não fazia nada além de guardar o container.
+- **Nos apps:** tirar `ScreenBuilder` e `MainTabNavigation.swift`; a closure desce para `PadSidebarShell` e
+  `PadListDetailHost`, que ficam genéricos.
+
+## 5. Toda tela tem ViewModel (`82e64df`)
+
+- **Mudou:** `StoreRecoveryViewModel` (conferência do arquivo injetada como closure, mensagem
+  `LocalizedStringResource`) + teste.
+- **Nos apps:** conferir telas sem ViewModel (`ForceUpdate` e outras).
+
+## 6. Toda ViewModel é montada em `Coordinator/` (`13cdc73`)
+
+- **Mudou:** `StoreRecoveryFeatureBuilder.build()` em `Coordinator/Navigation/StoreRecoveryNavigation.swift` (sem
+  container, sem caso no `Destination`). A regra "view builds a view model" virou "view model built outside
+  Coordinator/" (`XViewModel(` em qualquer lugar fora de `Coordinator/`; preview em `#if DEBUG` pode).
+- **Nos apps:** procurar ViewModels montadas fora de `Coordinator/` (`RootView`, cascas, folhas).
+
+## 7. `Navigator` do CoreKit 0.1.6 (`2158ca5`)
+
+- **Mudou no CoreKit:** `Navigator<D>` (a pilha de baixo `root`, as abas, uma pilha por aba criada sob demanda,
+  `open(destination)`, `open(url)`, `holdLinks(until:)`, `discardHeldLink()`, `isAtRoot`, `popToRoot`, `reset`),
+  `NavigationTab`, `TabNavigationRoot(navigator)`, `SessionObserver(navigator:)`, `DeepLinkDestination`
+  (`init?(url:)`), `NavigableDestination.tab` e `.replacesStack`. Testes em `NavigatorTests`.
+- **Mudou no app:** `MainTabView` = `Navigator` + um `NavigationTab` por aba; `Destination` diz `tab` e
+  `init?(url:)`; esquema `testeapp://`; `DestinationTests`; a regra de componente inclui `Navigator`.
+- **Por quê:** o dono achou a navegação verborrágica (um coordinator declarado por aba). Deep link é agnóstico de app:
+  segurar, descartar, consumir uma vez e escolher a pilha ficam no CoreKit; a gramática da URL e os SDKs (Branch,
+  Airship) ficam no app. Pensado para o cenário do Homer: pilha de entrada (login, cadastro, senha) com as abas numa
+  cover por cima, e 10 seções com o menu lateral do iPad.
+- **Nos apps:** trocar `TabCoordinators`, `DeepLinkStackPolicy`, `pendingDestination` e `route(url:)` por `Navigator`,
+  `holdLinks`, `SessionObserver(navigator:)` e `replacesStack` (a conversa).
+- **CoreKit-Android:** já tem `NavigationState` + `Navigator`; falta paridade de `open(url)`/`holdLinks` (e da
+  `presentation`, se couber).
+
+## 8. Cada rota diz como aparece: `presentation` (CoreKit 0.1.7, `a2f8a97`)
+
+- **Mudou:** `NavigableDestination.presentation` (padrão `.push`); `Coordinator.navigate(to:type:)` usa a da rota
+  quando não se passa `type`; o `Navigator.open` respeita. O editor é `.sheet` no app e no deep link (conferido no
+  simulador).
+- **Por quê:** antes o deep link empilhava o editor que o app abre como folha.
+- **Nos apps:** trocar `navigate(..., type: .sheet/.fullScreenCover)` pela `presentation` de cada rota.
+
+## 9. Telas na telemetria pela navegação (`f8d50e3`)
+
+- **Mudou:** saíram `ScreenTracker`, a entrada no ambiente, o campo do container e todo `.screenView("…")`. O `+Live`
+  chama `reportScreens(to:)`: `NavigationDiagnostics.observe { telemetry.screen($0) }`, com o `routeName`. Teste
+  `ScreenReportingTests`.
+- **Por quê:** boilerplate em toda tela para repetir o que a navegação já relata; tela nova esquecia de se relatar.
+- **Limite:** o `NavigationDiagnostics` tem um observador só; tela sem rota não é contada.
+- **Nos apps:** procurar registro manual de tela (`analytics.screen`, `page_viewed`) que a navegação já cobre; o Sentry
+  do Homer já observa o `NavigationDiagnostics` (`SentryCrashReporter.swift`) → um observador que alimenta os dois.
+
+## 10. O aviso de falha é da tela que gravou (`f2b7b26`)
+
+- **Mudou:** o store não guarda mais `notice` nem importa DSKit: desfaz, registra e devolve `false`. A ViewModel que
+  gravou põe `notice = .saveFailed` e a View tem `.dsToast($viewModel.notice)`. `delete` devolve `Bool`. A `RootView`
+  perdeu o `Binding(get:set:)` montado à mão. Regra nova: "data layer imports a UI framework".
+- **Por quê:** a camada de dados escolhia texto e estilo de interface, por um canal global escondido.
+- **Nos apps:** procurar stores/`Data/` com DSKit, SwiftUI ou toast.
+
+## 11. `.dsTheme(.default)` (`5fcaf83`)
+
+- **Mudou:** `DSTheme(appName: "Teste App", primary: Color.accent)` → `.default` (dava o mesmo resultado). A chamada
+  fica por causa do `.tint`.
+- **Pendente (DSKit e DSKit-Android):** o campo `appName` do `DSTheme` não é lido por nenhum componente; avaliar
+  remover.
+- **Nos apps:** fica com o `HomerTheme` (cor própria).
+
+## 12. `DesignSystem/` e `Symbol` (`5cb26a0`)
+
+- **Mudou:** `Components/` virou `DesignSystem/` (`Symbol.swift`, `Notices.swift`, `Layout.swift`, `Components/`).
+  Todo SF Symbol por significado no `Symbol`, conferido pelo `SymbolTests`. Regras novas: literal de SF Symbol fora
+  do `Symbol.swift`; pastas `Utils/`, `Helpers/`, `Extensions/` proibidas. A tabela "onde pôr" ganhou ícone, aviso,
+  modificador, cálculo puro e extensão de tipo do sistema.
+- **Por quê:** o dono sentiu falta de um lugar para enums e utilidades que não são View. Uma pasta `Utils/` vira
+  gaveta; cada coisa mora pelo que é.
+- **Nos apps:** já tem `DesignSystem/` e o enum `SFSymbol` (no `DomainKit`, com lint `no_sf_symbol_literal`). Decidir no
+  porte: alinhar o nome (`Symbol` × `SFSymbol`) e o lugar (o Homer o tem num pacote por ser usado por mais de um
+  módulo); levar a regra do literal para o teste de arquitetura.
+
+## 13. Textos e localização (documentado nesta revisão; sem mudança de código)
+
+- **Regra (recomendada ao dono; ele pediu para documentar tudo, vetar se não concordar):** o String Catalog é o
+  centralizador. Texto fixo literal na View; texto que depende de decisão como `LocalizedStringResource` na ViewModel;
+  repetido em duas telas em `DesignSystem/`; plural no catalog. Sem enum de strings escrito à mão.
+- **Descartado:** enum de strings para o app inteiro (afasta o texto da tela, sem garantia nova). Em aberto: strings
+  tipadas geradas do catalog (Xcode 26), só se houver vários idiomas.
+- **Corrigir no global:** o `CLAUDE.md` global diz "Regras e textos na ViewModel" sem exceção, o que contradiz o
+  texto fixo na View que todos os apps usam.
+- **Nos apps:** usa `<Feature>Copy` (um enum de frases por feature). Decidir no porte se fica ou vira literal + catalog.
+  O Homer já documenta a armadilha de que o `xcodebuild` não sincroniza o catalog.
+
+## Pendências fora do TesteApp
+
+- `CLAUDE.md` global, skill `novo-app-ios` (`SKILL.md` e `modelo/`) e os `ARQUITETURA.md`/`CLAUDE.md` de cada app:
+  reescrever a partir deste repositório, depois da revisão.
+- Cada app existente (iOS e Android juntos): os itens acima, com o ok do dono e suítes verdes a cada feature.
+- CoreKit-Android: paridade de deep link (`open(url)`, `holdLinks`) e de `presentation`.
+- DSKit/DSKit-Android: `appName` morto no tema.
+- String Catalog do TesteApp: está vazio (o projeto só foi compilado pela linha de comando); compilar no Xcode e
+  commitar o `.xcstrings`.

@@ -36,6 +36,12 @@ o que fica fora da v1. -->
 - **Título da barra:** fica no nível de fora da tela (`.navigationTitle(...)` no body, não dentro de um `if`), senão o
   título grande nasce pequeno.
 - **Firebase:** só liga com `iOS/App/Resources/GoogleService-Info.plist` (fora do git), que o dono baixa do console.
+- **Prova de regra do teste de arquitetura:** com uma violação plantada, o `xcodebuild test -only-testing:…` às vezes
+  trava depois de relatar a falha esperada. Rode com timeout, leia o log, encerre só esse `xcodebuild` e confira que o
+  arquivo plantado voltou ao original antes de commitar (um `git checkout` encadeado já desfez edição não commitada).
+- **String Catalog:** o `xcodebuild` da linha de comando não grava no `Localizable.xcstrings`; compile no Xcode (ou use
+  o `StringCatalogEdit` do MCP do Xcode) e commite o arquivo.
+- **Cor do app:** o asset é `Accent` (não `AccentColor`); o `.tint` vem do `.dsTheme(.default)` na raiz.
 - **Publicação:** fastlane (`fastlane/`), com a chave da App Store Connect em `fastlane/.env` (fora do git).
 
 ## Comandos
