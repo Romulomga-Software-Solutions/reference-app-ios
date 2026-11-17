@@ -53,7 +53,7 @@ struct ArchitectureTests {
             "Features/D/DView.swift": ("let store = AppStore(context: context)", "view builds a store or a service"),
             "DesignSystem/Components/Planted.swift": ("@Environment(AppCoordinator.self) private var coordinator", "component reads the coordinator or a dependency from the environment"),
             "Features/D/DViewModel.swift": ("let dependencies: DependencyContainer", "the container reached outside App/ and Navigation/"),
-            "Data/Settings/AppSettings.swift": ("let arguments = ProcessInfo.processInfo.arguments", "launch arguments read outside the composition root"),
+            "Services/Settings/AppSettings.swift": ("let arguments = ProcessInfo.processInfo.arguments", "launch arguments read outside the composition root"),
             "App/PlantedView.swift": ("struct PlantedView: View {", "screen outside Features/"),
             "Features/E/EView.swift": (".onFirstAppear { }", "screen loads on onFirstAppear instead of .task"),
             "Features/F/FView.swift": ("viewModel.load()", "view calls viewModel.load( outside a one-line .task"),

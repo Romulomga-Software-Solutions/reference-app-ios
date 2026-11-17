@@ -242,13 +242,22 @@ Cada item cita o commit do TesteApp (`git show <hash>`).
   `StoreStream.swift` (uma função, o `values`) entrou no `TesteAppStore`; o `ItemRecord+Item.swift` (8 linhas) entrou
   no `Store+Items.swift`; o `SampleData.swift` virou o `seedSamples()` do `DependencyContainer+Preview.swift`, junto do
   container de mentira. Teste do store em `Tests/Data/Store/`.
-- **Regra (no `ARQUITETURA.md`, Dados):** a raiz de `Data/` tem só pastas: `Store/` (o banco), uma pasta por assunto
-  com um arquivo `Store+<Assunto>.swift` (buscas, escritas e conversão; divide-se passando de umas 300 linhas) e
-  `Settings/`. Dados de mentira ficam com o container de preview.
+- **Regra (no `ARQUITETURA.md`, Dados):** a raiz de `Data/` tem só pastas: `Store/` (o banco) e uma pasta por assunto
+  com um arquivo `Store+<Assunto>.swift` (buscas, escritas e conversão; divide-se passando de umas 300 linhas); o
+  `Settings/` saiu no item 22. Dados de mentira ficam com o container de preview.
 - **Por quê:** o dono achou `Data/` bagunçada; misturava o banco, um assunto, preferências e dados de debug na raiz, e
   tinha arquivos que não se justificavam sozinhos (regra do item 18).
 - **Nos apps:** mesma arrumação em `Data/`; os fixtures de debug (`StoreShotFixtures` no Homer) vão para junto do
   container de preview.
+
+## 22. `AppSettings` mora em `Services/Settings/`
+
+- **Mudou:** `Data/Settings/AppSettings.swift` foi para `Services/Settings/AppSettings.swift`.
+- **Por quê:** `Data/` são os dados do negócio (o banco, os assuntos, a conversão para o domínio); preferências do
+  aparelho (`UserDefaults`) não têm schema, não viram modelo de negócio nem passam pelo fluxo do store. Ler e gravar o
+  `UserDefaults` é ponte com o sistema, que é o que `Services/` guarda.
+- **Descartado:** `Features/Settings/` (o `+Live` e a `RootView` também o usam), `App/` (só a raiz).
+- **Nos apps:** as classes de preferências (`AppSettings` e afins) vão para `Services/Settings/`.
 
 ## 13. Textos e localização (documentado nesta revisão; sem mudança de código)
 

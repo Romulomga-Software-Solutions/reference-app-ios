@@ -28,9 +28,9 @@ Todos usam o Domain/; o Domain/ não conhece ninguém. O @Model (ItemRecord) nã
 |---|---|---|---|
 | Tela | `Features/<Feature>/<Tela>/<Tela>View.swift` | `feature/<x>/<tela>/<Tela>Screen.kt` | Layout, foco, teclado, diálogos, Dynamic Type, acessibilidade, textos fixos. Nenhuma regra. |
 | ViewModel | `<Tela>ViewModel.swift` (`@MainActor @Observable final class`) | `<Tela>ViewModel.kt` (`@HiltViewModel`, `StateFlow`) | Estado da tela (lido do store), regras de tela, textos que dependem de decisão, avisos, trava de toque duplo. |
-| Dados | `Data/Store/` (o banco: `TesteAppStore`, `Schema`, `StoreFactory`) + `Data/<Assunto>/Store+<Assunto>.swift` (buscas, escritas e conversão) + `Data/Settings/` | `data/` (Room) | A fonte da verdade: guardar e buscar; o `@Model` (`ItemRecord`) mora aqui e só aqui, e o store entrega modelos de negócio (`Item`). Não conhece tela. |
+| Dados | `Data/Store/` (o banco: `TesteAppStore`, `Schema`, `StoreFactory`) + `Data/<Assunto>/Store+<Assunto>.swift` (buscas, escritas e conversão) | `data/` (Room) | A fonte da verdade: guardar e buscar; o `@Model` (`ItemRecord`) mora aqui e só aqui, e o store entrega modelos de negócio (`Item`). Não conhece tela. |
 | Domínio | `Domain/<Assunto>/` (pasta do app, nunca pacote) | pacote `domain/` no módulo `app` | Os modelos de negócio (`struct Item`) e as regras que só calculam (`ItemTitle`). Só `Foundation`/`CryptoKit`; o tempo entra por parâmetro. |
-| Serviços | `Services/<Assunto>/` | `core/<assunto>/` | Sistema e terceiros: notificações, arquivos, SDKs que o CoreKit não cobre. Analytics é do CoreKit; o app tem só `Services/Analytics/AppEvent.swift`. |
+| Serviços | `Services/<Assunto>/` | `core/<assunto>/` | Sistema e terceiros: preferências (`Settings/AppSettings`, sobre o `UserDefaults`), notificações, arquivos, SDKs que o CoreKit não cobre. Analytics é do CoreKit; o app tem só `Services/Analytics/AppEvent.swift`. |
 | Visual comum | `DesignSystem/` | `designsystem/` | O que é visual e não é tela: ícones (`Symbol`), avisos comuns, layout, modificadores, `Components/`. |
 | Composição | `App/` (`TesteAppApp`, `RootView`, `DependencyContainer/`) | `di/` (Hilt) | O único lugar que monta implementações e lê flags de launch. Nenhuma tela além da `RootView`. |
 | Navegação | `Navigation/` (`Destination.swift`, `MainTabView.swift`) | `feature/<x>/navigation/` | As rotas tipadas, a montagem de cada tela (o único lugar que monta ViewModel) e a casca da navegação (abas; num app com login, a da entrada também). |
@@ -174,7 +174,6 @@ guarda a lista "dela": lê o store, que entrega modelos de negócio (`Item`).
     `MigrationPlan`), `StoreFactory.swift` (onde o arquivo mora, abrir, conferir, em memória).
   - Uma pasta por assunto com **um arquivo**, `Store+<Assunto>.swift`: as buscas, as escritas e a conversão
     `<Nome>Record` ↔ modelo de negócio. Só ele vê os dois tipos. Divide-se quando passar de umas 300 linhas.
-  - `Settings/`: as preferências (`AppSettings`, `UserDefaults`).
   - Dados de mentira (`--seed`, previews) não moram aqui: são o `seedSamples()` do `DependencyContainer+Preview.swift`,
     junto do container de mentira, em `#if DEBUG`.
   Tudo o que toca no `@Model` fica em `Data/`. Método que o mock dos testes sobrescreve fica declarado na classe (Swift não
@@ -334,9 +333,10 @@ iOS/
     ├── Sources/Domain              <Assunto>/: modelos de negócio (struct Item) e regras (ItemTitle); só Foundation
     ├── Sources/DesignSystem        o visual que não é tela: Symbol (ícones), Notices (avisos comuns) e Components/
     │                               (views de duas telas ou mais); só o que se justifica (ver "Extensões")
-    ├── Sources/Data                Store/ (TesteAppStore, Schema, StoreFactory), Items/Store+Items, Settings/AppSettings;
+    ├── Sources/Data                Store/ (TesteAppStore, Schema, StoreFactory) e Items/Store+Items: os dados do negócio;
     │                               só pastas na raiz; não importa SwiftUI, DSKit nem UIKit
-    ├── Sources/Services            Analytics/AppEvent (a lista fechada de eventos; o envio é do CoreKit)
+    ├── Sources/Services            Analytics/AppEvent (a lista fechada de eventos; o envio é do CoreKit) e
+    │                               Settings/AppSettings (as preferências, sobre o UserDefaults)
     ├── Shared/A11y                 identificadores de acessibilidade (compilados no app e nos UI tests)
     ├── Resources                   Localizable.xcstrings (String Catalog), Assets (Accent, OnAccent, AppIcon)
     ├── Tests                       espelha Sources: App/, Navigation/, Features/<Feature>/<Tela>/, Data/, DesignSystem/,

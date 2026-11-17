@@ -1,7 +1,8 @@
 import Foundation
 import Observation
 
-/// The app's preferences, in the `UserDefaults` the container hands it (a clean suite in previews and tests).
+/// The app's preferences (a bridge to the system's `UserDefaults`, so it lives in `Services/`), in the defaults the
+/// container hands it (a clean suite in previews and tests). Not the business data: that is the store's, in `Data/`.
 @MainActor
 @Observable
 final class AppSettings {
