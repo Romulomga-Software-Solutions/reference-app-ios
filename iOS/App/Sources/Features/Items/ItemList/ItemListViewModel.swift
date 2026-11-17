@@ -7,14 +7,8 @@ import Observation
 @MainActor
 @Observable
 final class ItemListViewModel {
-    /// One row, as a value: the View never holds the database object.
-    struct Row: Equatable, Identifiable, Sendable {
-        let id: UUID
-        let title: String
-        let note: String
-    }
-
-    private(set) var rows: [Row]
+    /// The business models, as the store hands them out: the row needs nothing else.
+    private(set) var items: [Item]
 
     /// Shown once by the screen (a delete that failed to save).
     var notice: DSToastMessage?
@@ -25,28 +19,23 @@ final class ItemListViewModel {
     /// paints the first frame without a flash of the empty state.
     init(store: TesteAppStore) {
         self.store = store
-        rows = Self.read(store)
+        items = store.items()
     }
 
     /// The screen's `.task`: the rows again after every change, until the screen leaves (the task is cancelled). With
     /// a local database there is nothing to fetch first; a network subject asks its repository's idempotent load here.
     func observe() async {
-        for await rows in store.values({ [store] in Self.read(store) }) {
-            self.rows = rows
+        // The read holds the store, never this view model, so the view model goes when the screen does.
+        for await items in store.values({ [store] in store.items() }) {
+            self.items = items
         }
     }
 
     func delete(_ id: UUID) {
-        guard let item = store.item(id: id) else { return }
-        if !store.delete(item) {
+        if !store.deleteItem(id: id) {
             notice = .saveFailed
         }
         // The swipe expects the row gone in this frame; the stream would bring it a turn later.
-        rows = Self.read(store)
-    }
-
-    /// The models turned into values. Static, so the stream holds the store and never this view model.
-    private static func read(_ store: TesteAppStore) -> [Row] {
-        store.items().map { Row(id: $0.id, title: $0.title, note: $0.note) }
+        items = store.items()
     }
 }

@@ -6,10 +6,6 @@ mais (rede, login, widget) entra no `ARQUITETURA.md` dele, e as nuances (flags, 
 Quem muda a organização atualiza este documento na mesma entrega. As decisões tomadas na revisão de 2026-11-17, com
 o porquê, o que foi descartado e o que conferir em cada app, estão em [`DECISOES.md`](DECISOES.md).
 
-> **Em transição (2026-11-17):** este documento já descreve `Domain/` e o `@Model` só em `Data/` (item 17 do
-> `DECISOES.md`, decidido). O código do TesteApp ainda está no meio do caminho: o `@Model` se chama `Item` e as telas o
-> leem pelo store. Este aviso sai quando o item 17 for aplicado.
-
 > **Android:** o que vem marcado como **plano** ainda não existe. Quando o app Android nascer, este arquivo passa a
 > ter um par idêntico na raiz dele, e mudança em um vai no outro.
 

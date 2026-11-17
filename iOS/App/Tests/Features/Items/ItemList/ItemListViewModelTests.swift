@@ -14,7 +14,8 @@ struct ItemListViewModelTests {
 
         let viewModel = ItemListViewModel(store: store)
 
-        #expect(viewModel.rows == [ItemListViewModel.Row(id: store.items()[0].id, title: "Comprar pão", note: "Integral")])
+        #expect(viewModel.items == store.items())
+        #expect(viewModel.items.map(\.title) == ["Comprar pão"])
     }
 
     /// That `observe()` puts what the stream brings on screen. That every save reaches the stream is the store's rule
@@ -22,12 +23,12 @@ struct ItemListViewModelTests {
     @Test func observingPutsTheStreamOnScreen() async {
         let viewModel = ItemListViewModel(store: store)
         store.createItem(title: "Criado no editor", note: "")
-        #expect(viewModel.rows.isEmpty, "the first frame was read before the save")
+        #expect(viewModel.items.isEmpty, "the first frame was read before the save")
 
         let observing = Task { await viewModel.observe() }
         defer { observing.cancel() }
 
-        #expect(await eventually { viewModel.rows.map(\.title) == ["Criado no editor"] })
+        #expect(await eventually { viewModel.items.map(\.title) == ["Criado no editor"] })
     }
 
     @Test func aDeletedRowLeavesInTheSameFrame() throws {
@@ -36,7 +37,7 @@ struct ItemListViewModelTests {
 
         viewModel.delete(item.id)
 
-        #expect(viewModel.rows.isEmpty)
+        #expect(viewModel.items.isEmpty)
     }
 
     @Test func aRowThatFailsToDeleteStays() throws {
@@ -46,7 +47,7 @@ struct ItemListViewModelTests {
 
         viewModel.delete(item.id)
 
-        #expect(viewModel.rows.map(\.title) == ["Fica"])
+        #expect(viewModel.items.map(\.title) == ["Fica"])
         #expect(viewModel.notice == .saveFailed)
     }
 

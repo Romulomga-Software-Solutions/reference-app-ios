@@ -156,9 +156,7 @@ Cada item cita o commit do TesteApp (`git show <hash>`).
 
 ## 17. `Domain/`: modelos de negócio e regras, sem pacote; o `@Model` só em `Data/`
 
-**Status:** decidido e registrado no `ARQUITETURA.md`; **código ainda não aplicado** (o dono pediu para conversar antes
-de mexer). Começou a ser aplicado sem querer (`ItemTitle` movido para `Sources/Domain/`, pacote apagado, não
-commitado) e foi interrompido.
+**Status:** aplicado (as duas suítes verdes: 35 testes de unidade e o de interface).
 
 - **Decisão:**
   - O pacote `TesteAppRules` (SwiftPM) sai e **nunca volta**, em app nenhum: o dono não quer pacote de regras. Android:
@@ -207,7 +205,6 @@ commitado) e foi interrompido.
 
 ## Pendências fora do TesteApp
 
-- Aplicar o item 17 no código do TesteApp (depois do ok do dono).
 - `CLAUDE.md` global, skill `novo-app-ios` (`SKILL.md` e `modelo/`) e os `ARQUITETURA.md`/`CLAUDE.md` de cada app:
   reescrever a partir deste repositório, depois da revisão.
 - Cada app existente (iOS e Android juntos): os itens acima, com o ok do dono e suítes verdes a cada feature.

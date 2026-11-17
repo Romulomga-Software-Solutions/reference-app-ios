@@ -1,6 +1,7 @@
 import Testing
-@testable import TesteAppRules
+@testable import TesteApp
 
+/// `ItemTitle` (`Domain/Items/`).
 struct ItemTitleTests {
     @Test func blankIsNotATitle() {
         #expect(!ItemTitle.isValid("   "))

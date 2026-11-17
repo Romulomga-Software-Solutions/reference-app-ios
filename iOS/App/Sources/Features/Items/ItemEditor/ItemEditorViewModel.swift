@@ -1,6 +1,5 @@
 import DSKit
 import Foundation
-import TesteAppRules
 import Observation
 
 /// A new or edited item. A form: reads once when it opens, by value, and doesn't listen to the stream.
@@ -53,8 +52,10 @@ final class ItemEditorViewModel {
         guard !isClosing, canSave else { return false }
 
         let saved: Bool
-        if let itemID, let item = store.item(id: itemID) {
-            saved = store.update(item, title: title, note: note)
+        if let itemID, var item = store.item(id: itemID) {
+            item.title = title
+            item.note = note
+            saved = store.update(item)
         } else {
             saved = store.createItem(title: title, note: note) != nil
         }

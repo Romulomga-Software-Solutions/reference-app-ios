@@ -31,22 +31,22 @@ struct ItemListView: View {
 
     @ViewBuilder
     private var content: some View {
-        if viewModel.rows.isEmpty {
+        if viewModel.items.isEmpty {
             DSEmptyState(systemImage: Symbol.noItems, title: "Nenhum item", message: "Toque em + para criar o primeiro.")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             List {
-                ForEach(viewModel.rows) { row in
+                ForEach(viewModel.items) { item in
                     Button {
-                        coordinator.navigate(to: .itemEditor(itemID: row.id))
+                        coordinator.navigate(to: .itemEditor(itemID: item.id))
                     } label: {
-                        ItemRow(row: row)
+                        ItemRow(item: item)
                     }
-                    .accessibilityIdentifier(A11yID.row(row.title))
+                    .accessibilityIdentifier(A11yID.row(item.title))
                 }
                 .onDelete { offsets in
                     for index in offsets {
-                        viewModel.delete(viewModel.rows[index].id)
+                        viewModel.delete(viewModel.items[index].id)
                     }
                 }
             }
@@ -56,15 +56,15 @@ struct ItemListView: View {
 }
 
 private struct ItemRow: View {
-    let row: ItemListViewModel.Row
+    let item: Item
 
     var body: some View {
         VStack(alignment: .leading, spacing: DSSpacing.xxs) {
-            Text(row.title)
+            Text(item.title)
                 .font(DSTypography.body().weight(.semibold))
 
-            if !row.note.isEmpty {
-                Text(row.note)
+            if !item.note.isEmpty {
+                Text(item.note)
                     .font(DSTypography.footnote())
             }
         }

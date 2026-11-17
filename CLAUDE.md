@@ -34,7 +34,7 @@ o que fica fora da v1. -->
   do `observe()`. Leia ali só o que a tela mostra no primeiro quadro.
 - **Nome do `@Model`:** é o nome da entidade no banco. No esqueleto, `ItemRecord` (o domínio é `Item`); num app já
   publicado, nunca renomeie a classe sem migração.
-- **Leitura estática no fluxo:** a leitura passada a `store.values` não captura a ViewModel (`Self.read(store)`), para
+- **Leitura no fluxo sem a ViewModel:** a leitura passada a `store.values` captura só o store (`{ [store] in store.items() }`), para
   a ViewModel ir embora quando a tela sai.
 - **Título da barra:** fica no nível de fora da tela (`.navigationTitle(...)` no body, não dentro de um `if`), senão o
   título grande nasce pequeno.

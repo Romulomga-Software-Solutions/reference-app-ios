@@ -6,11 +6,12 @@ enum SchemaV1: VersionedSchema {
     static let versionIdentifier = Schema.Version(1, 0, 0)
 
     static var models: [any PersistentModel.Type] {
-        [Item.self]
+        [ItemRecord.self]
     }
 
+    /// An item as kept on disk. The business type is `Item` (`Domain/Items/`); `Data/Items/` converts.
     @Model
-    final class Item {
+    final class ItemRecord {
         var id = UUID()
         var title = ""
         var note = ""
@@ -33,4 +34,4 @@ enum MigrationPlan: SchemaMigrationPlan {
     }
 }
 
-typealias Item = SchemaV1.Item
+typealias ItemRecord = SchemaV1.ItemRecord

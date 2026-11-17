@@ -2,14 +2,14 @@ import Foundation
 import Observation
 import SwiftData
 
-/// The source of truth of what the screens show: every read and every write goes through here. Screens get values
-/// from `values(_:)` (`StoreStream.swift`), never a `@Model` object.
+/// The source of truth of what the screens show: every read and every write goes through here. It hands out business
+/// models (`Item`, `Domain/`); the `@Model` classes never leave `Data/`. Screens follow `values(_:)` (`StoreStream.swift`).
 ///
 /// A class, not a protocol: nothing swaps it. The tests subclass it over an in-memory database with a save that can be
 /// told to fail (`Tests/Mocks/TesteAppStoreMock.swift`).
 ///
-/// This file holds what every feature uses: saving and the lookups. The writes of each subject live beside its
-/// feature, as extensions (`Features/Items/Store+Items.swift`). A method the tests' mock overrides is declared here,
+/// This file holds what every subject uses: saving. The lookups, the writes and the conversion of each subject live in
+/// its folder in `Data/`, as extensions (`Data/Items/Store+Items.swift`). A method the tests' mock overrides is declared here,
 /// in the class: Swift can't override a method declared in an extension.
 @MainActor
 @Observable
@@ -47,18 +47,5 @@ class TesteAppStore {
     func reportSaveFailure(_ error: any Error) {
         context.rollback()
         telemetry.recordError(error, context: "save")
-    }
-
-    // MARK: - Lookups
-
-    func items() -> [Item] {
-        let descriptor = FetchDescriptor<Item>(sortBy: [SortDescriptor(\.createdAt, order: .reverse)])
-        return (try? context.fetch(descriptor)) ?? []
-    }
-
-    func item(id: UUID) -> Item? {
-        var descriptor = FetchDescriptor<Item>(predicate: #Predicate { $0.id == id })
-        descriptor.fetchLimit = 1
-        return try? context.fetch(descriptor).first
     }
 }

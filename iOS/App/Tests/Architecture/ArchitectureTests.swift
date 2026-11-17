@@ -41,10 +41,11 @@ struct ArchitectureTests {
     /// Every rule catches what it is for: one planted file per rule, and each rule's name must come back.
     @Test func everyRuleCatchesAPlantedViolation() throws {
         let planted: [String: (code: String, rule: String)] = [
-            "Features/A/AView.swift": ("@State private var selected: Item?", "database object in a view"),
-            "Features/A/AViewModel.swift": ("var item: Item?", "database object handed to a view"),
+            "Features/A/AView.swift": ("@State private var selected: ItemRecord?", "database object outside Data/"),
+            "Features/A/AViewModel.swift": ("private var record: ItemRecord?", "database object outside Data/"),
+            "Domain/D/DRule.swift": ("func apply(to record: ItemRecord) {}", "database object outside Data/"),
             "Features/B/BView.swift": ("let changes = store.revision", "write counter read by a screen"),
-            "Data/Planted.swift": ("@Query var items: [Item]", "@Query"),
+            "Data/Planted.swift": ("@Query var items: [ItemRecord]", "@Query"),
             "Features/B/BViewModel.swift": ("import SwiftData", "database reached by a screen"),
             "Features/C/CViewModel.swift": ("let now = Date()", "screen reads the clock, the defaults or the notification center"),
             "Features/C/CView.swift": ("CViewModel(store: store)", "view model built outside Navigation/"),
@@ -59,11 +60,14 @@ struct ArchitectureTests {
             "Data/Observer.swift": ("NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { _ in }", "notification posted or observed outside Services/"),
             "Data/Combine.swift": ("import Combine", "Combine or ObservableObject"),
             "Data/Toast.swift": ("import DSKit", "data layer imports a UI framework"),
+            "Domain/A/ARule.swift": ("import SwiftUI", "domain rule reaches beyond Foundation"),
+            "Domain/B/BRule.swift": ("let now = Date.now", "domain rule reaches beyond Foundation"),
+            "Domain/C/CRule.swift": ("func save(in store: TesteAppStore) {}", "domain rule reaches beyond Foundation"),
             "Features/G/GView.swift": ("Label(\"Novo\", systemImage: \"plus\")", "SF Symbol named outside DesignSystem/Symbol.swift"),
             "Data/Catch.swift": ("do { try run() } catch { }", "empty catch"),
         ]
 
-        let found = try Self.check(Self.rules(models: ["Item"]), on: planted.mapValues { $0.code })
+        let found = try Self.check(Self.rules(models: ["ItemRecord"]), on: planted.mapValues { $0.code })
 
         for (path, violation) in planted.sorted(by: { $0.key < $1.key }) {
             #expect(found.contains { $0.hasPrefix(path + ":") && $0.contains(": \(violation.rule): ") }, "\(path) should break \"\(violation.rule)\"")
@@ -72,12 +76,15 @@ struct ArchitectureTests {
 
     /// The forms the rules must leave alone: a one-line `.task` load, a keypath environment value in a component.
     @Test func theRulesLeaveTheAllowedFormsAlone() throws {
-        let found = try Self.check(Self.rules(models: ["Item"]), on: [
+        let found = try Self.check(Self.rules(models: ["ItemRecord"]), on: [
             "Features/A/AView.swift": ".task { await viewModel.load() }\n.task { await viewModel.observe() }\n",
             "DesignSystem/Components/Planted.swift": "@Environment(\\.dismiss) private var dismiss\n",
             "Services/Clock/Clock.swift": "NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { _ in }\n",
             "App/DependencyContainer/DependencyContainer+Launch.swift": "ProcessInfo.processInfo.arguments\n",
             "App/RootView.swift": "struct RootView: View {\n",
+            "Features/A/AViewModel.swift": "private(set) var items: [Item]\n",
+            "Data/Items/ItemRecord+Item.swift": "extension ItemRecord { var item: Item }\n",
+            "Domain/Items/ItemTitle.swift": "import Foundation\nstatic func isValid(_ text: String, at date: Date) -> Bool { true }\n",
             "Navigation/Destination.swift": "PlantedView(viewModel: PlantedViewModel(store: store))\n",
         ])
 
@@ -109,13 +116,11 @@ struct ArchitectureTests {
 
     static func rules(models: [String]) -> [ArchitectureRule] {
         let anyModel = #"\b("# + models.joined(separator: "|") + #")\b"#
-        // A member the view can reach (not private) that names a database object: the view would get it by inference.
-        let exposedModel = #"^(@ObservationIgnored )?(static )?(private\(set\) )?(var|func)\b[^=]*"# + anyModel
 
         return [
-            // A screen shows values (`State`, `…Row`) built by its view model; a database object stays in the read.
-            ArchitectureRule("database object in a view", files: isView, forbidding: anyModel),
-            ArchitectureRule("database object handed to a view", files: isViewModel, forbidding: exposedModel),
+            // The `@Model` classes are how things are kept: `Data/` converts them to business models (`Domain/`), and
+            // nothing else names them.
+            ArchitectureRule("database object outside Data/", files: { !$0.hasPrefix("Data/") }, forbidding: anyModel),
             // Data that changes reaches a screen through `store.values`, never by reading the write counter.
             ArchitectureRule("write counter read by a screen", files: isScreen, forbidding: #"\.revision\b"#),
             // SwiftData's live query skips the view model and the values; the screens never reach the database.
@@ -148,6 +153,13 @@ struct ArchitectureTests {
                 "SF Symbol named outside DesignSystem/Symbol.swift",
                 files: { $0 != "DesignSystem/Symbol.swift" },
                 forbidding: #"(systemImage|systemName):\s*""#
+            ),
+            // The domain only computes: value in, value out. It imports Foundation alone and reaches no database, screen,
+            // container, telemetry, clock or defaults; the time comes in as a parameter.
+            ArchitectureRule(
+                "domain rule reaches beyond Foundation",
+                files: { $0.hasPrefix("Domain/") },
+                forbidding: #"^import (?!(Foundation|CryptoKit)\b)\w+|\b(TesteAppStore|DependencyContainer|ModelContext|TelemetryLogging|UserDefaults|NotificationCenter)\b|\bDate\(\)|\bDate\.now\b"#
             ),
             // The data layer knows no screen: what to say and how to show it is the view model's and the view's.
             ArchitectureRule("data layer imports a UI framework", files: { $0.hasPrefix("Data/") }, forbidding: #"^import (SwiftUI|DSKit|UIKit)\b"#),
