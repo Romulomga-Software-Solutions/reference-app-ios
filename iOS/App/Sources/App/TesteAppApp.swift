@@ -8,7 +8,7 @@ struct TesteAppApp: App {
     var body: some Scene {
         WindowGroup {
             RootView(launch: launch)
-                .dsTheme(DSTheme(appName: "Teste App", primary: Color.accent))
+                .dsTheme(.default)
         }
     }
 }
