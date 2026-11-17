@@ -2,31 +2,27 @@ import CoreKitNavigation
 import DSKit
 import SwiftUI
 
-/// The tab shell. Three pieces make each tab navigate:
-/// - `Destination.resolve`, handed in by the root as `screen`: the map from a route to its finished screen (the root
-///   holds the container; this view never sees it);
-/// - one `AppCoordinator` per tab: that stack's state (what is pushed, which sheet is open), owned here so a tab keeps
-///   its own stack and code outside it (a deep link) can drive it;
-/// - `NavigationHost`: the view that draws the `NavigationStack` from its coordinator and asks `screen` for every route.
+/// The tab shell. The `Navigator` owns every tab's stack (created the first time a tab shows) and the selection;
+/// each `NavigationTab` draws its tab's stack and asks `screen` (the root's `Destination.resolve`, which holds the
+/// container this view never sees) for every route. A deep link goes through the navigator, which picks the tab.
 struct MainTabView<Screen: View>: View {
     /// The screen of any route.
     let screen: (Destination) -> Screen
 
-    @State private var tabs = TabNavigation<Destination>(selection: .items)
-    @State private var itemsCoordinator = AppCoordinator()
-    @State private var settingsCoordinator = AppCoordinator()
+    @State private var navigator = Navigator<Destination>(tab: .items)
 
     var body: some View {
-        TabNavigationRoot(tabNavigation: tabs) {
-            NavigationHost(.items, coordinator: itemsCoordinator, viewBuilder: screen)
-                .tabItem { Label("Itens", systemImage: "tray.full.fill") }
-                .tag(Destination.items)
-                .accessibilityIdentifier(A11yID.tabItems)
+        TabNavigationRoot(navigator) {
+            NavigationTab(.items, screen: screen) {
+                Label("Itens", systemImage: "tray.full.fill")
+            }
+            .accessibilityIdentifier(A11yID.tabItems)
 
-            NavigationHost(.settings, coordinator: settingsCoordinator, viewBuilder: screen)
-                .tabItem { Label("Ajustes", systemImage: "gearshape.fill") }
-                .tag(Destination.settings)
-                .accessibilityIdentifier(A11yID.tabSettings)
+            NavigationTab(.settings, screen: screen) {
+                Label("Ajustes", systemImage: "gearshape.fill")
+            }
+            .accessibilityIdentifier(A11yID.tabSettings)
         }
+        .onOpenURL { navigator.open($0) }
     }
 }

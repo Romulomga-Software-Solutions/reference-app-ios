@@ -138,7 +138,7 @@ struct ArchitectureTests {
             ArchitectureRule(
                 "component reads the coordinator or a dependency from the environment",
                 files: isComponent,
-                forbidding: #"@Environment\((Coordinator|AppCoordinator|TabNavigation)\b|@Environment\([A-Z]\w*(Container|Store|Service|Settings|Clock|ViewModel)\b"#
+                forbidding: #"@Environment\((Coordinator|AppCoordinator|TabNavigation|Navigator)\b|@Environment\([A-Z]\w*(Container|Store|Service|Settings|Clock|ViewModel)\b"#
             ),
             containerRule,
             // `App/` is the composition root and the app's lifecycle; whatever the user sees is a screen in

@@ -29,6 +29,7 @@
 		429BC034AA8B9300E34AAE15 /* ItemEditorViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73C53F7C0422A65C01D132F2 /* ItemEditorViewModel.swift */; };
 		45654D67DF68CBA45A8C20E2 /* Store+Items.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2DADEC3780EA3D8042568CA /* Store+Items.swift */; };
 		4BA2DBAF14089479FECF1CB2 /* ItemListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E86D0864550F1092FE4CC116 /* ItemListView.swift */; };
+		4FA0FFBE3476818CBC368C2D /* DestinationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B56CB0F75517B36BD3683180 /* DestinationTests.swift */; };
 		5504EA15226B1BF5A807695A /* TesteAppRules in Frameworks */ = {isa = PBXBuildFile; productRef = 588C9512FA1BAFDE3509D1EF /* TesteAppRules */; };
 		55C0EA6E8B6D45704041DCFA /* ItemsNavigation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84C43741DC47148F92AAE4F4 /* ItemsNavigation.swift */; };
 		5AFAADBDD066BFDA92BFD19F /* StoreRecoveryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A77B4F8C1087B37470649803 /* StoreRecoveryView.swift */; };
@@ -113,6 +114,7 @@
 		A77B4F8C1087B37470649803 /* StoreRecoveryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreRecoveryView.swift; sourceTree = "<group>"; };
 		A8E544EBC8DFA685BA5905F1 /* Schema.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Schema.swift; sourceTree = "<group>"; };
 		AB93022A807FB117DBECBC1B /* AppClock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppClock.swift; sourceTree = "<group>"; };
+		B56CB0F75517B36BD3683180 /* DestinationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DestinationTests.swift; sourceTree = "<group>"; };
 		B913ED4E8491C92E2D374DE7 /* ItemEditorViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemEditorViewModelTests.swift; sourceTree = "<group>"; };
 		BDE9D4A1DDDA6EAFEBFD4468 /* TesteAppApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TesteAppApp.swift; sourceTree = "<group>"; };
 		C4142FBF302B55646EA0531B /* SettingsViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsViewModel.swift; sourceTree = "<group>"; };
@@ -320,6 +322,14 @@
 			path = Shared;
 			sourceTree = "<group>";
 		};
+		8C154EBF8DDEF8147A46EC01 /* Coordinator */ = {
+			isa = PBXGroup;
+			children = (
+				B56CB0F75517B36BD3683180 /* DestinationTests.swift */,
+			);
+			path = Coordinator;
+			sourceTree = "<group>";
+		};
 		8E6CD87123DA3A4494E97C2D /* Services */ = {
 			isa = PBXGroup;
 			children = (
@@ -368,6 +378,7 @@
 			isa = PBXGroup;
 			children = (
 				19ECA00552F4AA5C06C2CF2E /* Architecture */,
+				8C154EBF8DDEF8147A46EC01 /* Coordinator */,
 				68989CC6FCD3C542F3BAB2AC /* Data */,
 				C30A506C827022B28F2C8653 /* Features */,
 				3C0B44F26FD1536E42E8D7C8 /* Mocks */,
@@ -640,6 +651,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				B17B017D154846F96869BDED /* ArchitectureTests.swift in Sources */,
+				4FA0FFBE3476818CBC368C2D /* DestinationTests.swift in Sources */,
 				9D70EA5702AE8C416FFAD5A5 /* ItemEditorViewModelTests.swift in Sources */,
 				A2724AE41CB712BB93FDD4B7 /* ItemListViewModelTests.swift in Sources */,
 				3AC414FF1BEF22FAB3097826 /* SettingsViewModelTests.swift in Sources */,
@@ -1050,7 +1062,7 @@
 			repositoryURL = "https://github.com/Romulomga/CoreKit";
 			requirement = {
 				kind = upToNextMinorVersion;
-				minimumVersion = 0.1.5;
+				minimumVersion = 0.1.6;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */

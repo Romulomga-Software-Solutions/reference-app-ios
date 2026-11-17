@@ -24,8 +24,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Romulomga/CoreKit",
       "state" : {
-        "revision" : "819052191ee0feeb7839053fccc7fe373715b333",
-        "version" : "0.1.5"
+        "revision" : "42bc9b71ae2028d5293bc9f6084bd2e2d18470a1",
+        "version" : "0.1.6"
       }
     },
     {

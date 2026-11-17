@@ -16,7 +16,7 @@ packages:
     minorVersion: 1.0.50
   CoreKit:
     url: https://github.com/Romulomga/CoreKit
-    minorVersion: 0.1.5
+    minorVersion: 0.1.6
   # Só para desligar a coleta na hora em que a chave dos Ajustes desliga; a faixa é a mesma do CoreKit.
   Firebase:
     url: https://github.com/firebase/firebase-ios-sdk
@@ -78,6 +78,11 @@ targets:
         CFBundleIconName: AppIcon
         ITSAppUsesNonExemptEncryption: false
         FirebaseAutomaticScreenReportingEnabled: false
+        # Deep links (`testeapp://item/<id>`): parsed by `Destination.init?(url:)`, opened by the `Navigator`.
+        CFBundleURLTypes:
+          - CFBundleURLName: $(PRODUCT_BUNDLE_IDENTIFIER)
+            CFBundleURLSchemes:
+              - testeapp
         UILaunchScreen:
           UIColorName: Accent
         UIApplicationSceneManifest:

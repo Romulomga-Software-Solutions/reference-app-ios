@@ -3,13 +3,36 @@ import SwiftUI
 
 /// Root route enum, CoreKit's `NavigableDestination`. The tabs are root cases; each feature keeps its screens in its
 /// own enum, with its builder, in `Navigation/<Feature>Navigation.swift`. Ids are UUIDs, never names: `routeName` may
-/// reach the crash reporter.
-enum Destination: NavigableDestination {
+/// reach the crash reporter. Each route says which tab it lives in (`tab`) and which URL opens it (`init?(url:)`), so
+/// the `Navigator` takes a deep link to the right stack.
+enum Destination: DeepLinkDestination {
     // Tabs
     case items
     case settings
 
     case item(ItemDestination)
+
+    /// The tab whose stack the route lives in.
+    var tab: Destination? {
+        switch self {
+        case .items, .item: .items
+        case .settings: .settings
+        }
+    }
+
+    /// `testeapp://item/<id>` opens that item's editor; `testeapp://item/new`, a new one. Anything else is no route.
+    init?(url: URL) {
+        guard url.scheme == "testeapp", url.host() == "item" else { return nil }
+
+        let id = url.lastPathComponent
+        if id == "new" {
+            self = .item(.editor(itemID: nil))
+        } else if let uuid = UUID(uuidString: id) {
+            self = .item(.editor(itemID: uuid))
+        } else {
+            return nil
+        }
+    }
 
     var routeName: String {
         switch self {

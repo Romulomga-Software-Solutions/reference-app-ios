@@ -127,14 +127,14 @@ rules/                  regras puras (as mesmas pastas do TesteAppRules)
 
 ## Navegação
 
-- **iOS:** CoreKitNavigation. `Destination` raiz (as abas são casos) + um arquivo por feature em
-  `Coordinator/Navigation/<Feature>Navigation.swift` com o enum de rotas da feature e o builder dela. A
-  raiz entrega à `MainTabView` uma closure `screen` (`{ Destination.resolve($0, dependencies:) }`), e a casca nunca vê
-  o container. São três peças: o `Destination.resolve` (o mapa rota → tela, que chama o builder
-  `XView(viewModel: XViewModel(...))`), um `Coordinator<Destination>` por aba (o estado da pilha: o que está empurrado,
-  a folha aberta; quem está fora, como um deep link, também o dirige) e o `NavigationHost` (a View que desenha o
-  `NavigationStack` a partir do coordinator e pede a tela de cada rota à closure). A tela navega pelo coordinator do
-  ambiente; componente nunca lê o coordinator.
+- **iOS:** o `Navigator` do CoreKitNavigation tem a navegação inteira: uma pilha por aba (criada na primeira vez que
+  a aba aparece), a aba selecionada e, num app com login, a pilha de baixo (a entrada, sob a cover das abas). O
+  `Destination` raiz (as abas são casos) diz de cada rota onde ela mora (`tab`) e qual URL a abre (`init?(url:)`);
+  cada feature tem um arquivo em `Coordinator/Navigation/<Feature>Navigation.swift` com o enum de rotas e o builder. A
+  `MainTabView` tem o `Navigator` e um `NavigationTab` por aba; a raiz lhe entrega uma closure `screen`
+  (`{ Destination.resolve($0, dependencies:) }`), e a casca nunca vê o container. Deep link: `.onOpenURL { navigator.open($0) }`
+  troca de aba e leva a rota à pilha certa (`testeapp://item/<id>` abre o editor). A tela navega pelo coordinator da
+  sua pilha, no ambiente; componente nunca lê coordinator nem navigator.
 - **Android (plano):** Navigation 3 com o `Navigator` do CoreKit-Android; `feature/<x>/navigation/<X>Navigation.kt`
   com a `sealed interface XKey : NavKey` e as entradas. A tela recebe callbacks; quem navega é a entrada.
 
