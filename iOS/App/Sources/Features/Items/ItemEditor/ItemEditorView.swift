@@ -51,7 +51,7 @@ struct ItemEditorView: View {
 #if DEBUG
 #Preview {
     NavigationStack {
-        ItemsFeatureBuilder.build(for: .editor(itemID: nil), dependencies: .preview())
+        Destination.resolve(.itemEditor(itemID: nil), dependencies: .preview())
     }
 }
 #endif

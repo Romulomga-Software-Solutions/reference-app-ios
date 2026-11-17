@@ -27,7 +27,7 @@ struct SettingsView: View {
 #if DEBUG
 #Preview {
     NavigationStack {
-        SettingsFeatureBuilder.buildSettings(dependencies: .preview())
+        Destination.resolve(.settings, dependencies: .preview())
     }
 }
 #endif

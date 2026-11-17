@@ -19,7 +19,7 @@ View  ──>  ViewModel  ──>  TesteAppStore (Data/: SwiftData, a fonte da v
   │          │   └── values(read) ──┘   o fluxo: o valor atual, e de novo a cada gravação
   │          ├──>  serviço de sistema ou de terceiros (Services/)  ──>  SDK (Firebase)
   │          └──>  TesteAppRules (regra pura: só calcula)
-  └── recebe a ViewModel pronta do builder de Coordinator/Navigation
+  └── recebe a ViewModel pronta do Destination.resolve (Coordinator/)
 ```
 
 | Camada | iOS | Android (plano) | O que mora ali |
@@ -31,7 +31,7 @@ View  ──>  ViewModel  ──>  TesteAppStore (Data/: SwiftData, a fonte da v
 | Serviços | `Services/<Assunto>/` | `core/<assunto>/` | Sistema e terceiros: telemetria, relógio, notificações, arquivos. |
 | Visual comum | `DesignSystem/` | `designsystem/` | O que é visual e não é tela: ícones (`Symbol`), avisos comuns, layout, modificadores, `Components/`. |
 | Composição | `App/` (`TesteAppApp`, `RootView`, `DependencyContainer/`) | `di/` (Hilt) | O único lugar que monta implementações e lê flags de launch. Nenhuma tela além da `RootView`. |
-| Navegação | `Coordinator/` (`Destination` + `Navigation/<Feature>Navigation.swift`) | `feature/<x>/navigation/` | Rotas tipadas e builders de tela; o único lugar que monta ViewModel. |
+| Navegação | `Coordinator/Destination.swift` | `feature/<x>/navigation/` | As rotas tipadas e a montagem de cada tela; o único lugar que monta ViewModel. |
 
 A dependência só desce: a tela conhece a ViewModel; a ViewModel conhece o store, os serviços e o `TesteAppRules`; o
 `TesteAppRules` não conhece ninguém; `Data/` não conhece tela (não importa SwiftUI, DSKit nem UIKit).
@@ -77,7 +77,7 @@ TesteAppApp (@main)
                                               └─ não abriu   → .degraded
 RootView
    ├─ .ready     → MainTabView (o app)
-   └─ .degraded  → StoreRecoveryFeatureBuilder.build() (a tela de recuperação)
+   └─ .degraded  → Destination.storeRecovery() (a tela de recuperação)
 ```
 
 - **`+Launch`**: `LaunchOptions` lê **uma vez** os argumentos do processo (`--uitests`, `--seed`,
@@ -142,9 +142,8 @@ guarda a lista "dela": lê o store.
 
 - **Toda tela tem ViewModel**, mesmo a mais simples e a que a raiz mostra sem rota (`StoreRecoveryViewModel`: a
   conferência do arquivo entra pelo `init` como closure, e o texto do resultado é um `LocalizedStringResource`).
-- **Toda ViewModel é montada em `Coordinator/Navigation/`**: pelo builder da feature (`ItemsFeatureBuilder`), chamado
-  pelo `Destination.resolve`; a tela sem rota tem o seu builder ali também (`StoreRecoveryFeatureBuilder.build()`,
-  sem container e sem caso no `Destination`). Preview pode montar uma dentro de `#if DEBUG`. O teste de arquitetura
+- **Toda ViewModel é montada em `Coordinator/`**: no `Destination.resolve`, um caso por rota; a tela sem rota tem a sua
+  função ao lado (`Destination.storeRecovery()`, sem container e sem caso no enum). Preview pode montar uma dentro de `#if DEBUG`. O teste de arquitetura
   barra `XViewModel(` em qualquer outro lugar.
 - A View guarda a ViewModel em `@State`, com `init(viewModel: @autoclosure @escaping () -> XViewModel)`. O `init` da
   ViewModel não tem efeito colateral (pode ler o valor atual para o primeiro quadro).
@@ -185,8 +184,8 @@ literais fora do `Symbol.swift`. Ícone novo entra no enum e no `all`.
 
 - **iOS:** um container só, `DependencyContainer` (`App/DependencyContainer/`), raiz de composição. Nasce de poucas
   raízes (o store, os ajustes, o relógio, a telemetria). Duas fábricas da mesma classe, `live(options:)` e
-  `preview()`, e o `+Launch` escolhe (ver Composição). Os builders de `Coordinator/Navigation/` recebem o container e
-  passam a cada ViewModel, pelo `init`, só o que ela usa; tela, store e serviço nunca veem o container (o teste de
+  `preview()`, e o `+Launch` escolhe (ver Composição). O `Destination.resolve` recebe o container e
+  passa a cada ViewModel, pelo `init`, só o que ela usa; tela, store e serviço nunca veem o container (o teste de
   arquitetura só o deixa em `App/` e `Coordinator/`). Sem singleton nem service locator.
 - **Android (plano):** Hilt, módulos em `di/`. Interface só onde há troca real (dublê em teste, mais de uma
   implementação, fronteira de SDK, aparelho, relógio); o resto é `class X @Inject constructor(...)`.
@@ -195,9 +194,9 @@ literais fora do `Symbol.swift`. Ícone novo entra no enum e no `all`.
 
 O `Navigator` do CoreKitNavigation (0.1.7) tem a navegação inteira; o app só declara as rotas e as telas.
 
-- **`Destination`** (`Coordinator/Destination.swift`) é o enum raiz de rotas, um `DeepLinkDestination`. As abas são
-  casos dele; cada feature tem o seu enum de rotas e o builder num arquivo só,
-  `Coordinator/Navigation/<Feature>Navigation.swift`. Cada rota diz:
+- **`Destination`** (`Coordinator/Destination.swift`) concentra tudo: todas as rotas do app num enum só (as abas são
+  casos dele), um `DeepLinkDestination`, e a montagem de cada tela no `resolve`. Não há builder por feature nem enum de
+  rotas por feature. Cada rota diz:
   - **`tab`**: em qual aba ela mora (nil = a pilha de baixo, a do login num app com conta);
   - **`presentation`**: como aparece (`.push`, `.sheet`, `.fullScreenCover`), no app e no deep link igual. A tela
     chama só `coordinator.navigate(to:)`, sem `type:`;
@@ -206,7 +205,14 @@ O `Navigator` do CoreKitNavigation (0.1.7) tem a navegação inteira; o app só 
     em `CFBundleURLTypes` no `project.yml`);
   - **`routeName`**: o nome fixo da tela, sem dado (ids são UUID, nunca nome), lido pela telemetria e pelo crash
     reporter.
-- **`Destination.resolve(_:dependencies:)`** monta cada tela a partir da rota, chamando o builder da feature.
+- **`Destination.resolve(_:dependencies:)`** monta cada tela a partir da rota: cria a ViewModel com o que ela usa do
+  container e a entrega à View. A tela sem rota tem a sua função ao lado (`Destination.storeRecovery()`).
+- **Quando o `Destination` crescer demais** (passou de umas 30 rotas, ou o `resolve` ficou difícil de ler): cada
+  feature ganha o seu enum de rotas com uma função `screen(_ dependencies:)` que monta as telas dela, em
+  `Coordinator/Navigation/<Feature>Navigation.swift`, e o `Destination` fica com um caso por feature
+  (`case item(ItemRoute)`, e no `resolve`, `case .item(let route): route.screen(dependencies)`). A raiz da aba vira
+  um caso do enum da feature. Não se cria um tipo "builder" à parte: quem monta a tela é a própria rota. Num app
+  grande (o Homer) esse é o formato desde o início.
 - **`MainTabView`** (`Features/MainTab/`) tem o `Navigator` em `@State` e um `NavigationTab` por aba dentro do
   `TabNavigationRoot(navigator)`. A raiz lhe entrega uma closure `screen: (Destination) -> Screen`
   (`{ Destination.resolve($0, dependencies:) }`): a casca nunca vê o container, e não há tipo intermediário entre a
@@ -248,8 +254,8 @@ iOS/
 └── App/                            projeto XcodeGen (`project.yml`; o .xcodeproj é gerado)
     ├── Sources/App                 só a raiz: TesteAppApp, RootView e DependencyContainer/ (núcleo, +Live, +Preview,
     │                               +Launch); nenhuma tela além da RootView (o teste de arquitetura barra)
-    ├── Sources/Coordinator         Destination (+ resolve), Navigation/<Feature>Navigation (enum + builder); só aqui se monta
-    │                               ViewModel, inclusive a da tela que a raiz mostra sem rota (StoreRecoveryNavigation)
+    ├── Sources/Coordinator         Destination: as rotas, o resolve que monta cada tela e a da tela sem rota
+    │                               (storeRecovery()); só aqui se monta ViewModel. App grande: + Navigation/<Feature>Navigation
     ├── Sources/Features            <Feature>/<Tela>/<Tela>View + <Tela>ViewModel, e <Feature>/Store+<Feature>.swift;
     │                               toda tela mora aqui: MainTab (a casca das abas), Items, Settings, StoreRecovery
     ├── Sources/DesignSystem        o visual que não é tela: Symbol (ícones), Notices (avisos comuns), Layout
@@ -311,8 +317,8 @@ esqueleto só tem gravações síncronas no SwiftData; o primeiro `SingleFlight`
 
 | Coisa nova | iOS | Android (plano) |
 |---|---|---|
-| Tela | `Features/<Feature>/<Tela>/<Tela>View.swift` + `<Tela>ViewModel.swift`; rota e builder em `Coordinator/Navigation/<Feature>Navigation.swift` (com `tab` e `presentation`); o caso em `Destination` e no `resolve` | `feature/<x>/<tela>/` + chave e entrada em `navigation/` |
-| Tela que a raiz mostra sem rota | `Features/<F>/` com ViewModel; builder `<F>FeatureBuilder` em `Coordinator/Navigation/` | `feature/<x>/` |
+| Tela | `Features/<Feature>/<Tela>/<Tela>View.swift` + `<Tela>ViewModel.swift`; o caso no `Destination` (com `tab`, `presentation` e `routeName`) e no `resolve` | `feature/<x>/<tela>/` + chave e entrada em `navigation/` |
+| Tela que a raiz mostra sem rota | `Features/<F>/` com ViewModel; uma função estática no `Destination` que a monta | `feature/<x>/` |
 | Folha ou cover | a `presentation` da rota; a tela chama `navigate(to:)` sem `type:` | a entrada |
 | Deep link | `init?(url:)` do `Destination` + teste em `Tests/Coordinator/DestinationTests.swift`; o esquema em `CFBundleURLTypes` do `project.yml` | `navigation/` |
 | Subview de uma tela só | `private` no arquivo da View da tela | composable `private` no arquivo da tela |

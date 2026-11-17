@@ -11,7 +11,7 @@ struct RootView: View {
                 .defaultAppStorage(dependencies.settings.defaults)
 
         case .degraded:
-            StoreRecoveryFeatureBuilder.build()
+            Destination.storeRecovery()
                 .background(Color.background)
         }
     }

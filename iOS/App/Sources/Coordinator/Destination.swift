@@ -1,21 +1,31 @@
 import CoreKitNavigation
 import SwiftUI
 
-/// Root route enum, CoreKit's `NavigableDestination`. The tabs are root cases; each feature keeps its screens in its
-/// own enum, with its builder, in `Navigation/<Feature>Navigation.swift`. Ids are UUIDs, never names: `routeName` may
-/// reach the crash reporter. Each route says which tab it lives in (`tab`) and which URL opens it (`init?(url:)`), so
-/// the `Navigator` takes a deep link to the right stack.
+/// Every route of the app, CoreKit's `NavigableDestination`, and every screen built from it: the one place that builds
+/// view models. The tabs are cases too. Each route says which tab it lives in (`tab`), how it shows (`presentation`)
+/// and which URL opens it (`init?(url:)`), so the `Navigator` takes a deep link to the right stack. Ids are UUIDs,
+/// never names: `routeName` reaches the telemetry and the crash reporter.
+///
+/// One flat enum while the app is small. When it grows past a few dozen routes, each feature gets its own route enum
+/// with a `screen(_:)` in `Coordinator/Navigation/<Feature>Navigation.swift`, and this file keeps one case per feature
+/// (see ARQUITETURA.md, Navegação).
 enum Destination: DeepLinkDestination {
+    // MARK: - Routes
+
     // Tabs
     case items
     case settings
 
-    case item(ItemDestination)
+    // Items
+    /// New (nil) or edited item.
+    case itemEditor(itemID: UUID?)
+
+    // MARK: - Where and how
 
     /// The tab whose stack the route lives in.
     var tab: Destination? {
         switch self {
-        case .items, .item: .items
+        case .items, .itemEditor: .items
         case .settings: .settings
         }
     }
@@ -23,7 +33,7 @@ enum Destination: DeepLinkDestination {
     /// How a route shows, in the app and from a deep link alike: the editor is a sheet.
     var presentation: NavigationType {
         switch self {
-        case .item(.editor): .sheet
+        case .itemEditor: .sheet
         case .items, .settings: .push
         }
     }
@@ -34,9 +44,9 @@ enum Destination: DeepLinkDestination {
 
         let id = url.lastPathComponent
         if id == "new" {
-            self = .item(.editor(itemID: nil))
+            self = .itemEditor(itemID: nil)
         } else if let uuid = UUID(uuidString: id) {
-            self = .item(.editor(itemID: uuid))
+            self = .itemEditor(itemID: uuid)
         } else {
             return nil
         }
@@ -46,25 +56,34 @@ enum Destination: DeepLinkDestination {
         switch self {
         case .items: "items"
         case .settings: "settings"
-        case .item(let item): item.routeName
+        case .itemEditor: "item_editor"
         }
     }
 
-    /// Every screen of the app, built from its route with what it needs. The root hands it to the tab shell as a
-    /// closure, and each `NavigationHost` calls it for its tab's root and for every push and sheet.
+    // MARK: - Screens
+
+    /// Every screen of the app, built from its route with what its view model uses. The root hands it to the tab shell
+    /// as a closure, and each `NavigationHost` calls it for its tab's root and for every push and sheet.
     @MainActor
     @ViewBuilder
     static func resolve(_ destination: Destination, dependencies: DependencyContainer) -> some View {
         switch destination {
         case .items:
-            ItemsFeatureBuilder.buildList(dependencies: dependencies)
+            ItemListView(viewModel: ItemListViewModel(store: dependencies.store))
 
         case .settings:
-            SettingsFeatureBuilder.buildSettings(dependencies: dependencies)
+            SettingsView(viewModel: SettingsViewModel(settings: dependencies.settings, telemetry: dependencies.telemetry))
 
-        case .item(let item):
-            ItemsFeatureBuilder.build(for: item, dependencies: dependencies)
+        case .itemEditor(let itemID):
+            ItemEditorView(viewModel: ItemEditorViewModel(itemID: itemID, store: dependencies.store))
         }
+    }
+
+    /// The store's recovery screen: the root shows it in place of the app when the store didn't open, so it is no
+    /// route and has no container; its one dependency is the file check.
+    @MainActor
+    static func storeRecovery() -> some View {
+        StoreRecoveryView(viewModel: StoreRecoveryViewModel(isReachable: StoreFactory.isReachable))
     }
 }
 

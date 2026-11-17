@@ -52,8 +52,8 @@ Cada item cita o commit do TesteApp (`git show <hash>`).
 
 ## 6. Toda ViewModel é montada em `Coordinator/` (`13cdc73`)
 
-- **Mudou:** `StoreRecoveryFeatureBuilder.build()` em `Coordinator/Navigation/StoreRecoveryNavigation.swift` (sem
-  container, sem caso no `Destination`). A regra "view builds a view model" virou "view model built outside
+- **Mudou:** a tela de recuperação passou a ser montada em `Coordinator/` (hoje `Destination.storeRecovery()`, ver
+  item 14; sem container, sem caso no enum). A regra "view builds a view model" virou "view model built outside
   Coordinator/" (`XViewModel(` em qualquer lugar fora de `Coordinator/`; preview em `#if DEBUG` pode).
 - **Nos apps:** procurar ViewModels montadas fora de `Coordinator/` (`RootView`, cascas, folhas).
 
@@ -119,6 +119,19 @@ Cada item cita o commit do TesteApp (`git show <hash>`).
 - **Nos apps:** já tem `DesignSystem/` e o enum `SFSymbol` (no `DomainKit`, com lint `no_sf_symbol_literal`). Decidir no
   porte: alinhar o nome (`Symbol` × `SFSymbol`) e o lugar (o Homer o tem num pacote por ser usado por mais de um
   módulo); levar a regra do literal para o teste de arquitetura.
+
+## 14. Tudo no `Destination`, sem builder por feature
+
+- **Mudou:** saíram `Coordinator/Navigation/` e os três `XFeatureBuilder` (enums vazios com funções de uma linha que
+  só repassavam o container). O `Destination` é um enum plano (`items`, `settings`, `itemEditor(itemID:)`), e o
+  `resolve` monta cada tela; a tela sem rota é `Destination.storeRecovery()`. Os previews chamam
+  `Destination.resolve(...)` com o container de preview.
+- **Por quê:** decisão do dono: um lugar só para rotas e telas enquanto o app é pequeno.
+- **Quando crescer** (umas 30 rotas, ou o `resolve` ilegível): um enum de rotas por feature com `screen(_:)` em
+  `Coordinator/Navigation/<Feature>Navigation.swift`, um caso por feature no `Destination`. Sem tipo "builder" à
+  parte: a rota monta a tela. Está no `ARQUITETURA.md` (Navegação).
+- **Nos apps:** app pequeno, tudo no `Destination`; app grande (o Homer, com 10 seções), enum por feature com
+  `screen(_:)` no lugar dos builders que existirem.
 
 ## 13. Textos e localização (documentado nesta revisão; sem mudança de código)
 

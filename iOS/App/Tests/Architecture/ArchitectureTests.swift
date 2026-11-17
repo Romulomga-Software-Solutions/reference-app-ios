@@ -78,20 +78,20 @@ struct ArchitectureTests {
             "Services/Clock/Clock.swift": "NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { _ in }\n",
             "App/DependencyContainer/DependencyContainer+Launch.swift": "ProcessInfo.processInfo.arguments\n",
             "App/RootView.swift": "struct RootView: View {\n",
-            "Coordinator/Navigation/PlantedNavigation.swift": "PlantedView(viewModel: PlantedViewModel(store: store))\n",
+            "Coordinator/Destination.swift": "PlantedView(viewModel: PlantedViewModel(store: store))\n",
         ])
 
         #expect(found.isEmpty, Comment(rawValue: "\n" + found.joined(separator: "\n")))
     }
 
-    /// The container rule catches a screen or a store that takes the container, and leaves the root and the builders
+    /// The container rule catches a screen or a store that takes the container, and leaves the root and the Destination
     /// alone.
     @Test func theContainerRuleCatchesWhatTakesTheContainer() throws {
         let found = try Self.check([Self.containerRule], on: [
             "Features/Planted/PlantedViewModel.swift": "init(dependencies: DependencyContainer) {}\n",
             "Data/PlantedStore.swift": "let container: DependencyContainer\n",
             "App/RootView.swift": "let dependencies: DependencyContainer\n",
-            "Coordinator/Navigation/PlantedNavigation.swift": "static func build(dependencies: DependencyContainer) {}\n",
+            "Coordinator/Destination.swift": "static func build(dependencies: DependencyContainer) {}\n",
         ])
 
         #expect(found.count == 2, Comment(rawValue: "\n" + found.joined(separator: "\n")))
@@ -128,8 +128,8 @@ struct ArchitectureTests {
                 files: { isView($0) || isViewModel($0) },
                 forbidding: #"UserDefaults\.standard|NotificationCenter\.default|\bDate\(\)|\bDate\.now\b"#
             ),
-            // Every view model is built by a builder in `Coordinator/Navigation/`, the screens the root shows without a
-            // route included (`StoreRecoveryFeatureBuilder`); a preview may build one inside `#if DEBUG`.
+            // Every view model is built in `Coordinator/` (`Destination.resolve`, and `Destination.storeRecovery()` for the
+            // screen the root shows without a route); a preview may build one inside `#if DEBUG`.
             ArchitectureRule(
                 "view model built outside Coordinator/",
                 files: { !$0.hasPrefix("Coordinator/") },

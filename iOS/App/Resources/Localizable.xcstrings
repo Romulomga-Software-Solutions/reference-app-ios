@@ -1,5 +1,60 @@
 {
   "sourceLanguage" : "pt-BR",
-  "strings" : {},
+  "strings" : {
+    "Ajustes" : {
+
+    },
+    "Anotação (opcional)" : {
+
+    },
+    "Cancelar" : {
+
+    },
+    "Enviar estatísticas de uso e falhas" : {
+
+    },
+    "Itens" : {
+
+    },
+    "Nada foi apagado. Feche o app pelo alternador e abra de novo." : {
+
+    },
+    "Não foi possível abrir seus dados" : {
+
+    },
+    "Não foi possível salvar. Tente de novo." : {
+
+    },
+    "Nenhum item" : {
+
+    },
+    "Novo item" : {
+
+    },
+    "O arquivo ainda não está acessível." : {
+
+    },
+    "O arquivo está acessível. Feche e abra o app para tentar de novo." : {
+
+    },
+    "Salvar" : {
+
+    },
+    "Só dados técnicos e contagens. Nada do que você digita sai do aparelho." : {
+
+    },
+    "Título" : {
+
+    },
+    "Toque em + para criar o primeiro." : {
+
+    },
+    "Verificar de novo" : {
+
+    },
+    "Versão" : {
+
+    }
+  },
   "version" : "1.0"
 }

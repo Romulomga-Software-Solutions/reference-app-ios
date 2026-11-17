@@ -6,20 +6,20 @@ import Testing
 struct DestinationTests {
     @Test func everyRouteLivesInItsTab() {
         #expect(Destination.items.tab == .items)
-        #expect(Destination.item(.editor(itemID: nil)).tab == .items)
+        #expect(Destination.itemEditor(itemID: nil).tab == .items)
         #expect(Destination.settings.tab == .settings)
     }
 
     @Test func theEditorIsASheet() {
-        #expect(Destination.item(.editor(itemID: nil)).presentation == .sheet)
+        #expect(Destination.itemEditor(itemID: nil).presentation == .sheet)
         #expect(Destination.items.presentation == .push)
     }
 
     @Test func anItemURLOpensItsEditor() throws {
         let id = UUID()
 
-        #expect(Destination(url: try #require(URL(string: "testeapp://item/\(id.uuidString)"))) == .item(.editor(itemID: id)))
-        #expect(Destination(url: try #require(URL(string: "testeapp://item/new"))) == .item(.editor(itemID: nil)))
+        #expect(Destination(url: try #require(URL(string: "testeapp://item/\(id.uuidString)"))) == .itemEditor(itemID: id))
+        #expect(Destination(url: try #require(URL(string: "testeapp://item/new"))) == .itemEditor(itemID: nil))
     }
 
     @Test func anythingElseIsNoRoute() throws {

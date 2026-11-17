@@ -18,7 +18,7 @@ struct ItemListView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
-                        coordinator.navigate(to: .item(.editor(itemID: nil)))
+                        coordinator.navigate(to: .itemEditor(itemID: nil))
                     } label: {
                         Label("Novo item", systemImage: Symbol.add)
                     }
@@ -38,7 +38,7 @@ struct ItemListView: View {
             List {
                 ForEach(viewModel.rows) { row in
                     Button {
-                        coordinator.navigate(to: .item(.editor(itemID: row.id)))
+                        coordinator.navigate(to: .itemEditor(itemID: row.id))
                     } label: {
                         ItemRow(row: row)
                     }
@@ -74,7 +74,7 @@ private struct ItemRow: View {
 #if DEBUG
 #Preview {
     NavigationStack {
-        ItemsFeatureBuilder.buildList(dependencies: .preview(seeded: true))
+        Destination.resolve(.items, dependencies: .preview(seeded: true))
     }
     .environment(AppCoordinator())
 }
