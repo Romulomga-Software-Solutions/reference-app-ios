@@ -4,10 +4,11 @@ import SwiftUI
 /// Shown when the store didn't open. Nothing was touched: the files stay where they were, and the next launch tries
 /// again (SwiftData can't reopen in the same process). The root decides when it shows and hands it the check.
 struct StoreRecoveryView: View {
-    /// Whether the store's files are reachable again; the root passes `StoreFactory.isReachable`.
-    let checkAgain: () -> Bool
+    @State private var viewModel: StoreRecoveryViewModel
 
-    @State private var checked: Bool?
+    init(viewModel: @autoclosure @escaping () -> StoreRecoveryViewModel) {
+        _viewModel = State(wrappedValue: viewModel())
+    }
 
     var body: some View {
         VStack(spacing: DSSpacing.lg) {
@@ -19,14 +20,14 @@ struct StoreRecoveryView: View {
                 message: "Nada foi apagado. Feche o app pelo alternador e abra de novo."
             )
 
-            if let checked {
-                Text(checked ? "O arquivo está acessível. Feche e abra o app para tentar de novo." : "O arquivo ainda não está acessível.")
+            if let message = viewModel.checkMessage {
+                Text(message)
                     .font(DSTypography.footnote())
                     .multilineTextAlignment(.center)
             }
 
             DSSecondaryButton("Verificar de novo", systemImage: "arrow.clockwise") {
-                checked = checkAgain()
+                viewModel.checkAgain()
             }
 
             Spacer()
@@ -35,10 +36,12 @@ struct StoreRecoveryView: View {
     }
 }
 
+#if DEBUG
 #Preview("Ainda inacessível") {
-    StoreRecoveryView(checkAgain: { false })
+    StoreRecoveryView(viewModel: StoreRecoveryViewModel(isReachable: { false }))
 }
 
 #Preview("Acessível de novo") {
-    StoreRecoveryView(checkAgain: { true })
+    StoreRecoveryView(viewModel: StoreRecoveryViewModel(isReachable: { true }))
 }
+#endif
