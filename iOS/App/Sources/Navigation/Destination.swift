@@ -4,7 +4,7 @@ import SwiftUI
 /// Every route of the app, CoreKit's `NavigableDestination`, and every screen built from it: the one place that builds
 /// view models. The tabs are cases too. Each route says which tab it lives in (`tab`), how it shows (`presentation`)
 /// and which URL opens it (`init?(url:)`), so the `Navigator` takes a deep link to the right stack. Ids are UUIDs,
-/// never names: `routeName` reaches the telemetry and the crash reporter.
+/// never names: `routeName` reaches the analytics and the crash reporter.
 ///
 /// One flat enum while the app is small. When it grows past a few dozen routes, each feature gets its own route enum
 /// with a `screen(_:)` in `Navigation/<Feature>Navigation.swift`, and this file keeps one case per feature
@@ -72,7 +72,7 @@ enum Destination: DeepLinkDestination {
             ItemListView(viewModel: ItemListViewModel(store: dependencies.store))
 
         case .settings:
-            SettingsView(viewModel: SettingsViewModel(settings: dependencies.settings, telemetry: dependencies.telemetry))
+            SettingsView(viewModel: SettingsViewModel(settings: dependencies.settings, analytics: dependencies.analytics))
 
         case .itemEditor(let itemID):
             ItemEditorView(viewModel: ItemEditorViewModel(itemID: itemID, store: dependencies.store))

@@ -8,16 +8,16 @@ final class AppSettings {
     let defaults: UserDefaults
 
     private enum Key {
-        static let telemetry = "telemetryEnabled"
+        static let analytics = "analyticsEnabled"
     }
 
     init(defaults: UserDefaults) {
         self.defaults = defaults
-        telemetryEnabled = defaults.object(forKey: Key.telemetry) as? Bool ?? true
+        analyticsEnabled = defaults.object(forKey: Key.analytics) as? Bool ?? true
     }
 
-    /// Crash reports and usage, on by default, off with one switch in Ajustes.
-    var telemetryEnabled: Bool {
-        didSet { defaults.set(telemetryEnabled, forKey: Key.telemetry) }
+    /// "Enviar estatísticas de uso e falhas": usage and crash reports, on by default, off with one switch in Ajustes.
+    var analyticsEnabled: Bool {
+        didSet { defaults.set(analyticsEnabled, forKey: Key.analytics) }
     }
 }

@@ -1,3 +1,4 @@
+import CoreKitTesting
 import Foundation
 import Testing
 @testable import TesteApp
@@ -5,14 +6,14 @@ import Testing
 /// `SettingsViewModel` (`Features/Settings/Settings/`).
 @MainActor
 struct SettingsViewModelTests {
-    @Test func theSwitchTurnsTelemetryOffAndIsRemembered() {
+    @Test func theSwitchTurnsAnalyticsOffAndIsRemembered() {
         let settings = makeSettings()
-        let telemetry = TelemetrySpy()
-        let viewModel = SettingsViewModel(settings: settings, telemetry: telemetry)
+        let analytics = RecordingAnalyticsClient()
+        let viewModel = SettingsViewModel(settings: settings, analytics: analytics)
 
-        viewModel.telemetryEnabled = false
+        viewModel.analyticsEnabled = false
 
-        #expect(telemetry.enabled == false)
-        #expect(!settings.telemetryEnabled)
+        #expect(analytics.collectionEnabled == false)
+        #expect(!settings.analyticsEnabled)
     }
 }

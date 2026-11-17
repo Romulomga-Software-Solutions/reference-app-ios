@@ -15,7 +15,7 @@ o que fica fora da v1. -->
 
 ## Flags de launch (Debug, lidas só em `App/DependencyContainer/DependencyContainer+Launch.swift`)
 
-- `--uitests`: container de preview (banco em memória, ajustes limpos, sem telemetria).
+- `--uitests`: container de preview (banco em memória, ajustes limpos, sem analytics).
 - `--seed`: dados fictícios (`Data/SampleData.swift`).
 - `--force-degraded-store`: a tela de recuperação do banco.
 - Hospedando os testes de unidade, o app sobe no container de preview, sem abrir o banco do simulador nem o Firebase.
@@ -38,7 +38,9 @@ o que fica fora da v1. -->
   a ViewModel ir embora quando a tela sai.
 - **Título da barra:** fica no nível de fora da tela (`.navigationTitle(...)` no body, não dentro de um `if`), senão o
   título grande nasce pequeno.
-- **Firebase:** só liga com `iOS/App/Resources/GoogleService-Info.plist` (fora do git), que o dono baixa do console.
+- **Firebase:** só liga com `iOS/App/Resources/GoogleService-Info.plist` (fora do git), que o dono baixa do console;
+  sem ele, o motor do CoreKit fica desligado e o app roda normal. O app não depende do pacote do Firebase direto: só
+  do `CoreKitFirebase`.
 - **Prova de regra do teste de arquitetura:** com uma violação plantada, o `xcodebuild test -only-testing:…` às vezes
   trava depois de relatar a falha esperada. Rode com timeout, leia o log, encerre só esse `xcodebuild` e confira que o
   arquivo plantado voltou ao original antes de commitar (um `git checkout` encadeado já desfez edição não commitada).

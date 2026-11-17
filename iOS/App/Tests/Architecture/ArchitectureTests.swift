@@ -155,11 +155,11 @@ struct ArchitectureTests {
                 forbidding: #"(systemImage|systemName):\s*""#
             ),
             // The domain only computes: value in, value out. It imports Foundation alone and reaches no database, screen,
-            // container, telemetry, clock or defaults; the time comes in as a parameter.
+            // container, analytics, clock or defaults; the time comes in as a parameter.
             ArchitectureRule(
                 "domain rule reaches beyond Foundation",
                 files: { $0.hasPrefix("Domain/") },
-                forbidding: #"^import (?!(Foundation|CryptoKit)\b)\w+|\b(TesteAppStore|DependencyContainer|ModelContext|TelemetryLogging|UserDefaults|NotificationCenter)\b|\bDate\(\)|\bDate\.now\b"#
+                forbidding: #"^import (?!(Foundation|CryptoKit)\b)\w+|\b(TesteAppStore|DependencyContainer|ModelContext|AnalyticsClient|UserDefaults|NotificationCenter)\b|\bDate\(\)|\bDate\.now\b"#
             ),
             // The data layer knows no screen: what to say and how to show it is the view model's and the view's.
             ArchitectureRule("data layer imports a UI framework", files: { $0.hasPrefix("Data/") }, forbidding: #"^import (SwiftUI|DSKit|UIKit)\b"#),

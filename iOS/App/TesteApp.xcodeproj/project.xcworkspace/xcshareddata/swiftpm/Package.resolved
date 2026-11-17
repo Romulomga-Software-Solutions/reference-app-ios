@@ -1,5 +1,5 @@
 {
-  "originHash" : "1a4b1265eb861598283503dc0a38048f69856b7cfe51a906c41c66dd3d034cee",
+  "originHash" : "df805886b87f520b469bc7a99521e230cc9e56122e33a7f2ba9bf6e1afd4f6aa",
   "pins" : [
     {
       "identity" : "abseil-cpp-binary",
@@ -24,8 +24,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Romulomga/CoreKit",
       "state" : {
-        "revision" : "783cc85f914b47b4ab6bb0e565af5d5ad76f77f0",
-        "version" : "0.1.7"
+        "revision" : "b6784039580e52154615fe0b46494858d9907160",
+        "version" : "0.1.8"
       }
     },
     {

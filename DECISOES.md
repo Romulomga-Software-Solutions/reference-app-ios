@@ -215,6 +215,27 @@ Cada item cita o commit do TesteApp (`git show <hash>`).
 - **Nos apps:** Homer já segue (conferir se o `now` do container pode sair, passando `Date.init` direto); Minha Micro
   Área mantém o `AppClock` (precisa virar o dia); o modelo da skill perde o `Services/Clock/`.
 
+## 20. Analytics é do CoreKit; o app guarda só os eventos
+
+- **Mudou no CoreKit (iOS 0.1.8, Android 0.1.7, publicados):** a chave do usuário (`Analytics.setCollectionEnabled`,
+  todos os motores de uma vez: Firebase Analytics, Crashlytics, Mixpanel; desligada antes do `start`, nada sai do
+  aparelho) e o erro sem a mensagem (só domínio e código). Android: `UserSwitchSink` e
+  `FirebaseMonitoring.start(context, collect, userEnabled)`. Testes novos provados por mutação nos dois.
+- **Mudou no app:** saíram `Services/Telemetry/` (o `enum AppEvent`, o protocolo `TelemetryLogging` e a classe
+  `FirebaseTelemetry` num arquivo só), o `TelemetrySpy` e a dependência direta do pacote do Firebase. Ficou
+  `Services/Analytics/AppEvent.swift` (a lista + `AnalyticsClient.log(_ event:)`). Quem usa recebe
+  `analytics: any AnalyticsClient`; o `+Live` liga tudo (`setCollectionEnabled`, `start(engines:)`,
+  `reportScreens`); testes com o `RecordingAnalyticsClient`. `telemetry` virou `analytics` em toda parte (container,
+  store, Ajustes, `AppSettings.analyticsEnabled`).
+- **Por quê:** o dono achou o nome pouco intuitivo e escondido que era Firebase; e o app recriava o que o CoreKit já
+  tinha (regra global: nunca recriar no app). Com mais de um serviço (Firebase + Mixpanel), a chave do usuário só
+  funciona no lugar que conhece todos os motores.
+- **Descartado:** só renomear e dividir o arquivo no app (opção A): a chave do usuário ficava presa ao Firebase, e um
+  app com Mixpanel teria de lembrar de desligá-lo à mão.
+- **Nos apps:** subir para o CoreKit 0.1.8 / CoreKit-Android 0.1.7; se o app tem a chave nos Ajustes ou um wrapper
+  de analytics próprio, trocar pelo do CoreKit; apps sem a chave (hoje nenhum app publicado a tem) ganham a chave ao
+  migrar, se o dono quiser.
+
 ## 13. Textos e localização (documentado nesta revisão; sem mudança de código)
 
 - **Regra (recomendada ao dono; ele pediu para documentar tudo, vetar se não concordar):** o String Catalog é o

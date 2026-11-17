@@ -1,8 +1,8 @@
 import Foundation
 import SwiftData
 
-/// The items: lookups and writes, in business models (`Item`) on the way in and out. Telemetry goes only after the
-/// save worked.
+/// The items: lookups and writes, in business models (`Item`) on the way in and out. The analytics event goes only
+/// after the save worked.
 extension TesteAppStore {
     // MARK: - Lookups
 
@@ -24,7 +24,7 @@ extension TesteAppStore {
         context.insert(record)
         guard save() else { return nil }
 
-        telemetry.log(.itemCreated(hasNote: !record.note.isEmpty))
+        analytics.log(.itemCreated(hasNote: !record.note.isEmpty))
         return record.item
     }
 

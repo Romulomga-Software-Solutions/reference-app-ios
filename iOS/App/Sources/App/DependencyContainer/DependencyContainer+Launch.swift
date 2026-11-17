@@ -14,7 +14,7 @@ extension DependencyContainer {
     )
 
     /// Picks the container for this launch. In debug builds, `--uitests` and the app hosting the unit tests run on the
-    /// preview container (in memory, no telemetry: the tests build their own doubles), and `--seed` fills the store
+    /// preview container (in memory, no analytics: the tests build their own doubles), and `--seed` fills the store
     /// with fictitious data.
     static func makeForLaunch(options: LaunchOptions = launchOptions) -> AppLaunch {
         #if DEBUG
@@ -39,13 +39,13 @@ extension DependencyContainer {
 /// (`DependencyContainer.launchOptions`), and each value reaches whoever needs it as a parameter: no screen, store or
 /// service reads `ProcessInfo` on its own. The debug-only ones do nothing in a store build.
 struct LaunchOptions: Equatable, Sendable {
-    /// `--uitests` (Debug): clean in-memory store, clean settings, no telemetry.
+    /// `--uitests` (Debug): clean in-memory store, clean settings, no analytics.
     var uiTests = false
     /// `--seed` (Debug): fills the store with fictitious data.
     var seed = false
     /// `--force-degraded-store` (Debug): shows the store's recovery screen.
     var forceDegradedStore = false
-    /// The app is hosting the unit tests (`XCTestConfigurationFilePath`): the preview container, no telemetry.
+    /// The app is hosting the unit tests (`XCTestConfigurationFilePath`): the preview container, no analytics.
     var isHostingTests = false
 
     init(uiTests: Bool = false, seed: Bool = false, forceDegradedStore: Bool = false, isHostingTests: Bool = false) {

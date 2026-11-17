@@ -30,7 +30,7 @@ Todos usam o Domain/; o Domain/ não conhece ninguém. O @Model (ItemRecord) nã
 | ViewModel | `<Tela>ViewModel.swift` (`@MainActor @Observable final class`) | `<Tela>ViewModel.kt` (`@HiltViewModel`, `StateFlow`) | Estado da tela (lido do store), regras de tela, textos que dependem de decisão, avisos, trava de toque duplo. |
 | Dados | `Data/` (`TesteAppStore`, `StoreStream`, `Schema`) + `Data/<Assunto>/` (as escritas e a conversão de cada assunto) | `data/` (Room) | A fonte da verdade: guardar e buscar; o `@Model` (`ItemRecord`) mora aqui e só aqui, e o store entrega modelos de negócio (`Item`). Não conhece tela. |
 | Domínio | `Domain/<Assunto>/` (pasta do app, nunca pacote) | pacote `domain/` no módulo `app` | Os modelos de negócio (`struct Item`) e as regras que só calculam (`ItemTitle`). Só `Foundation`/`CryptoKit`; o tempo entra por parâmetro. |
-| Serviços | `Services/<Assunto>/` | `core/<assunto>/` | Sistema e terceiros: telemetria, notificações, arquivos. |
+| Serviços | `Services/<Assunto>/` | `core/<assunto>/` | Sistema e terceiros: notificações, arquivos, SDKs que o CoreKit não cobre. Analytics é do CoreKit; o app tem só `Services/Analytics/AppEvent.swift`. |
 | Visual comum | `DesignSystem/` | `designsystem/` | O que é visual e não é tela: ícones (`Symbol`), avisos comuns, layout, modificadores, `Components/`. |
 | Composição | `App/` (`TesteAppApp`, `RootView`, `DependencyContainer/`) | `di/` (Hilt) | O único lugar que monta implementações e lê flags de launch. Nenhuma tela além da `RootView`. |
 | Navegação | `Navigation/` (`Destination.swift`, `MainTabView.swift`) | `feature/<x>/navigation/` | As rotas tipadas, a montagem de cada tela (o único lugar que monta ViewModel) e a casca da navegação (abas; num app com login, a da entrada também). |
@@ -100,14 +100,14 @@ RootView
   arquivo que lê `ProcessInfo` (o teste de arquitetura barra o resto). `makeForLaunch()` escolhe o container (teste
   nunca toca no banco de verdade do simulador; `--seed` enche de exemplos) e devolve `AppLaunch` (`.ready(container)`
   ou `.degraded`), que a `RootView` lê.
-- **`+Live`**: ajustes no `UserDefaults.standard`, telemetria Firebase (ligada ou não pela chave dos Ajustes),
-  `reportScreens(to:)` (as telas vistas chegam à telemetria pela navegação, ver Telemetria) e o banco no arquivo pelo
+- **`+Live`**: ajustes no `UserDefaults.standard`, o analytics do CoreKit (a chave do usuário, os motores, Firebase
+  aqui, e `reportScreens(to:)`, ver Analytics) e o banco no arquivo pelo
   CoreKitPersistence. Banco que não abre devolve `nil`: nada é apagado nem recriado. É o único lugar que liga SDK e
   recurso real do aparelho.
 - **`+Preview`**: a mesma classe, com banco em memória, ajustes num domínio separado e limpo (`"preview"`),
-  telemetria que nunca liga e, se pedido, dados de exemplo. Serve aos `#Preview`, ao `--uitests` e ao app hospedando
+  `NoopAnalyticsClient()` e, se pedido, dados de exemplo. Serve aos `#Preview`, ao `--uitests` e ao app hospedando
   os testes de unidade. Todo em `#if DEBUG`, fora do app da loja.
-- **Núcleo**: as raízes (store, ajustes, telemetria) e o `init` que as liga. O `+Live` e o `+Preview` chamam
+- **Núcleo**: as raízes (store, ajustes, analytics) e o `init` que as liga. O `+Live` e o `+Preview` chamam
   o mesmo `init`; por isso preview e testes rodam o código real do store.
 - **Tema:** `.dsTheme(.default)` na raiz. O `DSTheme.default` já usa o `Color.accent` (o `Accent.colorset` do app
   substitui o do DSKit pelo nome) e aplica o `.tint`, que botões, toggles e links do SwiftUI leem; sem a chamada, eles
@@ -131,7 +131,7 @@ Domain/Items/
   veio do banco ou da rede.
 - **Regra** é cálculo: entra valor, sai valor. Fica junto do modelo do mesmo assunto, como tipo próprio (`ItemTitle`)
   ou método/extensão do modelo.
-- Só importa `Foundation` (`CryptoKit` se precisar); não cita store, `@Model`, `ModelContext`, container, telemetria,
+- Só importa `Foundation` (`CryptoKit` se precisar); não cita store, `@Model`, `ModelContext`, container, analytics,
   `UserDefaults`, `NotificationCenter`, `Date()` nem `Date.now` (o tempo entra por parâmetro). O teste de arquitetura
   garante.
 - **O `@Model` não é o domínio.** Ele é o formato de guardar, preso ao SwiftData, e mora em `Data/` (no `SchemaV<n>`,
@@ -165,16 +165,16 @@ guarda a lista "dela": lê o store, que entrega modelos de negócio (`Item`).
 - **Gravação.** Toda escrita passa pelo store e termina em `save()`, que devolve `Bool`. As escritas recebem e
   devolvem modelos de negócio e convertem por dentro (`create` devolve o `Item` ou `nil`; `update(_ item: Item)` e
   `delete(id:)` devolvem `Bool`). Salvar que falha desfaz o que ficou pela metade
-  (`rollback`, para tentar de novo não duplicar), registra o erro na telemetria e devolve `false`. **Quem avisa é a
+  (`rollback`, para tentar de novo não duplicar), registra o erro no analytics e devolve `false`. **Quem avisa é a
   ViewModel que gravou**: `notice = .saveFailed`, e a View dela tem `.dsToast($viewModel.notice)`. A tela fica aberta
-  com o que foi digitado. Nada de aviso global guardado no store e mostrado pela raiz. Evento de telemetria só depois
+  com o que foi digitado. Nada de aviso global guardado no store e mostrado pela raiz. Evento de analytics só depois
   de gravar.
 - **Escritas por assunto.** `Data/TesteAppStore.swift` tem o comum (salvar); cada assunto tem a sua pasta em `Data/`
   com as buscas, as escritas e a conversão (`Data/Items/Store+Items.swift`, `Data/Items/ItemRecord+Item.swift`): tudo
   o que toca no `@Model` fica em `Data/`. Método que o mock dos testes sobrescreve fica declarado na classe (Swift não
   sobrescreve método de extensão).
 - **Protocolo só onde há troca real.** O store é a classe concreta: o mock dos testes é uma subclasse sobre um banco em
-  memória com falha injetável. A telemetria tem protocolo (`TelemetryLogging`: Firebase no app, espião nos testes).
+  memória com falha injetável. O analytics é o `AnalyticsClient` do CoreKit (`Analytics.shared` no app, `RecordingAnalyticsClient` nos testes).
 - **Outro processo gravando** (widget, App Intent): escute também `.NSPersistentStoreRemoteChange` no store.
 - **Quando entrar dado de rede** (plano; o esqueleto não tem): um repositório por assunto em `Data/<Assunto>/`, cache em
   memória sobre os blocos `KeyedResource`/`PagedResource`, cada um um `SessionCache` (`snapshot(_:)` + `clear()`, com
@@ -232,7 +232,7 @@ literais fora do `Symbol.swift`. Ícone novo entra no enum e no `all`.
 ## DI
 
 - **iOS:** um container só, `DependencyContainer` (`App/DependencyContainer/`), raiz de composição. Nasce de poucas
-  raízes (o store, os ajustes, a telemetria). Duas fábricas da mesma classe, `live(options:)` e
+  raízes (o store, os ajustes, o analytics). Duas fábricas da mesma classe, `live(options:)` e
   `preview()`, e o `+Launch` escolhe (ver Composição). O `Destination.resolve` recebe o container e
   passa a cada ViewModel, pelo `init`, só o que ela usa; tela, store e serviço nunca veem o container (o teste de
   arquitetura só o deixa em `App/` e `Navigation/`). Sem singleton nem service locator.
@@ -252,7 +252,7 @@ O `Navigator` do CoreKitNavigation (0.1.7) tem a navegação inteira; o app só 
   - **`replacesStack`** (padrão `false`): abrir a rota troca a pilha inteira em vez de empilhar (a conversa do Homer);
   - **`init?(url:)`**: qual URL a abre (`testeapp://item/<id>` e `testeapp://item/new` abrem o editor; o esquema está
     em `CFBundleURLTypes` no `project.yml`);
-  - **`routeName`**: o nome fixo da tela, sem dado (ids são UUID, nunca nome), lido pela telemetria e pelo crash
+  - **`routeName`**: o nome fixo da tela, sem dado (ids são UUID, nunca nome), lido pelo analytics e pelo crash
     reporter.
 - **`Destination.resolve(_:dependencies:)`** monta cada tela a partir da rota: cria a ViewModel com o que ela usa do
   container e a entrega à View. A tela sem rota tem a sua função ao lado (`Destination.storeRecovery()`).
@@ -282,18 +282,37 @@ O `Navigator` do CoreKitNavigation (0.1.7) tem a navegação inteira; o app só 
 - **Android (plano):** Navigation 3 com o `Navigator` do CoreKit-Android; `feature/<x>/navigation/<X>Navigation.kt`
   com a `sealed interface XKey : NavKey` e as entradas. A tela recebe callbacks; quem navega é a entrada.
 
-## Telemetria
+## Analytics (Firebase, e o que mais o app usar)
 
-- Eventos numa lista fechada (`enum AppEvent`, `Services/Telemetry/`), enviados depois de gravar. Nunca nome, texto
-  digitado, endereço nem nada que identifique alguém, nem no Crashlytics. Chave nos Ajustes para desligar.
-- **As telas vistas chegam sozinhas pela navegação:** o `+Live` chama `reportScreens(to:)`, que liga o
-  `NavigationDiagnostics` do CoreKit (ele relata cada rota visível: aba, push, folha, cover) a `telemetry.screen`, com
-  o `routeName` da rota. Nenhuma tela se relata (nada de `.screenView("…")` nem rastreador no ambiente); tela nova é
-  contada sem ninguém lembrar. A tela sem rota (recuperação do banco) não aparece, e ali não há telemetria ligada
-  mesmo. O relato automático de tela do Firebase fica desligado (`FirebaseAutomaticScreenReportingEnabled: false`): os
-  nomes que o SwiftUI dá não dizem nada.
+O envio é do **CoreKit** (`CoreKitAnalytics` + um motor por serviço: `CoreKitFirebase`, `CoreKitMixpanel`); o app
+guarda só a lista de eventos. Não há protocolo, classe nem espião de analytics no app.
+
+- **Onde liga:** `DependencyContainer+Live.swift`, e só ali, nesta ordem:
+  ```swift
+  Analytics.setCollectionEnabled(settings.analyticsEnabled)          // a escolha salva do usuário
+  Analytics.start(engines: [.firebase()], policy: .storeBuildsOnly)  // os serviços deste app
+  reportScreens(to: Analytics.shared)                                // as telas, pela navegação
+  ```
+  Firebase Analytics + Crashlytics aqui; Mixpanel seria `.mixpanel(token:)` na mesma lista, e cada chamada vai a todos
+  os motores. Loja e TestFlight coletam; debug só com `--analytics-debug`; `--uitests` e testes nunca.
+- **Quem usa** recebe `analytics: any AnalyticsClient` pelo `init` (o container passa `Analytics.shared`; o preview,
+  `NoopAnalyticsClient()`) e chama `analytics.log(.itemCreated(hasNote:))`. Ninguém importa Firebase nem Mixpanel.
+- **Eventos:** a lista fechada `enum AppEvent` (`Services/Analytics/AppEvent.swift`), com o `log(_ event:)` que a
+  envia. Parâmetros só contagens e chaves: nunca nome, texto digitado, endereço, coordenada nem nada que identifique
+  alguém. Evento só depois de gravar. Identidade de usuário (`identify` do Mixpanel) não existe no `AnalyticsClient`;
+  se um app precisar, é decisão escrita no `CLAUDE.md` dele.
+- **Erros:** `analytics.recordError(error, context:)`; o CoreKit manda só o domínio e o código, nunca a mensagem.
+- **A chave dos Ajustes** ("Enviar estatísticas de uso e falhas"): `AppSettings.analyticsEnabled` guarda a escolha, e a
+  `SettingsViewModel` chama `analytics.setCollectionEnabled(_:)`, que para ou retoma **todos** os motores (Firebase,
+  Crashlytics, Mixpanel) de uma vez. Desligada na abertura, nada sai do aparelho.
+- **Telas:** chegam sozinhas pela navegação. `reportScreens(to:)` liga o `NavigationDiagnostics` do CoreKit (ele relata
+  cada rota visível: aba, push, folha, cover) a `analytics.screen`, com o `routeName`. Nenhuma tela se relata (nada de
+  `.screenView("…")` nem rastreador no ambiente). A tela sem rota (recuperação do banco) não aparece. O relato
+  automático de tela do Firebase fica desligado (`FirebaseAutomaticScreenReportingEnabled: false`).
 - O `NavigationDiagnostics` guarda **um** observador. App com crash reporter que também o lê (o Sentry do Homer) liga
   os dois num observador só.
+- **Testes:** o `RecordingAnalyticsClient` do CoreKitTesting (`events`, `screens`, `errors`, `collectionEnabled`); o
+  mock do store recebe um e o expõe em `recorded`.
 
 ## Mapa das pastas (iOS)
 
@@ -311,7 +330,7 @@ iOS/
     │                               (views de duas telas ou mais); só o que se justifica (ver "Extensões")
     ├── Sources/Data                SwiftData (SchemaV1 + MigrationPlan), TesteAppStore, StoreStream, StoreFactory, SampleData,
     │                               Settings/AppSettings (preferências); não importa SwiftUI, DSKit nem UIKit
-    ├── Sources/Services            Telemetry (lista fechada AppEvent; as telas chegam sozinhas pelo nome da rota)
+    ├── Sources/Services            Analytics/AppEvent (a lista fechada de eventos; o envio é do CoreKit)
     ├── Shared/A11y                 identificadores de acessibilidade (compilados no app e nos UI tests)
     ├── Resources                   Localizable.xcstrings (String Catalog), Assets (Accent, OnAccent, AppIcon)
     ├── Tests                       espelha Sources: App/, Navigation/, Features/<Feature>/<Tela>/, Data/, DesignSystem/,
@@ -332,7 +351,7 @@ app/src/main/kotlin/<pacote>/
   domain/<assunto>/     modelos de negócio e regras (Kotlin puro)
   data/                 Room (as @Entity), o repositório base, data/<assunto>/ com as escritas e a conversão
   designsystem/         ícones, avisos comuns, modificadores, components/
-  core/<assunto>/       telemetria e SDKs
+  core/<assunto>/       SDKs (analytics pelo CoreKit-Android: FirebaseMonitoring + UserSwitchSink)
   di/                   módulos do Hilt
 ```
 
@@ -344,7 +363,7 @@ app/src/main/kotlin/<pacote>/
    `ItemRecord` e devolve o `Item`.
 3. `TesteAppStore.save()` grava e soma 1 em `revision`; se falhar, desfaz, registra o erro e devolve `false`; a
    ViewModel põe `notice = .saveFailed`, o toast aparece na folha e ela fica aberta com o texto.
-4. Gravou: o evento `item_created` vai para a telemetria.
+4. Gravou: o evento `item_created` vai para o analytics.
 5. A lista, aberta por baixo, segue `store.values`: a gravação roda de novo a leitura dela e a linha aparece. Ninguém
    avisa a lista.
 6. `save()` devolveu `true`: a folha fecha.
@@ -388,8 +407,9 @@ esqueleto só tem gravações síncronas no SwiftData; o primeiro `SingleFlight`
 | Serviço do sistema ou de terceiros | `Services/<Assunto>/`, com protocolo só se houver troca real (dublê em teste, SDK), ligado no `DependencyContainer` | `core/<assunto>/`, ligado em `di/` |
 | Dependência nova de uma tela | o builder passa ao `init` da ViewModel o que o container já tem; raiz nova entra no `init` do container e nas duas fábricas | `@Inject` no construtor da ViewModel |
 | Flag de launch de debug | `LaunchOptions`, lida só em `DependencyContainer+Launch.swift`, e anotada no `CLAUDE.md` do projeto | lida só em `di/` |
-| Evento de telemetria | a lista fechada `AppEvent` (nunca dado que identifique alguém) | o mesmo catálogo |
-| Tela na telemetria | nada: chega pelo `routeName` da rota | idem |
+| Evento de analytics | um caso na lista fechada `AppEvent` (nunca dado que identifique alguém) | o mesmo catálogo |
+| Tela no analytics | nada: chega pelo `routeName` da rota | idem |
+| Outro serviço de analytics (Mixpanel…) | um motor a mais em `Analytics.start(engines:)` no `+Live`; se o CoreKit não tem o motor, ele entra no CoreKit | `CompositeAnalyticsSink` |
 | Teste de ViewModel | `Tests/Features/<Feature>/<Tela>/<Tela>ViewModelTests.swift` | `test/.../feature/<x>/<tela>/` |
 | Padrão não visual que outro app repete | CoreKit (tag nova), nunca cópia aqui | CoreKit-Android |
 | Padrão visual que outro app repete | DSKit (tag nova) | DSKit-Android |
@@ -402,15 +422,15 @@ esqueleto só tem gravações síncronas no SwiftData; o primeiro `SingleFlight`
 | Dados | `iOS/App/Tests/Data/`, `Tests/Data/<Assunto>/` | gravar, desfazer e registrar na falha, o fluxo que leva cada gravação, as escritas e a conversão de cada assunto (ida e volta `Item` ↔ `ItemRecord`) |
 | ViewModels | `iOS/App/Tests/Features/<Feature>/<Tela>/` | o que é da tela: estado derivado, textos, validação, qual ação chama o quê, trava, falha que mantém a tela e avisa, a ViewModel solta ao sair |
 | Navegação | `iOS/App/Tests/Navigation/DestinationTests.swift` | as URLs que viram rota (e as que não), `tab` e `presentation` |
-| Composição | `iOS/App/Tests/App/ScreenReportingTests.swift` | as telas chegam à telemetria pelo nome da rota |
+| Composição | `iOS/App/Tests/App/ScreenReportingTests.swift` | as telas chegam ao analytics pelo nome da rota |
 | Visual comum | `iOS/App/Tests/DesignSystem/SymbolTests.swift` | cada SF Symbol existe |
 | Arquitetura | `iOS/App/Tests/Architecture/` | as regras abaixo |
 | Fluxos | `iOS/App/UITests/` (`-scheme TesteAppUITests`) | o caminho principal, com `--uitests` |
 
 O teste da ViewModel não repete a regra do store nem a do pacote: para tirar um teste repetido, aponte o que cobre a
 regra e prove com uma mutação. Esperas pelo fluxo com `eventually` do CoreKitTesting. O mock do banco
-(`Tests/Mocks/TesteAppStoreMock.swift`) é o store real em memória com `failsSave`; a telemetria nos testes é o
-`TelemetrySpy` (eventos, erros, telas). Testes espelham as pastas de código, com o nome da tela ou da parte, nunca o
+(`Tests/Mocks/TesteAppStoreMock.swift`) é o store real em memória com `failsSave`; o analytics nos testes é o
+`RecordingAnalyticsClient` do CoreKitTesting (eventos, erros, telas, a chave). Testes espelham as pastas de código, com o nome da tela ou da parte, nunca o
 da rodada.
 
 ## Teste de arquitetura
@@ -421,7 +441,7 @@ com arquivo e linha quando:
 
 - um `@Model` (os nomes vêm do código) é citado fora de `Data/`;
 - um arquivo de `Domain/` importa algo além de `Foundation`/`CryptoKit` ou cita store, `ModelContext`, container,
-  telemetria, `UserDefaults`, `NotificationCenter`, `Date()` ou `Date.now`;
+  analytics, `UserDefaults`, `NotificationCenter`, `Date()` ou `Date.now`;
 - uma tela lê `.revision`; aparece `@Query`; uma View ou ViewModel importa SwiftData ou lê `\.modelContext`;
 - uma View ou ViewModel lê `Date()`, `Date.now`, `UserDefaults.standard` ou `NotificationCenter.default`;
 - uma ViewModel é montada (`XViewModel(`) fora de `Navigation/`; uma View monta store ou serviço;

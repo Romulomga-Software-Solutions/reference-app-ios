@@ -15,7 +15,7 @@ xcodebuild -project TesteApp.xcodeproj -scheme TesteApp \
   -destination 'platform=iOS Simulator,id=<UUID>' test         # testes do app (com o de arquitetura)
 ```
 
-Flags de launch (Debug): `--uitests` (banco em memória, sem telemetria), `--seed` (dados fictícios),
+Flags de launch (Debug): `--uitests` (banco em memória, sem analytics), `--seed` (dados fictícios),
 `--force-degraded-store` (tela de recuperação do banco).
 
 Todos os direitos reservados.

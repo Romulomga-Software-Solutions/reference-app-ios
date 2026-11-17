@@ -20,7 +20,7 @@ struct TesteAppStoreTests {
 
         #expect(store.createItem(title: "Comprar pão", note: "") == nil)
         #expect(store.items().isEmpty, "nothing half-made stays behind, so trying again doesn't duplicate it")
-        #expect(store.telemetrySpy.errors == ["save"])
+        #expect(store.recorded.errors.map(\.context) == ["save"])
     }
 
     @Test func aSaveMadeElsewhereReachesTheValuesStream() async {

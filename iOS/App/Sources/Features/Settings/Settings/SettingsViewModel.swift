@@ -1,23 +1,25 @@
+import CoreKitAnalytics
 import Foundation
 import Observation
 
-/// Ajustes: the telemetry switch and the version.
+/// Ajustes: the usage-statistics switch and the version.
 @MainActor
 @Observable
 final class SettingsViewModel {
     @ObservationIgnored private let settings: AppSettings
-    @ObservationIgnored private let telemetry: any TelemetryLogging
+    @ObservationIgnored private let analytics: any AnalyticsClient
 
-    init(settings: AppSettings, telemetry: any TelemetryLogging) {
+    init(settings: AppSettings, analytics: any AnalyticsClient) {
         self.settings = settings
-        self.telemetry = telemetry
+        self.analytics = analytics
     }
 
-    var telemetryEnabled: Bool {
-        get { settings.telemetryEnabled }
+    /// Remembered, and every analytics engine stops or resumes at once (CoreKit).
+    var analyticsEnabled: Bool {
+        get { settings.analyticsEnabled }
         set {
-            settings.telemetryEnabled = newValue
-            telemetry.setEnabled(newValue)
+            settings.analyticsEnabled = newValue
+            analytics.setCollectionEnabled(newValue)
         }
     }
 

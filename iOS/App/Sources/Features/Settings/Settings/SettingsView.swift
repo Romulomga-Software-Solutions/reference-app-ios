@@ -11,7 +11,7 @@ struct SettingsView: View {
     var body: some View {
         Form {
             Section {
-                Toggle("Enviar estatísticas de uso e falhas", isOn: $viewModel.telemetryEnabled)
+                Toggle("Enviar estatísticas de uso e falhas", isOn: $viewModel.analyticsEnabled)
             } footer: {
                 Text("Só dados técnicos e contagens. Nada do que você digita sai do aparelho.")
             }

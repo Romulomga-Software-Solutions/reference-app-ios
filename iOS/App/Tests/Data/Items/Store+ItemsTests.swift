@@ -13,7 +13,7 @@ struct StoreItemsTests {
 
         #expect(store.items().map(\.title) == ["Comprar pão"])
         #expect(store.items().map(\.note) == [""])
-        #expect(store.telemetrySpy.events == ["item_created"])
+        #expect(store.recorded.events == [.init("item_created", ["has_note": false])])
     }
 
     @Test func aCreateThatFailsLogsNoEvent() {
@@ -21,7 +21,7 @@ struct StoreItemsTests {
 
         store.createItem(title: "Comprar pão", note: "")
 
-        #expect(store.telemetrySpy.events.isEmpty)
+        #expect(store.recorded.events.isEmpty)
     }
 
     @Test func whatIsSavedComesBackAsTheSameItem() throws {

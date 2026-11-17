@@ -1,3 +1,4 @@
+import CoreKitTesting
 import Foundation
 import SwiftData
 @testable import TesteApp
@@ -11,12 +12,13 @@ final class TesteAppStoreMock: TesteAppStore {
     var failsSave = false
     private(set) var saveCount = 0
 
-    let telemetrySpy: TelemetrySpy
+    /// What the store reported.
+    let recorded: RecordingAnalyticsClient
 
-    init(telemetry: TelemetrySpy = TelemetrySpy()) {
+    init(analytics: RecordingAnalyticsClient = RecordingAnalyticsClient()) {
         container = StoreFactory.inMemory()
-        telemetrySpy = telemetry
-        super.init(context: container.mainContext, telemetry: telemetry)
+        recorded = analytics
+        super.init(context: container.mainContext, analytics: analytics)
     }
 
     @discardableResult

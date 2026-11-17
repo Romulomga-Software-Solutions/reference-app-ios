@@ -1,3 +1,4 @@
+import CoreKitAnalytics
 import Foundation
 import Observation
 import SwiftData
@@ -18,11 +19,11 @@ class TesteAppStore {
     /// Goes up on every save; `values(_:)` reads it so every save counts. The screens never read it.
     private(set) var revision = 0
 
-    @ObservationIgnored let telemetry: any TelemetryLogging
+    @ObservationIgnored let analytics: any AnalyticsClient
 
-    init(context: ModelContext, telemetry: any TelemetryLogging) {
+    init(context: ModelContext, analytics: any AnalyticsClient) {
         self.context = context
-        self.telemetry = telemetry
+        self.analytics = analytics
         context.autosaveEnabled = false
     }
 
@@ -42,10 +43,11 @@ class TesteAppStore {
         }
     }
 
-    /// A failed save undoes what was half done (so trying again doesn't duplicate it) and records the error. Saying
+    /// A failed save undoes what was half done (so trying again doesn't duplicate it) and records the error (CoreKit sends
+    /// only its domain and code). Saying
     /// so is the screen's: the save returns false, and the view model that asked shows its notice.
     func reportSaveFailure(_ error: any Error) {
         context.rollback()
-        telemetry.recordError(error, context: "save")
+        analytics.recordError(error, context: "save")
     }
 }
