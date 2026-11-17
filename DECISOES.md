@@ -259,6 +259,20 @@ Cada item cita o commit do TesteApp (`git show <hash>`).
 - **Descartado:** `Features/Settings/` (o `+Live` e a `RootView` também o usam), `App/` (só a raiz).
 - **Nos apps:** as classes de preferências (`AppSettings` e afins) vão para `Services/Settings/`.
 
+## 23. Feature de uma tela sem subpasta; `Mocks/` só com dublês
+
+- **Mudou:** `Features/Settings/Settings/` virou `Features/Settings/` (igual à `StoreRecovery`), e os testes espelham.
+  `Tests/Mocks/TestSupport.swift` (só o `makeSettings()`, usado por um teste) saiu: a ajuda virou `private` no
+  `SettingsViewModelTests`.
+- **Regra:** feature de uma tela guarda View e ViewModel direto na pasta dela; a subpasta por tela
+  (`Features/<Feature>/<Tela>/`) nasce quando a feature passa a ter duas. Ajuda usada por um teste só fica `private` nele;
+  `Mocks/` guarda só dublês.
+- **Por quê:** achado da conferência "isto pertence a esta pasta?" pedida pelo dono depois do item 22: o nome
+  repetido, as duas features de uma tela arrumadas de jeitos diferentes, e um arquivo em `Mocks/` que não era dublê.
+- **Mantido:** `Services/Analytics/AppEvent.swift` (a lista de eventos não é um serviço, mas é ali que se procura
+  analytics; o comentário diz que o envio é do CoreKit).
+- **Nos apps:** achatar as features de uma tela; ajudas de teste soltas vão para dentro do teste que as usa.
+
 ## 13. Textos e localização (documentado nesta revisão; sem mudança de código)
 
 - **Regra (recomendada ao dono; ele pediu para documentar tudo, vetar se não concordar):** o String Catalog é o

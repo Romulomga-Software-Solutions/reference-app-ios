@@ -26,7 +26,7 @@ Todos usam o Domain/; o Domain/ não conhece ninguém. O @Model (ItemRecord) nã
 
 | Camada | iOS | Android (plano) | O que mora ali |
 |---|---|---|---|
-| Tela | `Features/<Feature>/<Tela>/<Tela>View.swift` | `feature/<x>/<tela>/<Tela>Screen.kt` | Layout, foco, teclado, diálogos, Dynamic Type, acessibilidade, textos fixos. Nenhuma regra. |
+| Tela | `Features/<Feature>/<Tela>View.swift` (feature de uma tela) ou `Features/<Feature>/<Tela>/<Tela>View.swift` (duas ou mais) | `feature/<x>/<tela>/<Tela>Screen.kt` | Layout, foco, teclado, diálogos, Dynamic Type, acessibilidade, textos fixos. Nenhuma regra. |
 | ViewModel | `<Tela>ViewModel.swift` (`@MainActor @Observable final class`) | `<Tela>ViewModel.kt` (`@HiltViewModel`, `StateFlow`) | Estado da tela (lido do store), regras de tela, textos que dependem de decisão, avisos, trava de toque duplo. |
 | Dados | `Data/Store/` (o banco: `TesteAppStore`, `Schema`, `StoreFactory`) + `Data/<Assunto>/Store+<Assunto>.swift` (buscas, escritas e conversão) | `data/` (Room) | A fonte da verdade: guardar e buscar; o `@Model` (`ItemRecord`) mora aqui e só aqui, e o store entrega modelos de negócio (`Item`). Não conhece tela. |
 | Domínio | `Domain/<Assunto>/` (pasta do app, nunca pacote) | pacote `domain/` no módulo `app` | Os modelos de negócio (`struct Item`) e as regras que só calculam (`ItemTitle`). Só `Foundation`/`CryptoKit`; o tempo entra por parâmetro. |
@@ -328,7 +328,8 @@ iOS/
     │                               +Launch); nenhuma tela além da RootView (o teste de arquitetura barra)
     ├── Sources/Navigation          Destination (as rotas, o resolve que monta cada tela, storeRecovery()) e MainTabView (a
     │                               casca das abas); só aqui se monta ViewModel. App grande: + Navigation/<Feature>Navigation
-    ├── Sources/Features            <Feature>/<Tela>/<Tela>View + <Tela>ViewModel; só telas, e toda tela tem ViewModel:
+    ├── Sources/Features            <Feature>/<Tela>View + <Tela>ViewModel (feature de uma tela: Settings, StoreRecovery) ou
+    │                               <Feature>/<Tela>/ (duas ou mais: Items/ItemList, Items/ItemEditor); só telas, cada uma com ViewModel:
     │                               Items, Settings, StoreRecovery
     ├── Sources/Domain              <Assunto>/: modelos de negócio (struct Item) e regras (ItemTitle); só Foundation
     ├── Sources/DesignSystem        o visual que não é tela: Symbol (ícones), Notices (avisos comuns) e Components/
@@ -339,8 +340,8 @@ iOS/
     │                               Settings/AppSettings (as preferências, sobre o UserDefaults)
     ├── Shared/A11y                 identificadores de acessibilidade (compilados no app e nos UI tests)
     ├── Resources                   Localizable.xcstrings (String Catalog), Assets (Accent, OnAccent, AppIcon)
-    ├── Tests                       espelha Sources: App/, Navigation/, Features/<Feature>/<Tela>/, Data/, DesignSystem/,
-    │                               Mocks/, Architecture/
+    ├── Tests                       espelha Sources: App/, Navigation/, Features/, Data/, Domain/, DesignSystem/;
+    │                               mais Mocks/ (só dublês) e Architecture/
     └── UITests                     XCUITest
 ```
 
@@ -391,7 +392,7 @@ esqueleto só tem gravações síncronas no SwiftData; o primeiro `SingleFlight`
 
 | Coisa nova | iOS | Android (plano) |
 |---|---|---|
-| Tela | `Features/<Feature>/<Tela>/<Tela>View.swift` + `<Tela>ViewModel.swift`; o caso no `Destination` (com `tab`, `presentation` e `routeName`) e no `resolve` | `feature/<x>/<tela>/` + chave e entrada em `navigation/` |
+| Tela | `Features/<Feature>/<Tela>View.swift` + `<Tela>ViewModel.swift` (a feature ganha uma subpasta por tela quando passa a ter duas: `Features/<Feature>/<Tela>/`); o caso no `Destination` (com `tab`, `presentation` e `routeName`) e no `resolve` | `feature/<x>/<tela>/` + chave e entrada em `navigation/` |
 | Tela que a raiz mostra sem rota | `Features/<F>/` com ViewModel; uma função estática no `Destination` que a monta | `feature/<x>/` |
 | Folha ou cover | a `presentation` da rota; a tela chama `navigate(to:)` sem `type:` | a entrada |
 | Deep link | `init?(url:)` do `Destination` + teste em `Tests/Navigation/DestinationTests.swift`; o esquema em `CFBundleURLTypes` do `project.yml` | `navigation/` |
@@ -416,7 +417,7 @@ esqueleto só tem gravações síncronas no SwiftData; o primeiro `SingleFlight`
 | Evento de analytics | um caso na lista fechada `AppEvent` (nunca dado que identifique alguém) | o mesmo catálogo |
 | Tela no analytics | nada: chega pelo `routeName` da rota | idem |
 | Outro serviço de analytics (Mixpanel…) | um motor a mais em `Analytics.start(engines:)` no `+Live`; se o CoreKit não tem o motor, ele entra no CoreKit | `CompositeAnalyticsSink` |
-| Teste de ViewModel | `Tests/Features/<Feature>/<Tela>/<Tela>ViewModelTests.swift` | `test/.../feature/<x>/<tela>/` |
+| Teste de ViewModel | o mesmo caminho da tela, em `Tests/Features/` (`<Tela>ViewModelTests.swift`); ajuda de um teste só fica `private` nele, e `Mocks/` guarda só dublês | `test/.../feature/<x>/<tela>/` |
 | Padrão não visual que outro app repete | CoreKit (tag nova), nunca cópia aqui | CoreKit-Android |
 | Padrão visual que outro app repete | DSKit (tag nova) | DSKit-Android |
 
@@ -426,7 +427,7 @@ esqueleto só tem gravações síncronas no SwiftData; o primeiro `SingleFlight`
 |---|---|---|
 | Domínio | `iOS/App/Tests/Domain/<Assunto>/` | as regras e o comportamento dos modelos de negócio |
 | Dados | `iOS/App/Tests/Data/Store/`, `Tests/Data/<Assunto>/` | gravar, desfazer e registrar na falha, o fluxo que leva cada gravação, as escritas e a conversão de cada assunto (ida e volta `Item` ↔ `ItemRecord`) |
-| ViewModels | `iOS/App/Tests/Features/<Feature>/<Tela>/` | o que é da tela: estado derivado, textos, validação, qual ação chama o quê, trava, falha que mantém a tela e avisa, a ViewModel solta ao sair |
+| ViewModels | `iOS/App/Tests/Features/` (o caminho da tela) | o que é da tela: estado derivado, textos, validação, qual ação chama o quê, trava, falha que mantém a tela e avisa, a ViewModel solta ao sair |
 | Navegação | `iOS/App/Tests/Navigation/DestinationTests.swift` | as URLs que viram rota (e as que não), `tab` e `presentation` |
 | Composição | `iOS/App/Tests/App/ScreenReportingTests.swift` | as telas chegam ao analytics pelo nome da rota |
 | Visual comum | `iOS/App/Tests/DesignSystem/SymbolTests.swift` | cada SF Symbol existe |
