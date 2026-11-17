@@ -23,7 +23,8 @@ o que fica fora da v1. -->
 ## Armadilhas
 
 - **XcodeGen:** edite o `iOS/App/project.yml`, nunca o `.pbxproj`; criou, moveu ou apagou arquivo, rode
-  `xcodegen generate` em `iOS/App`.
+  `xcodegen generate` em `iOS/App`. Esvaziou uma pasta (moveu ou apagou o último arquivo), apague a pasta antes de
+  gerar: o Finder deixa um `.DS_Store` nela, e o XcodeGen cria um grupo vazio para ela no projeto.
 - **Banco versionado:** campo novo num `@Model` é um `SchemaV2` + estágio no `MigrationPlan`; o `SchemaV1` não se
   edita. O `StoreFactory` abre pelo CoreKitPersistence: banco que não abre mostra a tela de recuperação e nunca é
   apagado.
