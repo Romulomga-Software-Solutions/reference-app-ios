@@ -24,7 +24,7 @@ struct ArchitectureTests {
         let production = try Self.productionCopy(of: sources)
         defer { try? FileManager.default.removeItem(at: production) }
 
-        let found = ArchitectureCheck.violations(in: production, rules: Self.rules(models: models), forbiddenFolders: ["Views", "ViewModels", "Core"])
+        let found = ArchitectureCheck.violations(in: production, rules: Self.rules(models: models), forbiddenFolders: ["Views", "ViewModels", "Core", "Utils", "Helpers", "Extensions"])
 
         #expect(found.isEmpty, Comment(rawValue: "\n" + found.joined(separator: "\n")))
     }
@@ -50,7 +50,7 @@ struct ArchitectureTests {
             "Features/C/CView.swift": ("CViewModel(store: store)", "view model built outside Coordinator/"),
             "App/PlantedRoot.swift": ("PlantedViewModel(check: check)", "view model built outside Coordinator/"),
             "Features/D/DView.swift": ("let store = AppStore(context: context)", "view builds a store or a service"),
-            "Components/Planted.swift": ("@Environment(AppCoordinator.self) private var coordinator", "component reads the coordinator or a dependency from the environment"),
+            "DesignSystem/Components/Planted.swift": ("@Environment(AppCoordinator.self) private var coordinator", "component reads the coordinator or a dependency from the environment"),
             "Features/D/DViewModel.swift": ("let dependencies: DependencyContainer", "the container reached outside App/ and Coordinator/"),
             "Data/Settings/AppSettings.swift": ("let arguments = ProcessInfo.processInfo.arguments", "launch arguments read outside the composition root"),
             "App/PlantedView.swift": ("struct PlantedView: View {", "screen outside Features/"),
@@ -59,6 +59,7 @@ struct ArchitectureTests {
             "Data/Observer.swift": ("NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { _ in }", "notification posted or observed outside Services/"),
             "Data/Combine.swift": ("import Combine", "Combine or ObservableObject"),
             "Data/Toast.swift": ("import DSKit", "data layer imports a UI framework"),
+            "Features/G/GView.swift": ("Label(\"Novo\", systemImage: \"plus\")", "SF Symbol named outside DesignSystem/Symbol.swift"),
             "Data/Catch.swift": ("do { try run() } catch { }", "empty catch"),
         ]
 
@@ -73,7 +74,7 @@ struct ArchitectureTests {
     @Test func theRulesLeaveTheAllowedFormsAlone() throws {
         let found = try Self.check(Self.rules(models: ["Item"]), on: [
             "Features/A/AView.swift": ".task { await viewModel.load() }\n.task { await viewModel.observe() }\n",
-            "Components/Planted.swift": "@Environment(\\.dismiss) private var dismiss\n",
+            "DesignSystem/Components/Planted.swift": "@Environment(\\.dismiss) private var dismiss\n",
             "Services/Clock/Clock.swift": "NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { _ in }\n",
             "App/DependencyContainer/DependencyContainer+Launch.swift": "ProcessInfo.processInfo.arguments\n",
             "App/RootView.swift": "struct RootView: View {\n",
@@ -142,6 +143,12 @@ struct ArchitectureTests {
                 forbidding: #"@Environment\((Coordinator|AppCoordinator|TabNavigation|Navigator)\b|@Environment\([A-Z]\w*(Container|Store|Service|Settings|Clock|ViewModel)\b"#
             ),
             containerRule,
+            // SF Symbols are named once, by meaning, in `DesignSystem/Symbol.swift` (checked to exist by `SymbolTests`).
+            ArchitectureRule(
+                "SF Symbol named outside DesignSystem/Symbol.swift",
+                files: { $0 != "DesignSystem/Symbol.swift" },
+                forbidding: #"(systemImage|systemName):\s*""#
+            ),
             // The data layer knows no screen: what to say and how to show it is the view model's and the view's.
             ArchitectureRule("data layer imports a UI framework", files: { $0.hasPrefix("Data/") }, forbidding: #"^import (SwiftUI|DSKit|UIKit)\b"#),
             // `App/` is the composition root and the app's lifecycle; whatever the user sees is a screen in
@@ -195,12 +202,12 @@ struct ArchitectureTests {
 
     @Sendable
     static func isComponent(_ path: String) -> Bool {
-        path.hasPrefix("Components/")
+        path.hasPrefix("DesignSystem/Components/")
     }
 
     @Sendable
     static func isScreen(_ path: String) -> Bool {
-        path.hasPrefix("Features/") || path.hasPrefix("Components/")
+        path.hasPrefix("Features/") || path.hasPrefix("DesignSystem/")
     }
 
     // MARK: - Production code

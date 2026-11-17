@@ -15,7 +15,7 @@ struct StoreRecoveryView: View {
             Spacer()
 
             DSErrorState(
-                systemImage: "externaldrive.badge.exclamationmark",
+                systemImage: Symbol.storeUnavailable,
                 title: "Não foi possível abrir seus dados",
                 message: "Nada foi apagado. Feche o app pelo alternador e abra de novo."
             )
@@ -26,7 +26,7 @@ struct StoreRecoveryView: View {
                     .multilineTextAlignment(.center)
             }
 
-            DSSecondaryButton("Verificar de novo", systemImage: "arrow.clockwise") {
+            DSSecondaryButton("Verificar de novo", systemImage: Symbol.retry) {
                 viewModel.checkAgain()
             }
 

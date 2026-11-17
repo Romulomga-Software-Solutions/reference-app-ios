@@ -20,7 +20,7 @@ struct ItemListView: View {
                     Button {
                         coordinator.navigate(to: .item(.editor(itemID: nil)))
                     } label: {
-                        Label("Novo item", systemImage: "plus")
+                        Label("Novo item", systemImage: Symbol.add)
                     }
                     .accessibilityIdentifier(A11yID.itemsAdd)
                 }
@@ -32,7 +32,7 @@ struct ItemListView: View {
     @ViewBuilder
     private var content: some View {
         if viewModel.rows.isEmpty {
-            DSEmptyState(systemImage: "tray", title: "Nenhum item", message: "Toque em + para criar o primeiro.")
+            DSEmptyState(systemImage: Symbol.noItems, title: "Nenhum item", message: "Toque em + para criar o primeiro.")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             List {

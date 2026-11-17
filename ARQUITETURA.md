@@ -40,7 +40,9 @@ A dependência só desce: a tela conhece a ViewModel; a ViewModel conhece o stor
 - **De uma tela** (o que mostrar, quando habilitar o botão, qual texto, o aviso de que a gravação falhou): a ViewModel.
 - **Do banco** (gravar, desfazer o que ficou pela metade, registrar a falha, o fluxo): o store, em `Data/`, e as
   escritas de cada assunto em `Features/<X>/Store+<X>.swift`.
-- **Texto montado a partir de objeto do banco**: `Data/`, nunca `Components/`.
+- **Texto montado a partir de objeto do banco**: `Data/`, nunca `DesignSystem/`.
+- **Visual que não é tela** (ícones em `Symbol`, avisos comuns, layout, modificadores, componentes): `DesignSystem/`.
+  Nada de `Utils/`, `Helpers/` nem `Extensions/` (o teste de arquitetura barra): cada coisa mora pelo que ela é.
 
 ## Dados: o store é a fonte da verdade
 
@@ -88,7 +90,8 @@ iOS/
     │                               ViewModel, inclusive a da tela que a raiz mostra sem rota (StoreRecoveryNavigation)
     ├── Sources/Features            <Feature>/<Tela>/<Tela>View + <Tela>ViewModel, e <Feature>/Store+<Feature>.swift;
     │                               toda tela mora aqui, inclusive a que a raiz mostra sem rota (StoreRecovery)
-    ├── Sources/Components          views usadas por duas ou mais telas (recebem valores e closures)
+    ├── Sources/DesignSystem        o visual que não é tela: Symbol (ícones), Notices, Layout e Components/ (views de
+    │                               duas telas ou mais, recebendo valores e closures)
     ├── Sources/Data                SwiftData (SchemaV1 + MigrationPlan), TesteAppStore, StoreStream, StoreFactory, SampleData,
     │                               Settings/AppSettings (preferências)
     ├── Sources/Services            Telemetry (lista fechada AppEvent; as telas chegam sozinhas pelo nome da rota), Clock
@@ -170,7 +173,11 @@ esqueleto só tem gravações síncronas no SwiftData; o primeiro `SingleFlight`
 |---|---|---|
 | Tela | `Features/<Feature>/<Tela>/<Tela>View.swift` + `<Tela>ViewModel.swift`; rota e builder em `Coordinator/Navigation/<Feature>Navigation.swift`; o caso em `Destination` e no `resolve` | `feature/<x>/<tela>/` + chave e entrada em `navigation/` |
 | Subview de uma tela só | `private` no arquivo da View da tela | composable `private` no arquivo da tela |
-| View usada por duas telas | `Components/<Nome>.swift`, recebendo valores e closures | `components/` |
+| View usada por duas telas | `DesignSystem/Components/<Nome>.swift`, recebendo valores e closures | `components/` |
+| Ícone (SF Symbol) | um nome por significado em `DesignSystem/Symbol.swift` (o `SymbolTests` confere que existe) | — |
+| Aviso, tamanho, modificador comum | `DesignSystem/` | `designsystem/` |
+| Cálculo puro (formatar, validar) | `TesteAppRules` | `rules/` |
+| Extensão de um tipo do sistema | junto de quem usa; de dois ou mais, na pasta que combina com ela | idem |
 | Regra que só calcula, ou repetida em duas telas | `TesteAppRules/Sources/TesteAppRules/<Assunto>/` + teste em `Tests/TesteAppRulesTests/<Assunto>/` | `rules/` + JUnit |
 | Escrita no banco | `Features/<Feature>/Store+<Feature>.swift` (declarada na classe se o mock a sobrescreve) | `feature/<x>/data/` |
 | Campo novo no banco | `SchemaV2` + estágio de migração; nunca editar o `SchemaV1` | migração do Room |

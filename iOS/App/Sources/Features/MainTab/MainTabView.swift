@@ -14,12 +14,12 @@ struct MainTabView<Screen: View>: View {
     var body: some View {
         TabNavigationRoot(navigator) {
             NavigationTab(.items, screen: screen) {
-                Label("Itens", systemImage: "tray.full.fill")
+                Label("Itens", systemImage: Symbol.itemsTab)
             }
             .accessibilityIdentifier(A11yID.tabItems)
 
             NavigationTab(.settings, screen: screen) {
-                Label("Ajustes", systemImage: "gearshape.fill")
+                Label("Ajustes", systemImage: Symbol.settingsTab)
             }
             .accessibilityIdentifier(A11yID.tabSettings)
         }
