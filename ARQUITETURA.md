@@ -133,7 +133,8 @@ rules/                  regras puras (as mesmas pastas do TesteAppRules)
   cada feature tem um arquivo em `Coordinator/Navigation/<Feature>Navigation.swift` com o enum de rotas e o builder. A
   `MainTabView` tem o `Navigator` e um `NavigationTab` por aba; a raiz lhe entrega uma closure `screen`
   (`{ Destination.resolve($0, dependencies:) }`), e a casca nunca vê o container. Deep link: `.onOpenURL { navigator.open($0) }`
-  troca de aba e leva a rota à pilha certa (`testeapp://item/<id>` abre o editor). A tela navega pelo coordinator da
+  troca de aba e leva a rota à pilha certa, do jeito que ela diz que aparece (`presentation`: o editor é folha, no app
+  e no link; a tela chama só `coordinator.navigate(to:)`). `testeapp://item/<id>` abre o editor. A tela navega pelo coordinator da
   sua pilha, no ambiente; componente nunca lê coordinator nem navigator.
 - **Android (plano):** Navigation 3 com o `Navigator` do CoreKit-Android; `feature/<x>/navigation/<X>Navigation.kt`
   com a `sealed interface XKey : NavKey` e as entradas. A tela recebe callbacks; quem navega é a entrada.

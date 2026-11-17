@@ -16,7 +16,7 @@ packages:
     minorVersion: 1.0.50
   CoreKit:
     url: https://github.com/Romulomga/CoreKit
-    minorVersion: 0.1.6
+    minorVersion: 0.1.7
   # Só para desligar a coleta na hora em que a chave dos Ajustes desliga; a faixa é a mesma do CoreKit.
   Firebase:
     url: https://github.com/firebase/firebase-ios-sdk

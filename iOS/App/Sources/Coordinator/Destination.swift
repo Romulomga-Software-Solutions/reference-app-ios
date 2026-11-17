@@ -20,6 +20,14 @@ enum Destination: DeepLinkDestination {
         }
     }
 
+    /// How a route shows, in the app and from a deep link alike: the editor is a sheet.
+    var presentation: NavigationType {
+        switch self {
+        case .item(.editor): .sheet
+        case .items, .settings: .push
+        }
+    }
+
     /// `testeapp://item/<id>` opens that item's editor; `testeapp://item/new`, a new one. Anything else is no route.
     init?(url: URL) {
         guard url.scheme == "testeapp", url.host() == "item" else { return nil }

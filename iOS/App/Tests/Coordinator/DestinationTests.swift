@@ -10,6 +10,11 @@ struct DestinationTests {
         #expect(Destination.settings.tab == .settings)
     }
 
+    @Test func theEditorIsASheet() {
+        #expect(Destination.item(.editor(itemID: nil)).presentation == .sheet)
+        #expect(Destination.items.presentation == .push)
+    }
+
     @Test func anItemURLOpensItsEditor() throws {
         let id = UUID()
 
