@@ -19,8 +19,8 @@ enum Destination: NavigableDestination {
         }
     }
 
-    /// Every screen of the app, built from its route with what it needs. `NavigationHost` calls this (through
-    /// `ScreenBuilder`) for the root of each tab and for every push and sheet.
+    /// Every screen of the app, built from its route with what it needs. The root hands it to the tab shell as a
+    /// closure, and each `NavigationHost` calls it for its tab's root and for every push and sheet.
     @MainActor
     @ViewBuilder
     static func resolve(_ destination: Destination, dependencies: DependencyContainer) -> some View {

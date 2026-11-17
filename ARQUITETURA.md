@@ -83,7 +83,7 @@ iOS/
 └── App/                            projeto XcodeGen (`project.yml`; o .xcodeproj é gerado)
     ├── Sources/App                 só a raiz: TesteAppApp, RootView e DependencyContainer/ (núcleo, +Live, +Preview,
     │                               +Launch com o LaunchOptions); nenhuma tela além da RootView (o teste de arquitetura barra)
-    ├── Sources/Coordinator         Destination (+ resolve), ScreenBuilder, Navigation/<Feature>Navigation (enum + builder)
+    ├── Sources/Coordinator         Destination (+ resolve), Navigation/<Feature>Navigation (enum + builder)
     ├── Sources/Features            <Feature>/<Tela>/<Tela>View + <Tela>ViewModel, e <Feature>/Store+<Feature>.swift;
     │                               toda tela mora aqui, inclusive a que a raiz mostra sem rota (StoreRecovery)
     ├── Sources/Components          views usadas por duas ou mais telas (recebem valores e closures)
@@ -128,9 +128,12 @@ rules/                  regras puras (as mesmas pastas do TesteAppRules)
 
 - **iOS:** CoreKitNavigation. `Destination` raiz (as abas são casos) + um arquivo por feature em
   `Coordinator/Navigation/<Feature>Navigation.swift` com o enum de rotas da feature e o builder dela. A
-  `MainTabView` recebe o `ScreenBuilder` (nunca o container), e cada `NavigationHost` monta a tela com
-  `Destination.resolve(_:dependencies:)`, que chama o builder (`XView(viewModel: XViewModel(...))`). A tela navega
-  pelo `Coordinator<Destination>` do ambiente; componente nunca lê o coordinator.
+  raiz entrega à `MainTabView` uma closure `screen` (`{ Destination.resolve($0, dependencies:) }`), e a casca nunca vê
+  o container. São três peças: o `Destination.resolve` (o mapa rota → tela, que chama o builder
+  `XView(viewModel: XViewModel(...))`), um `Coordinator<Destination>` por aba (o estado da pilha: o que está empurrado,
+  a folha aberta; quem está fora, como um deep link, também o dirige) e o `NavigationHost` (a View que desenha o
+  `NavigationStack` a partir do coordinator e pede a tela de cada rota à closure). A tela navega pelo coordinator do
+  ambiente; componente nunca lê o coordinator.
 - **Android (plano):** Navigation 3 com o `Navigator` do CoreKit-Android; `feature/<x>/navigation/<X>Navigation.kt`
   com a `sealed interface XKey : NavKey` e as entradas. A tela recebe callbacks; quem navega é a entrada.
 
