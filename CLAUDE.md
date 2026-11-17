@@ -13,7 +13,7 @@ App de exemplo do padrão.
 base e o que muda, arquitetura e bibliotecas, monetização, backend e dados, permissões e segundo plano, distribuição,
 o que fica fora da v1. -->
 
-## Flags de launch (Debug, lidas só em `App/DependencyContainer+Launch.swift`)
+## Flags de launch (Debug, lidas só em `App/DependencyContainer/DependencyContainer+Launch.swift`)
 
 - `--uitests`: container de preview (banco em memória, ajustes limpos, sem telemetria).
 - `--seed`: dados fictícios (`Data/SampleData.swift`).

@@ -81,8 +81,8 @@ guarda a lista "dela": lê o store.
 iOS/
 ├── TesteAppRules/                   regras puras (SwiftPM, `swift test` no Mac), uma pasta por assunto
 └── App/                            projeto XcodeGen (`project.yml`; o .xcodeproj é gerado)
-    ├── Sources/App                 só a raiz: TesteAppApp, RootView, DependencyContainer (+Live, +Preview, +Launch com o
-    │                               LaunchOptions); nenhuma tela além da RootView (o teste de arquitetura barra)
+    ├── Sources/App                 só a raiz: TesteAppApp, RootView e DependencyContainer/ (núcleo, +Live, +Preview,
+    │                               +Launch com o LaunchOptions); nenhuma tela além da RootView (o teste de arquitetura barra)
     ├── Sources/Coordinator         Destination (+ resolve), ScreenBuilder, Navigation/<Feature>Navigation (enum + builder)
     ├── Sources/Features            <Feature>/<Tela>/<Tela>View + <Tela>ViewModel, e <Feature>/Store+<Feature>.swift;
     │                               toda tela mora aqui, inclusive a que a raiz mostra sem rota (StoreRecovery)

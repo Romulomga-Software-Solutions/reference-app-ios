@@ -4,7 +4,8 @@ import SwiftData
 /// Composition root: one container for the whole app. It is born from a few roots (the store, the settings, the clock
 /// and the telemetry) and is the only place that builds them. `live(options:)` is the app's
 /// (`DependencyContainer+Live.swift`); `preview()` is the same class over an in-memory store, for previews, `--uitests`
-/// and the app hosting the unit tests (`DependencyContainer+Preview.swift`).
+/// and the app hosting the unit tests (`DependencyContainer+Preview.swift`). Which of the two runs on each launch is
+/// decided in `DependencyContainer+Launch.swift`, the only place that reads the process's launch arguments.
 ///
 /// The builders in `Coordinator/Navigation/` receive the container and hand each view model, through its `init`, only
 /// what it uses: screens, stores and services never see the container (the architecture test keeps it in `App/` and

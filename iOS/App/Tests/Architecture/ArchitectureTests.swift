@@ -35,7 +35,7 @@ struct ArchitectureTests {
 
         #expect(!files.filter(Self.isView).isEmpty)
         #expect(!files.filter(Self.isViewModel).isEmpty)
-        #expect(files.contains("App/DependencyContainer+Launch.swift"))
+        #expect(files.contains("App/DependencyContainer/DependencyContainer+Launch.swift"))
     }
 
     /// Every rule catches what it is for: one planted file per rule, and each rule's name must come back.
@@ -73,7 +73,7 @@ struct ArchitectureTests {
             "Features/A/AView.swift": ".task { await viewModel.load() }\n.task { await viewModel.observe() }\n",
             "Components/Planted.swift": "@Environment(\\.screenTracker) private var screenTracker\n",
             "Services/Clock/Clock.swift": "NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { _ in }\n",
-            "App/DependencyContainer+Launch.swift": "ProcessInfo.processInfo.arguments\n",
+            "App/DependencyContainer/DependencyContainer+Launch.swift": "ProcessInfo.processInfo.arguments\n",
             "App/RootView.swift": "struct RootView: View {\n",
         ])
 
@@ -144,7 +144,7 @@ struct ArchitectureTests {
             // `LaunchOptions` is read once, in the composition root.
             ArchitectureRule(
                 "launch arguments read outside the composition root",
-                files: { $0 != "App/DependencyContainer+Launch.swift" },
+                files: { $0 != "App/DependencyContainer/DependencyContainer+Launch.swift" },
                 forbidding: #"ProcessInfo\.processInfo\.(arguments|environment)"#
             ),
             // A screen reads its data in `.task` (`observe()`, or a form's idempotent `load()`); `onFirstAppear` is not
