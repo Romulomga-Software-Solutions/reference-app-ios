@@ -13,7 +13,7 @@ struct ItemListView: View {
 
     var body: some View {
         content
-            .screenBackground()
+            .background(Color.background.ignoresSafeArea())
             .navigationTitle("Itens")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {

@@ -110,7 +110,7 @@ Cada item cita o commit do TesteApp (`git show <hash>`).
 
 ## 12. `DesignSystem/` e `Symbol` (`5cb26a0`)
 
-- **Mudou:** `Components/` virou `DesignSystem/` (`Symbol.swift`, `Notices.swift`, `Layout.swift`, `Components/`).
+- **Mudou:** `Components/` virou `DesignSystem/` (`Symbol.swift`, `Notices.swift`, `Layout.swift` (removido no item 18), `Components/`).
   Todo SF Symbol por significado no `Symbol`, conferido pelo `SymbolTests`. Regras novas: literal de SF Symbol fora
   do `Symbol.swift`; pastas `Utils/`, `Helpers/`, `Extensions/` proibidas. A tabela "onde pôr" ganhou ícone, aviso,
   modificador, cálculo puro e extensão de tipo do sistema.
@@ -190,6 +190,17 @@ Cada item cita o commit do TesteApp (`git show <hash>`).
 - **Nos apps:** `HomerRules` (pacote) volta para dentro do app como `Domain/` (conferir antes se `DomainKit` ou
   `NetworkKit` o importam; o `DomainKit` do Homer já tem modelos de domínio e é um pacote por ser usado por vários
   módulos: decidir no porte); Android, `rules/` → `domain/`; telas que leem `@Model` passam a ler o modelo de negócio.
+
+## 18. Extensões precisam se justificar; sai o `Layout.swift`
+
+- **Mudou:** `DesignSystem/Layout.swift` foi apagado. `readableWidth` não era usada; `screenBackground()` era usada uma
+  vez e virou `.background(Color.background.ignoresSafeArea())` direto na lista.
+- **Regra (no `ARQUITETURA.md`, "Onde mora cada tipo de regra"):** extensão ou modificador só nasce se esconde uma
+  decisão que muda num lugar só, junta passos repetidos em duas telas ou mais, ou dá nome a algo não óbvio. Renomear
+  uma chamada de uma linha não se justifica; nada "para quando precisar"; o que todo app precisa vai para o DSKit.
+- **Por quê:** palavra do dono: "as extensions precisam se justificar".
+- **Nos apps:** procurar extensões que só renomeiam uma linha ou que ninguém usa, e tirar; o modelo da skill
+  `novo-app-ios` perde o `Layout.swift`.
 
 ## 13. Textos e localização (documentado nesta revisão; sem mudança de código)
 

@@ -51,6 +51,12 @@ A dependência só desce: a tela conhece a ViewModel; a ViewModel conhece o stor
 - **Visual que não é tela** (ícones, avisos comuns, layout, modificadores, componentes): `DesignSystem/`.
 - **Extensão de um tipo do sistema**: junto de quem usa; usada em dois lugares ou mais, na pasta que combina com o que
   ela é (visual em `DesignSystem/`, cálculo em `Domain/`, sistema em `Services/`).
+- **Extensões e modificadores precisam se justificar.** Só nasce extensão que faz ao menos uma destas coisas: esconde
+  uma decisão que pode mudar e tem de mudar num lugar só (`Symbol`, `DSToastMessage.saveFailed`); junta vários passos
+  que se repetem juntos em duas telas ou mais; dá nome a algo que não é óbvio ao ler. Renomear uma chamada de uma linha
+  não se justifica (`screenBackground()` para `.background(Color.background.ignoresSafeArea())` só obriga quem lê a
+  abrir outro arquivo), e nada se cria "para quando precisar". Necessidade de todo app (fundo de tela, largura legível
+  no iPad) vai para o DSKit, com tag nova.
 - Nada de `Utils/`, `Helpers/`, `Extensions/`, `Views/`, `ViewModels/` nem `Core/` (o teste de arquitetura barra), e
   nada de `Components/` na raiz de `Sources/`: cada coisa mora pelo que ela é, e uma pasta "de utilidades" vira gaveta.
 
@@ -295,8 +301,8 @@ iOS/
     ├── Sources/Features            <Feature>/<Tela>/<Tela>View + <Tela>ViewModel; só telas, e toda tela tem ViewModel:
     │                               Items, Settings, StoreRecovery
     ├── Sources/Domain              <Assunto>/: modelos de negócio (struct Item) e regras (ItemTitle); só Foundation
-    ├── Sources/DesignSystem        o visual que não é tela: Symbol (ícones), Notices (avisos comuns), Layout
-    │                               (readableWidth, screenBackground) e Components/ (views de duas telas ou mais)
+    ├── Sources/DesignSystem        o visual que não é tela: Symbol (ícones), Notices (avisos comuns) e Components/
+    │                               (views de duas telas ou mais); só o que se justifica (ver "Extensões")
     ├── Sources/Data                SwiftData (SchemaV1 + MigrationPlan), TesteAppStore, StoreStream, StoreFactory, SampleData,
     │                               Settings/AppSettings (preferências); não importa SwiftUI, DSKit nem UIKit
     ├── Sources/Services            Telemetry (lista fechada AppEvent; as telas chegam sozinhas pelo nome da rota), Clock
@@ -361,7 +367,7 @@ esqueleto só tem gravações síncronas no SwiftData; o primeiro `SingleFlight`
 | Subview de uma tela só | `private` no arquivo da View da tela | composable `private` no arquivo da tela |
 | View usada por duas telas | `DesignSystem/Components/<Nome>.swift`, recebendo valores e closures | `designsystem/components/` |
 | Ícone (SF Symbol) | um nome por significado em `DesignSystem/Symbol.swift` e em `Symbol.all` | `designsystem/` |
-| Aviso comum, tamanho, modificador | `DesignSystem/` (`Notices.swift`, `Layout.swift`) | `designsystem/` |
+| Aviso comum, modificador | `DesignSystem/` (`Notices.swift`), só se a extensão se justificar (ver Extensões); de todo app, no DSKit | `designsystem/` |
 | Aviso de uma tela | `notice` na ViewModel + `.dsToast($viewModel.notice)` na View | `StateFlow` da ViewModel |
 | Texto fixo | literal na View; o catalog traduz | `strings.xml` |
 | Texto que depende de decisão | `LocalizedStringResource` na ViewModel, testado ali | `StringRes` na ViewModel |
