@@ -81,12 +81,14 @@ guarda a lista "dela": lê o store.
 iOS/
 ├── TesteAppRules/                   regras puras (SwiftPM, `swift test` no Mac), uma pasta por assunto
 └── App/                            projeto XcodeGen (`project.yml`; o .xcodeproj é gerado)
-    ├── Sources/App                 TesteAppApp, RootView, DependencyContainer (+Live, +Preview, +Launch), LaunchOptions,
-    │                               AppSettings, StoreRecoveryView
+    ├── Sources/App                 só a raiz: TesteAppApp, RootView, DependencyContainer (+Live, +Preview, +Launch com o
+    │                               LaunchOptions); nenhuma tela além da RootView (o teste de arquitetura barra)
     ├── Sources/Coordinator         Destination (+ resolve), ScreenBuilder, Navigation/<Feature>Navigation (enum + builder)
-    ├── Sources/Features            <Feature>/<Tela>/<Tela>View + <Tela>ViewModel, e <Feature>/Store+<Feature>.swift
+    ├── Sources/Features            <Feature>/<Tela>/<Tela>View + <Tela>ViewModel, e <Feature>/Store+<Feature>.swift;
+    │                               toda tela mora aqui, inclusive a que a raiz mostra sem rota (StoreRecovery)
     ├── Sources/Components          views usadas por duas ou mais telas (recebem valores e closures)
-    ├── Sources/Data                SwiftData (SchemaV1 + MigrationPlan), TesteAppStore, StoreStream, StoreFactory, SampleData
+    ├── Sources/Data                SwiftData (SchemaV1 + MigrationPlan), TesteAppStore, StoreStream, StoreFactory, SampleData,
+    │                               Settings/AppSettings (preferências)
     ├── Sources/Services            Telemetry (lista fechada AppEvent), Clock (AppClock)
     ├── Shared/A11y                 identificadores de acessibilidade (app e UI tests)
     ├── Tests                       espelha Sources: Features/<Feature>/<Tela>/, Data/, Mocks/, Architecture/

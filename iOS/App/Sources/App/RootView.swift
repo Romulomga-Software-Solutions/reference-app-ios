@@ -13,7 +13,7 @@ struct RootView: View {
                 .defaultAppStorage(dependencies.settings.defaults)
 
         case .degraded:
-            StoreRecoveryView()
+            StoreRecoveryView(checkAgain: StoreFactory.isReachable)
                 .background(Color.background)
         }
     }

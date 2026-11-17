@@ -51,7 +51,8 @@ struct ArchitectureTests {
             "Features/D/DView.swift": ("let store = AppStore(context: context)", "view builds a store or a service"),
             "Components/Planted.swift": ("@Environment(AppCoordinator.self) private var coordinator", "component reads the coordinator or a dependency from the environment"),
             "Features/D/DViewModel.swift": ("let dependencies: DependencyContainer", "the container reached outside App/ and Coordinator/"),
-            "App/AppSettings.swift": ("let arguments = ProcessInfo.processInfo.arguments", "launch arguments read outside the composition root"),
+            "Data/Settings/AppSettings.swift": ("let arguments = ProcessInfo.processInfo.arguments", "launch arguments read outside the composition root"),
+            "App/PlantedView.swift": ("struct PlantedView: View {", "screen outside Features/"),
             "Features/E/EView.swift": (".onFirstAppear { }", "screen loads on onFirstAppear instead of .task"),
             "Features/F/FView.swift": ("viewModel.load()", "view calls viewModel.load( outside a one-line .task"),
             "Data/Observer.swift": ("NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { _ in }", "notification posted or observed outside Services/"),
@@ -73,6 +74,7 @@ struct ArchitectureTests {
             "Components/Planted.swift": "@Environment(\\.screenTracker) private var screenTracker\n",
             "Services/Clock/Clock.swift": "NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { _ in }\n",
             "App/DependencyContainer+Launch.swift": "ProcessInfo.processInfo.arguments\n",
+            "App/RootView.swift": "struct RootView: View {\n",
         ])
 
         #expect(found.isEmpty, Comment(rawValue: "\n" + found.joined(separator: "\n")))
@@ -132,6 +134,13 @@ struct ArchitectureTests {
                 forbidding: #"@Environment\((Coordinator|AppCoordinator|TabNavigation)\b|@Environment\([A-Z]\w*(Container|Store|Service|Settings|Clock|ViewModel)\b"#
             ),
             containerRule,
+            // `App/` is the composition root and the app's lifecycle; whatever the user sees is a screen in
+            // `Features/`, even one the root shows without a route (the store's recovery screen).
+            ArchitectureRule(
+                "screen outside Features/",
+                files: { $0.hasPrefix("App/") && $0 != "App/RootView.swift" },
+                forbidding: #"\bstruct\s+\w+\s*:\s*([\w.]+\s*,\s*)*View\b"#
+            ),
             // `LaunchOptions` is read once, in the composition root.
             ArchitectureRule(
                 "launch arguments read outside the composition root",
