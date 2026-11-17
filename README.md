@@ -10,7 +10,6 @@ App de exemplo do padrão.
 ## Rodar
 
 ```sh
-cd iOS/TesteAppRules && swift test                              # regras puras
 cd iOS/App && xcodegen generate                                # depois de mexer no project.yml ou criar arquivos
 xcodebuild -project TesteApp.xcodeproj -scheme TesteApp \
   -destination 'platform=iOS Simulator,id=<UUID>' test         # testes do app (com o de arquitetura)

@@ -28,10 +28,12 @@ o que fica fora da v1. -->
 - **Banco versionado:** campo novo num `@Model` é um `SchemaV2` + estágio no `MigrationPlan`; o `SchemaV1` não se
   edita. O `StoreFactory` abre pelo CoreKitPersistence: banco que não abre mostra a tela de recuperação e nunca é
   apagado.
-- **Primeiro quadro no `init` da ViewModel:** ler propriedades de `@Model` ali registra observação no body que monta a
-  tela (o SwiftData não tem leitura sem observação, como o `untrackedSnapshot` do cache do Homer). O efeito é só um
-  redesenho a mais do pai quando o dado lido muda; o estado da tela continua vindo do `observe()`. Leia ali só o que a
-  tela mostra no primeiro quadro.
+- **Primeiro quadro no `init` da ViewModel:** a busca do store lê propriedades do `@Model` para montar o `Item`, e isso
+  registra observação no body que monta a tela (o SwiftData não tem leitura sem observação, como o `untrackedSnapshot`
+  do cache do Homer). O efeito é só um redesenho a mais do pai quando o dado lido muda; o estado da tela continua vindo
+  do `observe()`. Leia ali só o que a tela mostra no primeiro quadro.
+- **Nome do `@Model`:** é o nome da entidade no banco. No esqueleto, `ItemRecord` (o domínio é `Item`); num app já
+  publicado, nunca renomeie a classe sem migração.
 - **Leitura estática no fluxo:** a leitura passada a `store.values` não captura a ViewModel (`Self.read(store)`), para
   a ViewModel ir embora quando a tela sai.
 - **Título da barra:** fica no nível de fora da tela (`.navigationTitle(...)` no body, não dentro de um `if`), senão o
@@ -48,7 +50,6 @@ o que fica fora da v1. -->
 ## Comandos
 
 ```sh
-cd iOS/TesteAppRules && swift test
 cd iOS/App && xcodegen generate
 xcodebuild -project TesteApp.xcodeproj -scheme TesteApp -destination 'platform=iOS Simulator,id=<UUID>' test
 xcodebuild -project TesteApp.xcodeproj -scheme TesteAppUITests -destination 'platform=iOS Simulator,id=<UUID>' test

@@ -4,7 +4,11 @@ Como o app é organizado, onde mora cada tipo de regra e onde pôr uma coisa nov
 todos os apps:** o `CLAUDE.md` global, a skill `novo-app-ios` e cada app seguem o que está aqui; o que um app tem a
 mais (rede, login, widget) entra no `ARQUITETURA.md` dele, e as nuances (flags, armadilhas, decisões) no `CLAUDE.md`.
 Quem muda a organização atualiza este documento na mesma entrega. As decisões tomadas na revisão de 2026-11-17, com
-o porquê, o que foi descartado e o que muda no Homer, estão em [`DECISOES.md`](DECISOES.md).
+o porquê, o que foi descartado e o que conferir em cada app, estão em [`DECISOES.md`](DECISOES.md).
+
+> **Em transição (2026-11-17):** este documento já descreve `Domain/` e o `@Model` só em `Data/` (item 17 do
+> `DECISOES.md`, decidido). O código do TesteApp ainda está no meio do caminho: o `@Model` se chama `Item` e as telas o
+> leem pelo store. Este aviso sai quando o item 17 for aplicado.
 
 > **Android:** o que vem marcado como **plano** ainda não existe. Quando o app Android nascer, este arquivo passa a
 > ter um par idêntico na raiz dele, e mudança em um vai no outro.
@@ -14,40 +18,43 @@ O `CLAUDE.md` do projeto guarda o que é só dele (decisões, flags, armadilhas)
 ## Camadas
 
 ```
-View  ──>  ViewModel  ──>  TesteAppStore (Data/: SwiftData, a fonte da verdade)
+View  ──>  ViewModel  ──>  TesteAppStore (Data/: SwiftData, a fonte da verdade; entrega modelos de negócio)
   │          │   ▲                  │
   │          │   └── values(read) ──┘   o fluxo: o valor atual, e de novo a cada gravação
   │          ├──>  serviço de sistema ou de terceiros (Services/)  ──>  SDK (Firebase)
-  │          └──>  TesteAppRules (regra pura: só calcula)
+  │          └──>  Domain/ (modelos de negócio e regras: só calcula)
   └── recebe a ViewModel pronta do Destination.resolve (Navigation/)
+
+Todos usam o Domain/; o Domain/ não conhece ninguém. O @Model (ItemRecord) não sai de Data/.
 ```
 
 | Camada | iOS | Android (plano) | O que mora ali |
 |---|---|---|---|
 | Tela | `Features/<Feature>/<Tela>/<Tela>View.swift` | `feature/<x>/<tela>/<Tela>Screen.kt` | Layout, foco, teclado, diálogos, Dynamic Type, acessibilidade, textos fixos. Nenhuma regra. |
 | ViewModel | `<Tela>ViewModel.swift` (`@MainActor @Observable final class`) | `<Tela>ViewModel.kt` (`@HiltViewModel`, `StateFlow`) | Estado da tela (lido do store), regras de tela, textos que dependem de decisão, avisos, trava de toque duplo. |
-| Dados | `Data/` (`TesteAppStore`, `StoreStream`, `Schema`) + `Features/<X>/Store+<X>.swift` | `data/` (Room) + `feature/<x>/data/` | A fonte da verdade: guardar, buscar, transformar objeto do banco em valor de tela, o fluxo de valores. Não conhece tela. |
-| Regra pura | pacote `iOS/TesteAppRules/<Assunto>/` | módulo Kotlin `rules/` | Cálculo sem efeito. Só `Foundation`/`CryptoKit`; o tempo entra por parâmetro. |
+| Dados | `Data/` (`TesteAppStore`, `StoreStream`, `Schema`) + `Data/<Assunto>/` (as escritas e a conversão de cada assunto) | `data/` (Room) | A fonte da verdade: guardar e buscar; o `@Model` (`ItemRecord`) mora aqui e só aqui, e o store entrega modelos de negócio (`Item`). Não conhece tela. |
+| Domínio | `Domain/<Assunto>/` (pasta do app, nunca pacote) | pacote `domain/` no módulo `app` | Os modelos de negócio (`struct Item`) e as regras que só calculam (`ItemTitle`). Só `Foundation`/`CryptoKit`; o tempo entra por parâmetro. |
 | Serviços | `Services/<Assunto>/` | `core/<assunto>/` | Sistema e terceiros: telemetria, relógio, notificações, arquivos. |
 | Visual comum | `DesignSystem/` | `designsystem/` | O que é visual e não é tela: ícones (`Symbol`), avisos comuns, layout, modificadores, `Components/`. |
 | Composição | `App/` (`TesteAppApp`, `RootView`, `DependencyContainer/`) | `di/` (Hilt) | O único lugar que monta implementações e lê flags de launch. Nenhuma tela além da `RootView`. |
 | Navegação | `Navigation/` (`Destination.swift`, `MainTabView.swift`) | `feature/<x>/navigation/` | As rotas tipadas, a montagem de cada tela (o único lugar que monta ViewModel) e a casca da navegação (abas; num app com login, a da entrada também). |
 
-A dependência só desce: a tela conhece a ViewModel; a ViewModel conhece o store, os serviços e o `TesteAppRules`; o
-`TesteAppRules` não conhece ninguém; `Data/` não conhece tela (não importa SwiftUI, DSKit nem UIKit).
+A dependência só desce: a tela conhece a ViewModel; a ViewModel conhece o store, os serviços e o `Domain/`; o
+`Domain/` não conhece ninguém; `Data/` conhece o `Domain/` e não conhece tela (não importa SwiftUI, DSKit nem UIKit).
 
 ### Onde mora cada tipo de regra
 
-- **Só calcula** (entra valor, sai valor, sem banco, SDK, `UserDefaults` nem relógio), ou se repete em duas telas:
-  `TesteAppRules`, com teste (`swift test`, segundos no Mac). Android: `rules/` com JUnit.
+- **Do negócio** (o que é um item, quando um título vale, um cálculo de valor), ou só calcula (entra valor, sai valor,
+  sem banco, SDK, `UserDefaults` nem relógio), ou se repete em duas telas: `Domain/<Assunto>/`, com teste em
+  `Tests/Domain/<Assunto>/`. Android: `domain/` com JUnit.
 - **De uma tela** (o que mostrar, quando habilitar o botão, qual texto mostrar, o aviso de que a gravação falhou): a
   ViewModel.
 - **Do banco** (gravar, desfazer o que ficou pela metade, registrar a falha, o fluxo): o store, em `Data/`, e as
-  escritas de cada assunto em `Features/<X>/Store+<X>.swift`. O store devolve se deu certo; quem avisa é a tela.
+  escritas e a conversão de cada assunto em `Data/<Assunto>/`. O store devolve se deu certo; quem avisa é a tela.
 - **Texto montado a partir de objeto do banco**: `Data/`, nunca `DesignSystem/`.
 - **Visual que não é tela** (ícones, avisos comuns, layout, modificadores, componentes): `DesignSystem/`.
 - **Extensão de um tipo do sistema**: junto de quem usa; usada em dois lugares ou mais, na pasta que combina com o que
-  ela é (visual em `DesignSystem/`, cálculo no `TesteAppRules`, sistema em `Services/`).
+  ela é (visual em `DesignSystem/`, cálculo em `Domain/`, sistema em `Services/`).
 - Nada de `Utils/`, `Helpers/`, `Extensions/`, `Views/`, `ViewModels/` nem `Core/` (o teste de arquitetura barra), e
   nada de `Components/` na raiz de `Sources/`: cada coisa mora pelo que ela é, e uma pasta "de utilidades" vira gaveta.
 
@@ -100,14 +107,46 @@ RootView
   app muda algo que o padrão não tem (o Homer tem `HomerTheme`); o `appName` do `DSTheme` não é lido por nenhum
   componente.
 
+## Domínio: o negócio sem infraestrutura
+
+`Domain/<Assunto>/` guarda os **modelos de negócio** e as **regras** deles, numa pasta do próprio app (nunca um pacote
+à parte; decidido em 2026-11-17).
+
+```
+Domain/Items/
+├── Item.swift        struct Item: Identifiable, Equatable, Sendable { id, title, note, createdAt }
+└── ItemTitle.swift   a regra do título (ou métodos no próprio Item)
+```
+
+- **Modelo de negócio** é `struct` de valor (`Identifiable`, `Equatable`, `Sendable`). É o que o store entrega, o que
+  as ViewModels guardam e o que a API (quando houver) também vira. É o ponto de encontro: a tela não sabe se o dado
+  veio do banco ou da rede.
+- **Regra** é cálculo: entra valor, sai valor. Fica junto do modelo do mesmo assunto, como tipo próprio (`ItemTitle`)
+  ou método/extensão do modelo.
+- Só importa `Foundation` (`CryptoKit` se precisar); não cita store, `@Model`, `ModelContext`, container, telemetria,
+  `UserDefaults`, `NotificationCenter`, `Date()` nem `Date.now` (o tempo entra por parâmetro). O teste de arquitetura
+  garante.
+- **O `@Model` não é o domínio.** Ele é o formato de guardar, preso ao SwiftData, e mora em `Data/` (no `SchemaV<n>`,
+  que congela cada versão). Costuma espelhar um modelo de negócio, com o sufixo `Record` (`ItemRecord` ↔ `Item`), e
+  sabe se converter: `ItemRecord(item)` e `record.item`, numa extensão em `Data/<Assunto>/`. Um `@Model` para cada
+  modelo de negócio guardado, sempre, mesmo simples: uma regra só, sem exceção para lembrar.
+- **App já publicado:** o nome da classe `@Model` é o nome da entidade no banco; renomear exige migração. Lá o
+  `@Model` mantém o nome, e o modelo de negócio ganha outro (no Recibo Já, `DocumentRecord` é o `@Model` e
+  `BillingDocument` o domínio).
+- **Reuso num widget, App Intent ou Watch:** a pasta `Sources/Domain` entra também nos `sources` do outro alvo no
+  `project.yml`. Sem pacote.
+- **Android:** `domain/` (data classes e regras, Kotlin puro) no módulo `app`; a `@Entity` do Room fica em `data/` e
+  converte para o modelo de negócio. A mesma regra no `ArchitectureTest`.
+
 ## Dados: o store é a fonte da verdade
 
-O app tem banco local (SwiftData, versionado desde o `SchemaV1`). A tela não usa `@Query`, não segura `@Model` e não
-guarda a lista "dela": lê o store.
+O app tem banco local (SwiftData, versionado desde o `SchemaV1`). A tela não usa `@Query`, não vê `@Model` e não
+guarda a lista "dela": lê o store, que entrega modelos de negócio (`Item`).
 
 - **O fluxo.** `store.values { leitura }` (`Data/StoreStream.swift`, sobre o `AsyncStream.observing` do CoreKit) roda a
-  leitura da ViewModel agora e de novo a cada mudança no que ela tocou, descartando repetidos. A leitura transforma os
-  `@Model` em valores (`State`, `…Row`, `Sendable & Equatable`); nenhum objeto do banco sai dela. O store lê o
+  leitura da ViewModel agora e de novo a cada gravação, descartando repetidos. A leitura usa as buscas do store, que já
+  devolvem modelos de negócio (`store.items() -> [Item]`); a ViewModel monta um `State` ou um `…Row` só quando a tela
+  precisa de algo diferente do modelo (texto formatado, campos juntados). O store lê o
   contador de gravações (`revision`) dentro do fluxo, para cada gravação contar; tela nenhuma lê `revision`.
 - **A tela.** A ViewModel pinta o primeiro quadro no `init`, lendo o valor atual (ler não é efeito; nada de esqueleto
   piscando), e a View tem só `.task { await viewModel.observe() }`, que segue o fluxo enquanto a tela está na pilha.
@@ -115,14 +154,16 @@ guarda a lista "dela": lê o store.
 - **Formulário** (editor, folha): lê uma vez ao abrir, por valor, com `.task { viewModel.load() }` numa linha só, e a
   ViewModel ignora a segunda chamada (voltar de um seletor não apaga o digitado). O foco inicial é da View
   (`.onAppear`, uma vez).
-- **Gravação.** Toda escrita passa pelo store e termina em `save()`, que devolve `Bool` (as escritas também: `create`
-  devolve o objeto ou `nil`, `update` e `delete` devolvem `Bool`). Salvar que falha desfaz o que ficou pela metade
+- **Gravação.** Toda escrita passa pelo store e termina em `save()`, que devolve `Bool`. As escritas recebem e
+  devolvem modelos de negócio e convertem por dentro (`create` devolve o `Item` ou `nil`; `update(_ item: Item)` e
+  `delete(id:)` devolvem `Bool`). Salvar que falha desfaz o que ficou pela metade
   (`rollback`, para tentar de novo não duplicar), registra o erro na telemetria e devolve `false`. **Quem avisa é a
   ViewModel que gravou**: `notice = .saveFailed`, e a View dela tem `.dsToast($viewModel.notice)`. A tela fica aberta
   com o que foi digitado. Nada de aviso global guardado no store e mostrado pela raiz. Evento de telemetria só depois
   de gravar.
-- **Escritas ao lado da feature.** `Data/TesteAppStore.swift` tem o comum (salvar, buscar); as escritas de cada assunto
-  vão em `Features/<X>/Store+<X>.swift`. Método que o mock dos testes sobrescreve fica declarado na classe (Swift não
+- **Escritas por assunto.** `Data/TesteAppStore.swift` tem o comum (salvar); cada assunto tem a sua pasta em `Data/`
+  com as buscas, as escritas e a conversão (`Data/Items/Store+Items.swift`, `Data/Items/ItemRecord+Item.swift`): tudo
+  o que toca no `@Model` fica em `Data/`. Método que o mock dos testes sobrescreve fica declarado na classe (Swift não
   sobrescreve método de extensão).
 - **Protocolo só onde há troca real.** O store é a classe concreta: o mock dos testes é uma subclasse sobre um banco em
   memória com falha injetável. A telemetria tem protocolo (`TelemetryLogging`: Firebase no app, espião nos testes).
@@ -250,14 +291,14 @@ O `Navigator` do CoreKitNavigation (0.1.7) tem a navegação inteira; o app só 
 
 ```
 iOS/
-├── TesteAppRules/                   regras puras (SwiftPM, `swift test` no Mac), uma pasta por assunto
 └── App/                            projeto XcodeGen (`project.yml`; o .xcodeproj é gerado)
     ├── Sources/App                 só a raiz: TesteAppApp, RootView e DependencyContainer/ (núcleo, +Live, +Preview,
     │                               +Launch); nenhuma tela além da RootView (o teste de arquitetura barra)
     ├── Sources/Navigation          Destination (as rotas, o resolve que monta cada tela, storeRecovery()) e MainTabView (a
     │                               casca das abas); só aqui se monta ViewModel. App grande: + Navigation/<Feature>Navigation
-    ├── Sources/Features            <Feature>/<Tela>/<Tela>View + <Tela>ViewModel, e <Feature>/Store+<Feature>.swift;
-    │                               só telas, e toda tela tem ViewModel: Items, Settings, StoreRecovery
+    ├── Sources/Features            <Feature>/<Tela>/<Tela>View + <Tela>ViewModel; só telas, e toda tela tem ViewModel:
+    │                               Items, Settings, StoreRecovery
+    ├── Sources/Domain              <Assunto>/: modelos de negócio (struct Item) e regras (ItemTitle); só Foundation
     ├── Sources/DesignSystem        o visual que não é tela: Symbol (ícones), Notices (avisos comuns), Layout
     │                               (readableWidth, screenBackground) e Components/ (views de duas telas ou mais)
     ├── Sources/Data                SwiftData (SchemaV1 + MigrationPlan), TesteAppStore, StoreStream, StoreFactory, SampleData,
@@ -280,19 +321,19 @@ app/src/main/kotlin/<pacote>/
   app/                  Application, MainActivity, abas e NavHost
   feature/<x>/<tela>/   <Tela>Screen.kt (com os composables privados) + <Tela>ViewModel.kt
   feature/<x>/navigation/  <X>Navigation.kt: sealed interface XKey : NavKey e as entradas (xEntries)
-  feature/<x>/data/     as escritas do assunto
-  data/                 Room, o repositório base
+  domain/<assunto>/     modelos de negócio e regras (Kotlin puro)
+  data/                 Room (as @Entity), o repositório base, data/<assunto>/ com as escritas e a conversão
   designsystem/         ícones, avisos comuns, modificadores, components/
   core/<assunto>/       telemetria e SDKs
   di/                   módulos do Hilt
-rules/                  regras puras (as mesmas pastas do TesteAppRules)
 ```
 
 ## Uma ação de ponta a ponta: "Salvar item"
 
 1. `ItemEditorView` chama `viewModel.save()` no botão Salvar.
-2. `ItemEditorViewModel.save()` confere a trava `isClosing` e a regra do pacote (`ItemTitle.isValid`), e chama
-   `store.createItem(...)` (`Features/Items/Store+Items.swift`), que normaliza o título pelo `ItemTitle`.
+2. `ItemEditorViewModel.save()` confere a trava `isClosing` e a regra do domínio (`ItemTitle.isValid`), e chama
+   `store.createItem(...)` (`Data/Items/Store+Items.swift`), que normaliza o título pelo `ItemTitle`, cria o
+   `ItemRecord` e devolve o `Item`.
 3. `TesteAppStore.save()` grava e soma 1 em `revision`; se falhar, desfaz, registra o erro e devolve `false`; a
    ViewModel põe `notice = .saveFailed`, o toast aparece na folha e ela fica aberta com o texto.
 4. Gravou: o evento `item_created` vai para a telemetria.
@@ -329,11 +370,12 @@ esqueleto só tem gravações síncronas no SwiftData; o primeiro `SingleFlight`
 | Texto fixo | literal na View; o catalog traduz | `strings.xml` |
 | Texto que depende de decisão | `LocalizedStringResource` na ViewModel, testado ali | `StringRes` na ViewModel |
 | Plural | "Vary by Plural" no catalog | `plurals` |
-| Regra que só calcula, ou repetida em duas telas | `TesteAppRules/Sources/TesteAppRules/<Assunto>/` + teste em `Tests/TesteAppRulesTests/<Assunto>/` | `rules/` + JUnit |
+| Modelo de negócio | `Domain/<Assunto>/<Nome>.swift` (`struct`); se for guardado, o `@Model` `<Nome>Record` no `Schema` e a conversão em `Data/<Assunto>/` | `domain/<assunto>/` + `@Entity` em `data/` |
+| Regra que só calcula, ou repetida em duas telas | `Domain/<Assunto>/` + teste em `Tests/Domain/<Assunto>/` | `domain/` + JUnit |
 | Extensão de um tipo do sistema | junto de quem usa; de dois ou mais, na pasta que combina com ela | idem |
-| Escrita no banco | `Features/<Feature>/Store+<Feature>.swift`, devolvendo se deu certo (declarada na classe se o mock a sobrescreve) | `feature/<x>/data/` |
+| Escrita ou busca no banco | `Data/<Assunto>/Store+<Assunto>.swift`, recebendo e devolvendo modelos de negócio e dizendo se deu certo (declarada na classe se o mock a sobrescreve) | `data/<assunto>/` |
 | Campo novo no banco | `SchemaV2` + estágio de migração; nunca editar o `SchemaV1` | migração do Room |
-| Dados novos numa tela | na leitura da ViewModel, como campo do `State` ou de um `…Row`; a View nunca recebe `@Model` | no `read` do `values` |
+| Dados novos numa tela | campo novo no modelo de negócio (e no `@Model`, com nova versão do schema), lido pela ViewModel; `…Row` só se a tela precisar de outro formato | no `read` do `values` |
 | Dado lido do servidor | repositório em `Data/<Assunto>/` sobre os blocos do cache, `SessionCache`, `sessionCaches.keep(...)` (ver Dados) | `data/<x>/`, `SnapshotCache`, `@IntoSet` |
 | Serviço do sistema ou de terceiros | `Services/<Assunto>/`, com protocolo só se houver troca real (dublê em teste, SDK), ligado no `DependencyContainer` | `core/<assunto>/`, ligado em `di/` |
 | Dependência nova de uma tela | o builder passa ao `init` da ViewModel o que o container já tem; raiz nova entra no `init` do container e nas duas fábricas | `@Inject` no construtor da ViewModel |
@@ -348,8 +390,8 @@ esqueleto só tem gravações síncronas no SwiftData; o primeiro `SingleFlight`
 
 | Suíte | Onde | O que cobre |
 |---|---|---|
-| Regras | `iOS/TesteAppRules/Tests/` (`swift test`) | o cálculo puro |
-| Dados | `iOS/App/Tests/Data/`, `Tests/Features/<X>/Store+<X>Tests.swift` | gravar, desfazer e registrar na falha, o fluxo que leva cada gravação, as escritas do assunto |
+| Domínio | `iOS/App/Tests/Domain/<Assunto>/` | as regras e o comportamento dos modelos de negócio |
+| Dados | `iOS/App/Tests/Data/`, `Tests/Data/<Assunto>/` | gravar, desfazer e registrar na falha, o fluxo que leva cada gravação, as escritas e a conversão de cada assunto (ida e volta `Item` ↔ `ItemRecord`) |
 | ViewModels | `iOS/App/Tests/Features/<Feature>/<Tela>/` | o que é da tela: estado derivado, textos, validação, qual ação chama o quê, trava, falha que mantém a tela e avisa, a ViewModel solta ao sair |
 | Navegação | `iOS/App/Tests/Navigation/DestinationTests.swift` | as URLs que viram rota (e as que não), `tab` e `presentation` |
 | Composição | `iOS/App/Tests/App/ScreenReportingTests.swift` | as telas chegam à telemetria pelo nome da rota |
@@ -369,8 +411,9 @@ da rodada.
 (os ramos `#if DEBUG`, onde vivem os previews e o container de preview, ficam de fora, com as linhas mantidas) e falha
 com arquivo e linha quando:
 
-- uma View de tela ou um componente cita um `@Model` (os nomes vêm do código); uma ViewModel expõe à View um membro
-  não privado que cita um `@Model`;
+- um `@Model` (os nomes vêm do código) é citado fora de `Data/`;
+- um arquivo de `Domain/` importa algo além de `Foundation`/`CryptoKit` ou cita store, `ModelContext`, container,
+  telemetria, `UserDefaults`, `NotificationCenter`, `Date()` ou `Date.now`;
 - uma tela lê `.revision`; aparece `@Query`; uma View ou ViewModel importa SwiftData ou lê `\.modelContext`;
 - uma View ou ViewModel lê `Date()`, `Date.now`, `UserDefaults.standard` ou `NotificationCenter.default`;
 - uma ViewModel é montada (`XViewModel(`) fora de `Navigation/`; uma View monta store ou serviço;

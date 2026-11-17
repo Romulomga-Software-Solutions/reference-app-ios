@@ -154,6 +154,45 @@ Cada item cita o commit do TesteApp (`git show <hash>`).
 - **Descartado:** `Routing/` (não cobre a casca das abas), `Composition/` (confunde com `App/DependencyContainer`).
 - **Nos apps:** renomear `Coordinator/` para `Navigation/` e ajustar as regras do teste de arquitetura.
 
+## 17. `Domain/`: modelos de negócio e regras, sem pacote; o `@Model` só em `Data/`
+
+**Status:** decidido e registrado no `ARQUITETURA.md`; **código ainda não aplicado** (o dono pediu para conversar antes
+de mexer). Começou a ser aplicado sem querer (`ItemTitle` movido para `Sources/Domain/`, pacote apagado, não
+commitado) e foi interrompido.
+
+- **Decisão:**
+  - O pacote `TesteAppRules` (SwiftPM) sai e **nunca volta**, em app nenhum: o dono não quer pacote de regras. Android:
+    o módulo `rules/` vira o pacote `domain/` dentro do módulo `app`.
+  - `Sources/Domain/<Assunto>/` guarda os **modelos de negócio** (`struct Item`: `Identifiable`, `Equatable`,
+    `Sendable`) e as **regras** que só calculam (`ItemTitle`). Só `Foundation`; o tempo entra por parâmetro.
+  - O `@Model` é o formato de guardar e fica em `Data/` (no `SchemaV<n>`), com o sufixo `Record` (`ItemRecord`). A
+    conversão (`ItemRecord(item)`, `record.item`) e as escritas/buscas do assunto vão para `Data/<Assunto>/`
+    (`Store+Items.swift` sai de `Features/Items/`).
+  - O store recebe e entrega `Item`; o `@Model` não sai de `Data/`. A ViewModel usa o `Item`; `…Row` só quando a tela
+    precisa de outro formato.
+  - Um `@Model` por modelo de negócio guardado, sempre, mesmo simples (regra única, sem exceção).
+  - Reuso por widget/intent/Watch: a pasta `Sources/Domain` entra nos `sources` do outro alvo no `project.yml`.
+- **Garantias que o pacote dava, agora pelo teste de arquitetura:** `Domain/` só importa `Foundation`/`CryptoKit` e
+  não cita store, `ModelContext`, container, telemetria, `UserDefaults`, `NotificationCenter`, `Date()`/`Date.now`;
+  um `@Model` citado fora de `Data/` quebra o teste (essa regra substitui as duas antigas de "objeto do banco na View"
+  e "membro da ViewModel que cita `@Model`"). Cada uma com a sua violação plantada. Os testes de regra rodam na suíte
+  do app (perde-se o `swift test` no Mac; são milissegundos).
+- **Por quê:** "domínio" é onde a maioria procura modelo de negócio e regra; o pacote dava cerimônia (`public`,
+  `import`, `Package.swift`, segunda suíte) para pouca coisa; e com o `@Model` preso em `Data/`, "tela não toca no
+  banco" vira uma regra simples. Quando entrar API, o DTO também converte para o mesmo `Item`. O Recibo Já já fazia
+  isso (`BillingDocument` ↔ `DocumentRecord`).
+- **Descartado:** pasta `Rules/` (o nome não cobre os modelos de negócio); manter o `@Model` como modelo da tela (as
+  regras de arquitetura dependiam de ler nomes de modelo e a tela ficava presa ao SwiftData); exceção para entidade
+  simples sem tipo de negócio (duas regras para lembrar).
+- **App já publicado:** o nome da classe `@Model` é o da entidade no banco; não renomear sem migração. O `@Model`
+  mantém o nome e o tipo de negócio ganha outro (Recibo Já: `DocumentRecord`/`BillingDocument`). Nenhuma mudança de
+  schema.
+- **Também nesta mudança:** sai `generateEmptyDirectories: true` do `project.yml` (é ele que fazia o XcodeGen criar
+  grupo para pasta vazia, a causa do `MainTab` vazio).
+- **Nos apps:** `HomerRules` (pacote) volta para dentro do app como `Domain/` (conferir antes se `DomainKit` ou
+  `NetworkKit` o importam; o `DomainKit` do Homer já tem modelos de domínio e é um pacote por ser usado por vários
+  módulos: decidir no porte); Android, `rules/` → `domain/`; telas que leem `@Model` passam a ler o modelo de negócio.
+
 ## 13. Textos e localização (documentado nesta revisão; sem mudança de código)
 
 - **Regra (recomendada ao dono; ele pediu para documentar tudo, vetar se não concordar):** o String Catalog é o
@@ -168,6 +207,7 @@ Cada item cita o commit do TesteApp (`git show <hash>`).
 
 ## Pendências fora do TesteApp
 
+- Aplicar o item 17 no código do TesteApp (depois do ok do dono).
 - `CLAUDE.md` global, skill `novo-app-ios` (`SKILL.md` e `modelo/`) e os `ARQUITETURA.md`/`CLAUDE.md` de cada app:
   reescrever a partir deste repositório, depois da revisão.
 - Cada app existente (iOS e Android juntos): os itens acima, com o ok do dono e suítes verdes a cada feature.
