@@ -5,7 +5,7 @@ import SwiftUI
 /// The tab shell: navigation, not a screen (no view model, no rules). The `Navigator` owns every tab's stack (created
 /// the first time a tab shows) and the selection; each `NavigationTab` draws its tab's stack and asks
 /// `Destination.resolve` for every route. A deep link goes through the navigator, which picks the tab. It lives in
-/// `Coordinator/` with `Destination`, so it may hold the container.
+/// `Navigation/` with `Destination`, so it may hold the container.
 struct MainTabView: View {
     let dependencies: DependencyContainer
 

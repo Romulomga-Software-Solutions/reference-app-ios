@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import TesteApp
 
-/// `Destination` (`Coordinator/`): where each route lives and which URL opens it.
+/// `Destination` (`Navigation/`): where each route lives and which URL opens it.
 struct DestinationTests {
     @Test func everyRouteLivesInItsTab() {
         #expect(Destination.items.tab == .items)

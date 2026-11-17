@@ -7,7 +7,7 @@ import SwiftUI
 /// never names: `routeName` reaches the telemetry and the crash reporter.
 ///
 /// One flat enum while the app is small. When it grows past a few dozen routes, each feature gets its own route enum
-/// with a `screen(_:)` in `Coordinator/Navigation/<Feature>Navigation.swift`, and this file keeps one case per feature
+/// with a `screen(_:)` in `Navigation/<Feature>Navigation.swift`, and this file keeps one case per feature
 /// (see ARQUITETURA.md, Navegação).
 enum Destination: DeepLinkDestination {
     // MARK: - Routes

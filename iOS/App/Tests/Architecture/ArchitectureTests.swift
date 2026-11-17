@@ -47,11 +47,11 @@ struct ArchitectureTests {
             "Data/Planted.swift": ("@Query var items: [Item]", "@Query"),
             "Features/B/BViewModel.swift": ("import SwiftData", "database reached by a screen"),
             "Features/C/CViewModel.swift": ("let now = Date()", "screen reads the clock, the defaults or the notification center"),
-            "Features/C/CView.swift": ("CViewModel(store: store)", "view model built outside Coordinator/"),
-            "App/PlantedRoot.swift": ("PlantedViewModel(check: check)", "view model built outside Coordinator/"),
+            "Features/C/CView.swift": ("CViewModel(store: store)", "view model built outside Navigation/"),
+            "App/PlantedRoot.swift": ("PlantedViewModel(check: check)", "view model built outside Navigation/"),
             "Features/D/DView.swift": ("let store = AppStore(context: context)", "view builds a store or a service"),
             "DesignSystem/Components/Planted.swift": ("@Environment(AppCoordinator.self) private var coordinator", "component reads the coordinator or a dependency from the environment"),
-            "Features/D/DViewModel.swift": ("let dependencies: DependencyContainer", "the container reached outside App/ and Coordinator/"),
+            "Features/D/DViewModel.swift": ("let dependencies: DependencyContainer", "the container reached outside App/ and Navigation/"),
             "Data/Settings/AppSettings.swift": ("let arguments = ProcessInfo.processInfo.arguments", "launch arguments read outside the composition root"),
             "App/PlantedView.swift": ("struct PlantedView: View {", "screen outside Features/"),
             "Features/E/EView.swift": (".onFirstAppear { }", "screen loads on onFirstAppear instead of .task"),
@@ -78,7 +78,7 @@ struct ArchitectureTests {
             "Services/Clock/Clock.swift": "NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { _ in }\n",
             "App/DependencyContainer/DependencyContainer+Launch.swift": "ProcessInfo.processInfo.arguments\n",
             "App/RootView.swift": "struct RootView: View {\n",
-            "Coordinator/Destination.swift": "PlantedView(viewModel: PlantedViewModel(store: store))\n",
+            "Navigation/Destination.swift": "PlantedView(viewModel: PlantedViewModel(store: store))\n",
         ])
 
         #expect(found.isEmpty, Comment(rawValue: "\n" + found.joined(separator: "\n")))
@@ -91,7 +91,7 @@ struct ArchitectureTests {
             "Features/Planted/PlantedViewModel.swift": "init(dependencies: DependencyContainer) {}\n",
             "Data/PlantedStore.swift": "let container: DependencyContainer\n",
             "App/RootView.swift": "let dependencies: DependencyContainer\n",
-            "Coordinator/Destination.swift": "static func build(dependencies: DependencyContainer) {}\n",
+            "Navigation/Destination.swift": "static func build(dependencies: DependencyContainer) {}\n",
         ])
 
         #expect(found.count == 2, Comment(rawValue: "\n" + found.joined(separator: "\n")))
@@ -128,11 +128,11 @@ struct ArchitectureTests {
                 files: { isView($0) || isViewModel($0) },
                 forbidding: #"UserDefaults\.standard|NotificationCenter\.default|\bDate\(\)|\bDate\.now\b"#
             ),
-            // Every view model is built in `Coordinator/` (`Destination.resolve`, and `Destination.storeRecovery()` for the
+            // Every view model is built in `Navigation/` (`Destination.resolve`, and `Destination.storeRecovery()` for the
             // screen the root shows without a route); a preview may build one inside `#if DEBUG`.
             ArchitectureRule(
-                "view model built outside Coordinator/",
-                files: { !$0.hasPrefix("Coordinator/") },
+                "view model built outside Navigation/",
+                files: { !$0.hasPrefix("Navigation/") },
                 forbidding: #"\b[A-Z]\w*ViewModel\("#
             ),
             ArchitectureRule("view builds a store or a service", files: isView, forbidding: #"\b[A-Z]\w*(Store|Service|Client|Repository|Mock)\("#),
@@ -181,11 +181,11 @@ struct ArchitectureTests {
         ]
     }
 
-    /// The container is the composition root's: the app's root and the builders in `Coordinator/` hold it, and
+    /// The container is the composition root's: the app's root and the builders in `Navigation/` hold it, and
     /// everything else (screens, stores, services) receives what it uses through its `init`, never the container.
     static let containerRule = ArchitectureRule(
-        "the container reached outside App/ and Coordinator/",
-        files: { !$0.hasPrefix("App/") && !$0.hasPrefix("Coordinator/") },
+        "the container reached outside App/ and Navigation/",
+        files: { !$0.hasPrefix("App/") && !$0.hasPrefix("Navigation/") },
         forbidding: #"\bDependencyContainer\b"#
     )
 

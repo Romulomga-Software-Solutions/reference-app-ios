@@ -143,6 +143,17 @@ Cada item cita o commit do TesteApp (`git show <hash>`).
 - **Nos apps:** as cascas (abas, menu lateral do iPad, a da entrada num app com login) vão para `Coordinator/` e
   recebem o container; no Homer, `PadSidebarShell` e `PadListDetailHost` também.
 
+## 16. `Coordinator/` vira `Navigation/`
+
+- **Mudou:** a pasta das rotas, da montagem das telas e da casca das abas se chama `Navigation/` (e `Tests/Navigation/`).
+  As regras do teste de arquitetura passaram a dizer `Navigation/` (container só em `App/` e `Navigation/`; ViewModel
+  montada só em `Navigation/`). Nos itens anteriores deste arquivo, `Coordinator/` é o nome antigo da mesma pasta.
+- **Por quê:** não há mais tipo "Coordinator" nosso ali (o `Coordinator` é do CoreKit; fica o `typealias
+  AppCoordinator`); a pasta tem a navegação do app, e o gêmeo Android já usa `navigation/`. App grande divide em
+  `Navigation/<Feature>Navigation.swift`, sem a palavra repetida.
+- **Descartado:** `Routing/` (não cobre a casca das abas), `Composition/` (confunde com `App/DependencyContainer`).
+- **Nos apps:** renomear `Coordinator/` para `Navigation/` e ajustar as regras do teste de arquitetura.
+
 ## 13. Textos e localização (documentado nesta revisão; sem mudança de código)
 
 - **Regra (recomendada ao dono; ele pediu para documentar tudo, vetar se não concordar):** o String Catalog é o

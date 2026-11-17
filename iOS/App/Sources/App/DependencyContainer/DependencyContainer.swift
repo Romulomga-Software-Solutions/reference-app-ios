@@ -7,9 +7,9 @@ import SwiftData
 /// and the app hosting the unit tests (`DependencyContainer+Preview.swift`). Which of the two runs on each launch is
 /// decided in `DependencyContainer+Launch.swift`, the only place that reads the process's launch arguments.
 ///
-/// `Destination.resolve` (`Coordinator/`) receives the container and hand each view model, through its `init`, only
+/// `Destination.resolve` (`Navigation/`) receives the container and hand each view model, through its `init`, only
 /// what it uses: screens, stores and services never see the container (the architecture test keeps it in `App/` and
-/// `Coordinator/`).
+/// `Navigation/`).
 @MainActor
 final class DependencyContainer {
     // MARK: - Roots
