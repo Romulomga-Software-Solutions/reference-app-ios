@@ -1,0 +1,12 @@
+iOS/App/build/
+iOS/App/build-*/
+iOS/App/*.xcodeproj/xcuserdata/
+iOS/TesteAppRules/.build/
+.DS_Store
+*.xcresult
+iOS/App/Resources/GoogleService-Info.plist
+
+# fastlane: a chave da App Store Connect e o que o build gera
+fastlane/.env*
+fastlane/report.xml
+build/

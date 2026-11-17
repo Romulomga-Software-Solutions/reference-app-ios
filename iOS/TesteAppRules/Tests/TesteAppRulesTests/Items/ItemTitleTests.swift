@@ -1,0 +1,17 @@
+import Testing
+@testable import TesteAppRules
+
+struct ItemTitleTests {
+    @Test func blankIsNotATitle() {
+        #expect(!ItemTitle.isValid("   "))
+    }
+
+    @Test func spacesAroundAreDropped() {
+        #expect(ItemTitle.normalized("  Comprar pão ") == "Comprar pão")
+        #expect(ItemTitle.isValid("  Comprar pão "))
+    }
+
+    @Test func tooLongIsNotATitle() {
+        #expect(!ItemTitle.isValid(String(repeating: "a", count: ItemTitle.maxLength + 1)))
+    }
+}

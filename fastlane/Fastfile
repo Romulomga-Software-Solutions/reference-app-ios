@@ -1,0 +1,53 @@
+# Lanes do Teste App. A chave da App Store Connect fica em fastlane/.env (fora do git):
+#   APP_STORE_CONNECT_API_KEY_KEY_ID, APP_STORE_CONNECT_API_KEY_ISSUER_ID, APP_STORE_CONNECT_API_KEY_KEY_FILEPATH
+# Modelo completo (create_app, bundle_id, groups, create_groups, release): ~/MinhaMicroArea/fastlane/Fastfile.
+
+default_platform(:ios)
+
+APP_ID = "com.romulomga.testeapp"
+PROJECT_DIR = File.expand_path("../iOS/App", __dir__)
+APP_VERSION = ENV.fetch("APP_VERSION", "1.0.0")
+
+def api_key
+  app_store_connect_api_key(
+    key_id: ENV.fetch("APP_STORE_CONNECT_API_KEY_KEY_ID"),
+    issuer_id: ENV.fetch("APP_STORE_CONNECT_API_KEY_ISSUER_ID"),
+    key_filepath: ENV.fetch("APP_STORE_CONNECT_API_KEY_KEY_FILEPATH")
+  )
+end
+
+platform :ios do
+  desc "Só leitura: o app na loja e o último build do TestFlight"
+  lane :status do
+    key = api_key
+    build = latest_testflight_build_number(api_key: key, app_identifier: APP_ID, version: APP_VERSION, initial_build_number: 0)
+    UI.message("Versão #{APP_VERSION}, último build no TestFlight: #{build}")
+  end
+
+  desc "Build Release assinado (build = último do TestFlight + 1)"
+  lane :build do
+    key = api_key
+    number = latest_testflight_build_number(api_key: key, app_identifier: APP_ID, version: APP_VERSION, initial_build_number: 0) + 1
+    sh("cd #{PROJECT_DIR} && xcodegen generate")
+    build_app(
+      project: "#{PROJECT_DIR}/TesteApp.xcodeproj",
+      scheme: "TesteApp",
+      configuration: "Release",
+      export_method: "app-store",
+      output_directory: File.expand_path("../build", __dir__),
+      output_name: "TesteApp.ipa",
+      xcargs: "-allowProvisioningUpdates MARKETING_VERSION=#{APP_VERSION} CURRENT_PROJECT_VERSION=#{number}"
+    )
+  end
+
+  desc "Sobe o último .ipa para o TestFlight"
+  lane :upload do
+    upload_to_testflight(api_key: api_key, ipa: File.expand_path("../build/TesteApp.ipa", __dir__), skip_waiting_for_build_processing: true)
+  end
+
+  desc "build + upload"
+  lane :beta do
+    build
+    upload
+  end
+end

@@ -1,0 +1,148 @@
+name: TesteApp
+
+options:
+  bundleIdPrefix: com.romulomga
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+  generateEmptyDirectories: true
+  developmentLanguage: pt-BR
+
+packages:
+  TesteAppRules:
+    path: ../TesteAppRules
+  DSKit:
+    url: https://github.com/Romulomga/DSKit
+    minorVersion: 1.0.50
+  CoreKit:
+    url: https://github.com/Romulomga/CoreKit
+    minorVersion: 0.1.5
+  # Só para desligar a coleta na hora em que a chave dos Ajustes desliga; a faixa é a mesma do CoreKit.
+  Firebase:
+    url: https://github.com/firebase/firebase-ios-sdk
+    from: 12.15.0
+
+schemes:
+  TesteApp:
+    build:
+      targets:
+        TesteApp: all
+        TesteAppTests: [test]
+    test:
+      targets:
+        - TesteAppTests
+
+  # Separado para o `xcodebuild test -scheme TesteApp` continuar rápido.
+  TesteAppUITests:
+    build:
+      targets:
+        TesteApp: all
+        TesteAppUITests: [test]
+    test:
+      targets:
+        - name: TesteAppUITests
+
+targets:
+  TesteApp:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: Sources
+      - path: Shared
+      - path: Resources
+    dependencies:
+      - package: TesteAppRules
+      - package: DSKit
+      - package: CoreKit
+        product: CoreKit
+      - package: CoreKit
+        product: CoreKitNavigation
+      - package: CoreKit
+        product: CoreKitPersistence
+      - package: CoreKit
+        product: CoreKitFirebase
+      - package: Firebase
+        product: FirebaseAnalytics
+      - package: Firebase
+        product: FirebaseCrashlytics
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: "Teste App"
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: pt-BR
+        CFBundleLocalizations:
+          - pt-BR
+        CFBundleIconName: AppIcon
+        ITSAppUsesNonExemptEncryption: false
+        FirebaseAutomaticScreenReportingEnabled: false
+        UILaunchScreen:
+          UIColorName: Accent
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.romulomga.testeapp
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "6.0"
+        SWIFT_STRICT_CONCURRENCY: complete
+        ENABLE_PREVIEWS: "YES"
+        ENABLE_USER_SCRIPT_SANDBOXING: "NO"
+        OTHER_LDFLAGS: "$(inherited) -ObjC"
+        SWIFT_EMIT_LOC_STRINGS: "YES"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SUPPORTS_MACCATALYST: "NO"
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: Accent
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        GENERATE_INFOPLIST_FILE: "NO"
+        INFOPLIST_FILE: Info.plist
+        DEVELOPMENT_TEAM: 385J8EY5CD
+        CODE_SIGN_STYLE: Automatic
+
+  TesteAppTests:
+    type: bundle.unit-test
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: Tests
+    dependencies:
+      - target: TesteApp
+      - package: TesteAppRules
+      - package: CoreKit
+        product: CoreKitTesting
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.romulomga.testeapp.tests
+        SWIFT_VERSION: "6.0"
+        SWIFT_STRICT_CONCURRENCY: complete
+        GENERATE_INFOPLIST_FILE: "YES"
+        DEVELOPMENT_TEAM: 385J8EY5CD
+        CODE_SIGN_STYLE: Automatic
+
+  TesteAppUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: UITests
+      - path: Shared/A11y
+    dependencies:
+      - target: TesteApp
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.romulomga.testeapp.uitests
+        SWIFT_VERSION: "6.0"
+        GENERATE_INFOPLIST_FILE: "YES"
+        DEVELOPMENT_TEAM: 385J8EY5CD
+        CODE_SIGN_STYLE: Automatic
+        TEST_TARGET_NAME: TesteApp

@@ -1,0 +1,55 @@
+import Foundation
+import Testing
+@testable import TesteApp
+
+/// `ItemEditorViewModel` (`Features/Items/ItemEditor/`): the latch, the validation, the failed save that keeps the
+/// sheet, and the form's read-once. The rollback and the toast of a failed save are the store's.
+@MainActor
+struct ItemEditorViewModelTests {
+    private let store = TesteAppStoreMock()
+
+    @Test func aSecondTapAfterASaveIsIgnored() {
+        let viewModel = ItemEditorViewModel(itemID: nil, store: store)
+        viewModel.title = "Comprar pão"
+
+        #expect(viewModel.save())
+        #expect(!viewModel.save(), "a second tap after the sheet started closing is ignored")
+        #expect(store.items().count == 1)
+    }
+
+    @Test func aBlankTitleCannotBeSaved() {
+        let viewModel = ItemEditorViewModel(itemID: nil, store: store)
+        viewModel.title = "   "
+
+        #expect(!viewModel.canSave)
+        #expect(!viewModel.save())
+        #expect(store.saveCount == 0)
+    }
+
+    @Test func aFailedSaveKeepsTheTextAndCanBeTriedAgain() {
+        let viewModel = ItemEditorViewModel(itemID: nil, store: store)
+        viewModel.title = "Comprar pão"
+        store.failsSave = true
+
+        #expect(!viewModel.save(), "the sheet stays open")
+        #expect(viewModel.title == "Comprar pão")
+
+        store.failsSave = false
+        #expect(viewModel.save())
+        #expect(store.items().map(\.title) == ["Comprar pão"])
+    }
+
+    @Test func editingReadsOnceAndSavesTheItem() throws {
+        let item = try #require(store.createItem(title: "Antigo", note: ""))
+        let viewModel = ItemEditorViewModel(itemID: item.id, store: store)
+        viewModel.load()
+        #expect(viewModel.title == "Antigo")
+
+        viewModel.title = "Novo"
+        viewModel.load()
+        #expect(viewModel.title == "Novo", "coming back from a picker doesn't wipe what was typed")
+
+        #expect(viewModel.save())
+        #expect(store.item(id: item.id)?.title == "Novo")
+    }
+}

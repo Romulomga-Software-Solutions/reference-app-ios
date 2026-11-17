@@ -1,0 +1,244 @@
+import CoreKitTesting
+import Foundation
+import Testing
+
+/// The architecture written in `ARQUITETURA.md`, checked on the sources: a drift breaks this test with the file and
+/// the line, instead of waiting for a review. A new rule of the architecture enters here with its text, proved by
+/// planting a violation.
+///
+/// The rules read the production code only. Previews and the preview container live behind `#if DEBUG` (they build
+/// view models and hand the container around on purpose), so each file is checked with its `#if DEBUG` branches
+/// blanked out, line numbers kept.
+struct ArchitectureTests {
+    /// `iOS/App/Sources`, from this file's place in `iOS/App/Tests/Architecture/`.
+    private let sources = URL(filePath: #filePath)
+        .deletingLastPathComponent()
+        .deletingLastPathComponent()
+        .deletingLastPathComponent()
+        .appending(path: "Sources")
+
+    @Test func theSourcesFollowTheArchitecture() throws {
+        let models = ArchitectureCheck.modelTypeNames(in: sources.appending(path: "Data"))
+        try #require(!models.isEmpty, "no @Model found: the path to Sources is wrong")
+
+        let production = try Self.productionCopy(of: sources)
+        defer { try? FileManager.default.removeItem(at: production) }
+
+        let found = ArchitectureCheck.violations(in: production, rules: Self.rules(models: models), forbiddenFolders: ["Views", "ViewModels", "Core"])
+
+        #expect(found.isEmpty, Comment(rawValue: "\n" + found.joined(separator: "\n")))
+    }
+
+    /// The predicates are not vacuous: a wrong path or a renamed folder would make every rule pass.
+    @Test func theRulesSeeTheScreens() throws {
+        let files = try FileManager.default.subpathsOfDirectory(atPath: sources.path())
+
+        #expect(!files.filter(Self.isView).isEmpty)
+        #expect(!files.filter(Self.isViewModel).isEmpty)
+        #expect(files.contains("App/DependencyContainer+Launch.swift"))
+    }
+
+    /// Every rule catches what it is for: one planted file per rule, and each rule's name must come back.
+    @Test func everyRuleCatchesAPlantedViolation() throws {
+        let planted: [String: (code: String, rule: String)] = [
+            "Features/A/AView.swift": ("@State private var selected: Item?", "database object in a view"),
+            "Features/A/AViewModel.swift": ("var item: Item?", "database object handed to a view"),
+            "Features/B/BView.swift": ("let changes = store.revision", "write counter read by a screen"),
+            "Data/Planted.swift": ("@Query var items: [Item]", "@Query"),
+            "Features/B/BViewModel.swift": ("import SwiftData", "database reached by a screen"),
+            "Features/C/CViewModel.swift": ("let now = Date()", "screen reads the clock, the defaults or the notification center"),
+            "Features/C/CView.swift": ("CViewModel(store: store)", "view builds a view model"),
+            "Features/D/DView.swift": ("let store = AppStore(context: context)", "view builds a store or a service"),
+            "Components/Planted.swift": ("@Environment(AppCoordinator.self) private var coordinator", "component reads the coordinator or a dependency from the environment"),
+            "Features/D/DViewModel.swift": ("let dependencies: DependencyContainer", "the container reached outside App/ and Coordinator/"),
+            "App/AppSettings.swift": ("let arguments = ProcessInfo.processInfo.arguments", "launch arguments read outside the composition root"),
+            "Features/E/EView.swift": (".onFirstAppear { }", "screen loads on onFirstAppear instead of .task"),
+            "Features/F/FView.swift": ("viewModel.load()", "view calls viewModel.load( outside a one-line .task"),
+            "Data/Observer.swift": ("NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { _ in }", "notification posted or observed outside Services/"),
+            "Data/Combine.swift": ("import Combine", "Combine or ObservableObject"),
+            "Data/Catch.swift": ("do { try run() } catch { }", "empty catch"),
+        ]
+
+        let found = try Self.check(Self.rules(models: ["Item"]), on: planted.mapValues { $0.code })
+
+        for (path, violation) in planted.sorted(by: { $0.key < $1.key }) {
+            #expect(found.contains { $0.hasPrefix(path + ":") && $0.contains(": \(violation.rule): ") }, "\(path) should break \"\(violation.rule)\"")
+        }
+    }
+
+    /// The forms the rules must leave alone: a one-line `.task` load, a keypath environment value in a component.
+    @Test func theRulesLeaveTheAllowedFormsAlone() throws {
+        let found = try Self.check(Self.rules(models: ["Item"]), on: [
+            "Features/A/AView.swift": ".task { await viewModel.load() }\n.task { await viewModel.observe() }\n",
+            "Components/Planted.swift": "@Environment(\\.screenTracker) private var screenTracker\n",
+            "Services/Clock/Clock.swift": "NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { _ in }\n",
+            "App/DependencyContainer+Launch.swift": "ProcessInfo.processInfo.arguments\n",
+        ])
+
+        #expect(found.isEmpty, Comment(rawValue: "\n" + found.joined(separator: "\n")))
+    }
+
+    /// The container rule catches a screen or a store that takes the container, and leaves the root and the builders
+    /// alone.
+    @Test func theContainerRuleCatchesWhatTakesTheContainer() throws {
+        let found = try Self.check([Self.containerRule], on: [
+            "Features/Planted/PlantedViewModel.swift": "init(dependencies: DependencyContainer) {}\n",
+            "Data/PlantedStore.swift": "let container: DependencyContainer\n",
+            "App/RootView.swift": "let dependencies: DependencyContainer\n",
+            "Coordinator/Navigation/PlantedNavigation.swift": "static func build(dependencies: DependencyContainer) {}\n",
+        ])
+
+        #expect(found.count == 2, Comment(rawValue: "\n" + found.joined(separator: "\n")))
+        #expect(found.allSatisfy { $0.contains("Planted") })
+    }
+
+    /// A preview may build what production code may not: the `#if DEBUG` branch is blanked, the `#else` stays.
+    @Test func debugCodeIsLeftOut() {
+        let text = "a\n#if DEBUG\nDependencyContainer.preview()\n#else\nlive\n#endif\nb"
+
+        #expect(Self.withoutDebugCode(text) == "a\n\n\n\nlive\n\nb")
+    }
+
+    // MARK: - Rules
+
+    static func rules(models: [String]) -> [ArchitectureRule] {
+        let anyModel = #"\b("# + models.joined(separator: "|") + #")\b"#
+        // A member the view can reach (not private) that names a database object: the view would get it by inference.
+        let exposedModel = #"^(@ObservationIgnored )?(static )?(private\(set\) )?(var|func)\b[^=]*"# + anyModel
+
+        return [
+            // A screen shows values (`State`, `…Row`) built by its view model; a database object stays in the read.
+            ArchitectureRule("database object in a view", files: isView, forbidding: anyModel),
+            ArchitectureRule("database object handed to a view", files: isViewModel, forbidding: exposedModel),
+            // Data that changes reaches a screen through `store.values`, never by reading the write counter.
+            ArchitectureRule("write counter read by a screen", files: isScreen, forbidding: #"\.revision\b"#),
+            // SwiftData's live query skips the view model and the values; the screens never reach the database.
+            ArchitectureRule("@Query", files: { _ in true }, forbidding: #"@Query\b"#),
+            ArchitectureRule("database reached by a screen", files: { isView($0) || isViewModel($0) }, forbidding: #"\\\.modelContext|^import SwiftData\b"#),
+            // The clock and the settings arrive from the container through the builder; a screen never reaches for the
+            // process-wide ones.
+            ArchitectureRule(
+                "screen reads the clock, the defaults or the notification center",
+                files: { isView($0) || isViewModel($0) },
+                forbidding: #"UserDefaults\.standard|NotificationCenter\.default|\bDate\(\)|\bDate\.now\b"#
+            ),
+            // The view receives its view model from the builder in `Coordinator/Navigation/`.
+            ArchitectureRule("view builds a view model", files: isView, forbidding: #"\b[A-Z]\w*ViewModel\("#),
+            ArchitectureRule("view builds a store or a service", files: isView, forbidding: #"\b[A-Z]\w*(Store|Service|Client|Repository|Mock)\("#),
+            // A component gets data and closures; navigation and dependencies stay with the screen that uses it.
+            ArchitectureRule(
+                "component reads the coordinator or a dependency from the environment",
+                files: isComponent,
+                forbidding: #"@Environment\((Coordinator|AppCoordinator|TabNavigation)\b|@Environment\([A-Z]\w*(Container|Store|Service|Settings|Clock|ViewModel)\b"#
+            ),
+            containerRule,
+            // `LaunchOptions` is read once, in the composition root.
+            ArchitectureRule(
+                "launch arguments read outside the composition root",
+                files: { $0 != "App/DependencyContainer+Launch.swift" },
+                forbidding: #"ProcessInfo\.processInfo\.(arguments|environment)"#
+            ),
+            // A screen reads its data in `.task` (`observe()`, or a form's idempotent `load()`); `onFirstAppear` is not
+            // a loading place.
+            ArchitectureRule("screen loads on onFirstAppear instead of .task", files: isView, forbidding: #"\.onFirstAppear\b"#),
+            // Line by line, so the load goes on the `.task`'s own line: `.task { await viewModel.load() }`.
+            ArchitectureRule("view calls viewModel.load( outside a one-line .task", files: isView, forbidding: #"^(?!.*\.task\s*\{).*\bviewModel\.load\("#),
+            // Screens learn about a change from the store's stream, never from a notification: posting and observing
+            // are for the services that bridge the system (`Services/`).
+            ArchitectureRule(
+                "notification posted or observed outside Services/",
+                files: { !$0.hasPrefix("Services/") },
+                forbidding: #"NotificationCenter\.default\.(post|addObserver)|\.addObserver\(forName:|\.post\(name:"#
+            ),
+            ArchitectureRule("Combine or ObservableObject", files: { _ in true }, forbidding: #"^import Combine\b|\bObservableObject\b|@Published\b"#),
+            ArchitectureRule("empty catch", files: { _ in true }, forbidding: #"catch\s*\{\s*\}"#),
+        ]
+    }
+
+    /// The container is the composition root's: the app's root and the builders in `Coordinator/` hold it, and
+    /// everything else (screens, stores, services) receives what it uses through its `init`, never the container.
+    static let containerRule = ArchitectureRule(
+        "the container reached outside App/ and Coordinator/",
+        files: { !$0.hasPrefix("App/") && !$0.hasPrefix("Coordinator/") },
+        forbidding: #"\bDependencyContainer\b"#
+    )
+
+    /// A screen's view (`<Screen>View.swift`, with its private subviews) or a component.
+    @Sendable
+    static func isView(_ path: String) -> Bool {
+        (path.hasPrefix("Features/") && path.hasSuffix("View.swift")) || isComponent(path)
+    }
+
+    @Sendable
+    static func isViewModel(_ path: String) -> Bool {
+        path.hasPrefix("Features/") && path.hasSuffix("ViewModel.swift")
+    }
+
+    @Sendable
+    static func isComponent(_ path: String) -> Bool {
+        path.hasPrefix("Components/")
+    }
+
+    @Sendable
+    static func isScreen(_ path: String) -> Bool {
+        path.hasPrefix("Features/") || path.hasPrefix("Components/")
+    }
+
+    // MARK: - Production code
+
+    /// The rules run on files planted in a temporary folder.
+    static func check(_ rules: [ArchitectureRule], on planted: [String: String]) throws -> [String] {
+        let root = FileManager.default.temporaryDirectory.appending(path: "ArchitectureTests-planted-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        for (path, text) in planted {
+            let file = root.appending(path: path)
+            try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try text.write(to: file, atomically: true, encoding: .utf8)
+        }
+
+        return ArchitectureCheck.violations(in: root, rules: rules, forbiddenFolders: [])
+    }
+
+    /// A copy of the Swift files under `root` with the `#if DEBUG` branches blanked out (the `#else` branch stays).
+    static func productionCopy(of root: URL) throws -> URL {
+        let copy = FileManager.default.temporaryDirectory.appending(path: "ArchitectureTests-\(UUID().uuidString)")
+        let paths = try FileManager.default.subpathsOfDirectory(atPath: root.path()).filter { $0.hasSuffix(".swift") }
+
+        for path in paths {
+            let text = try String(contentsOf: root.appending(path: path), encoding: .utf8)
+            let target = copy.appending(path: path)
+            try FileManager.default.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try withoutDebugCode(text).write(to: target, atomically: true, encoding: .utf8)
+        }
+
+        return copy
+    }
+
+    static func withoutDebugCode(_ text: String) -> String {
+        // One entry per open `#if`: whether its current branch is debug-only, and whether the `#if` was `DEBUG`.
+        var stack: [(hidden: Bool, isDebug: Bool)] = []
+        var lines: [String] = []
+
+        for line in text.components(separatedBy: "\n") {
+            let code = line.trimmingCharacters(in: .whitespaces)
+            let parentHidden = stack.dropLast().last?.hidden ?? false
+
+            if code.hasPrefix("#if") {
+                let isDebug = code == "#if DEBUG"
+                stack.append(((stack.last?.hidden ?? false) || isDebug, isDebug))
+                lines.append("")
+            } else if code.hasPrefix("#else") || code.hasPrefix("#elseif") {
+                if let last = stack.last, last.isDebug { stack[stack.count - 1].hidden = parentHidden }
+                lines.append("")
+            } else if code.hasPrefix("#endif") {
+                _ = stack.popLast()
+                lines.append("")
+            } else {
+                lines.append(stack.last?.hidden == true ? "" : line)
+            }
+        }
+
+        return lines.joined(separator: "\n")
+    }
+}
