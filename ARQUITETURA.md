@@ -83,7 +83,8 @@ iOS/
 └── App/                            projeto XcodeGen (`project.yml`; o .xcodeproj é gerado)
     ├── Sources/App                 só a raiz: TesteAppApp, RootView e DependencyContainer/ (núcleo, +Live, +Preview,
     │                               +Launch com o LaunchOptions); nenhuma tela além da RootView (o teste de arquitetura barra)
-    ├── Sources/Coordinator         Destination (+ resolve), Navigation/<Feature>Navigation (enum + builder)
+    ├── Sources/Coordinator         Destination (+ resolve), Navigation/<Feature>Navigation (enum + builder); só aqui se monta
+    │                               ViewModel, inclusive a da tela que a raiz mostra sem rota (StoreRecoveryNavigation)
     ├── Sources/Features            <Feature>/<Tela>/<Tela>View + <Tela>ViewModel, e <Feature>/Store+<Feature>.swift;
     │                               toda tela mora aqui, inclusive a que a raiz mostra sem rota (StoreRecovery)
     ├── Sources/Components          views usadas por duas ou mais telas (recebem valores e closures)

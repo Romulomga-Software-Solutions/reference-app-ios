@@ -47,7 +47,8 @@ struct ArchitectureTests {
             "Data/Planted.swift": ("@Query var items: [Item]", "@Query"),
             "Features/B/BViewModel.swift": ("import SwiftData", "database reached by a screen"),
             "Features/C/CViewModel.swift": ("let now = Date()", "screen reads the clock, the defaults or the notification center"),
-            "Features/C/CView.swift": ("CViewModel(store: store)", "view builds a view model"),
+            "Features/C/CView.swift": ("CViewModel(store: store)", "view model built outside Coordinator/"),
+            "App/PlantedRoot.swift": ("PlantedViewModel(check: check)", "view model built outside Coordinator/"),
             "Features/D/DView.swift": ("let store = AppStore(context: context)", "view builds a store or a service"),
             "Components/Planted.swift": ("@Environment(AppCoordinator.self) private var coordinator", "component reads the coordinator or a dependency from the environment"),
             "Features/D/DViewModel.swift": ("let dependencies: DependencyContainer", "the container reached outside App/ and Coordinator/"),
@@ -75,6 +76,7 @@ struct ArchitectureTests {
             "Services/Clock/Clock.swift": "NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { _ in }\n",
             "App/DependencyContainer/DependencyContainer+Launch.swift": "ProcessInfo.processInfo.arguments\n",
             "App/RootView.swift": "struct RootView: View {\n",
+            "Coordinator/Navigation/PlantedNavigation.swift": "PlantedView(viewModel: PlantedViewModel(store: store))\n",
         ])
 
         #expect(found.isEmpty, Comment(rawValue: "\n" + found.joined(separator: "\n")))
@@ -124,8 +126,13 @@ struct ArchitectureTests {
                 files: { isView($0) || isViewModel($0) },
                 forbidding: #"UserDefaults\.standard|NotificationCenter\.default|\bDate\(\)|\bDate\.now\b"#
             ),
-            // The view receives its view model from the builder in `Coordinator/Navigation/`.
-            ArchitectureRule("view builds a view model", files: isView, forbidding: #"\b[A-Z]\w*ViewModel\("#),
+            // Every view model is built by a builder in `Coordinator/Navigation/`, the screens the root shows without a
+            // route included (`StoreRecoveryFeatureBuilder`); a preview may build one inside `#if DEBUG`.
+            ArchitectureRule(
+                "view model built outside Coordinator/",
+                files: { !$0.hasPrefix("Coordinator/") },
+                forbidding: #"\b[A-Z]\w*ViewModel\("#
+            ),
             ArchitectureRule("view builds a store or a service", files: isView, forbidding: #"\b[A-Z]\w*(Store|Service|Client|Repository|Mock)\("#),
             // A component gets data and closures; navigation and dependencies stay with the screen that uses it.
             ArchitectureRule(
