@@ -11,7 +11,7 @@ extension DependencyContainer {
 
         switch StoreFactory.open(forceDegraded: options.forceDegradedStore) {
         case .healthy(let modelContainer):
-            return DependencyContainer(modelContainer: modelContainer, settings: settings, clock: AppClock(), telemetry: telemetry)
+            return DependencyContainer(modelContainer: modelContainer, settings: settings, telemetry: telemetry)
 
         case .degraded:
             return nil

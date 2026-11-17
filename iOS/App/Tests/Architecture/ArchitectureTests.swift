@@ -126,8 +126,8 @@ struct ArchitectureTests {
             // SwiftData's live query skips the view model and the values; the screens never reach the database.
             ArchitectureRule("@Query", files: { _ in true }, forbidding: #"@Query\b"#),
             ArchitectureRule("database reached by a screen", files: { isView($0) || isViewModel($0) }, forbidding: #"\\\.modelContext|^import SwiftData\b"#),
-            // The clock and the settings arrive from the container through the builder; a screen never reaches for the
-            // process-wide ones.
+            // The time comes in as a parameter (`now: () -> Date`, passed by `Destination.resolve`) and the settings from
+            // the container; a screen never reaches for the process-wide ones.
             ArchitectureRule(
                 "screen reads the clock, the defaults or the notification center",
                 files: { isView($0) || isViewModel($0) },

@@ -30,7 +30,7 @@ Todos usam o Domain/; o Domain/ não conhece ninguém. O @Model (ItemRecord) nã
 | ViewModel | `<Tela>ViewModel.swift` (`@MainActor @Observable final class`) | `<Tela>ViewModel.kt` (`@HiltViewModel`, `StateFlow`) | Estado da tela (lido do store), regras de tela, textos que dependem de decisão, avisos, trava de toque duplo. |
 | Dados | `Data/` (`TesteAppStore`, `StoreStream`, `Schema`) + `Data/<Assunto>/` (as escritas e a conversão de cada assunto) | `data/` (Room) | A fonte da verdade: guardar e buscar; o `@Model` (`ItemRecord`) mora aqui e só aqui, e o store entrega modelos de negócio (`Item`). Não conhece tela. |
 | Domínio | `Domain/<Assunto>/` (pasta do app, nunca pacote) | pacote `domain/` no módulo `app` | Os modelos de negócio (`struct Item`) e as regras que só calculam (`ItemTitle`). Só `Foundation`/`CryptoKit`; o tempo entra por parâmetro. |
-| Serviços | `Services/<Assunto>/` | `core/<assunto>/` | Sistema e terceiros: telemetria, relógio, notificações, arquivos. |
+| Serviços | `Services/<Assunto>/` | `core/<assunto>/` | Sistema e terceiros: telemetria, notificações, arquivos. |
 | Visual comum | `DesignSystem/` | `designsystem/` | O que é visual e não é tela: ícones (`Symbol`), avisos comuns, layout, modificadores, `Components/`. |
 | Composição | `App/` (`TesteAppApp`, `RootView`, `DependencyContainer/`) | `di/` (Hilt) | O único lugar que monta implementações e lê flags de launch. Nenhuma tela além da `RootView`. |
 | Navegação | `Navigation/` (`Destination.swift`, `MainTabView.swift`) | `feature/<x>/navigation/` | As rotas tipadas, a montagem de cada tela (o único lugar que monta ViewModel) e a casca da navegação (abas; num app com login, a da entrada também). |
@@ -51,6 +51,12 @@ A dependência só desce: a tela conhece a ViewModel; a ViewModel conhece o stor
 - **Visual que não é tela** (ícones, avisos comuns, layout, modificadores, componentes): `DesignSystem/`.
 - **Extensão de um tipo do sistema**: junto de quem usa; usada em dois lugares ou mais, na pasta que combina com o que
   ela é (visual em `DesignSystem/`, cálculo em `Domain/`, sistema em `Services/`).
+- **Tempo.** Nada lê `Date()` nem `Date.now` numa View, numa ViewModel ou no `Domain/` (o teste de arquitetura barra).
+  A ViewModel que depende da hora recebe `now: () -> Date` pelo `init`, e o `Destination.resolve` passa `Date.init`;
+  no teste, uma data fixa. Regra do domínio recebe a data por parâmetro. Não há classe de relógio nem raiz no
+  container. **Exceção:** app com tela que precisa virar o dia sozinha enquanto está aberta (uma tela "Hoje") usa um
+  relógio observável que avisa à meia-noite e na volta ao app; hoje só o Minha Micro Área (`AppClock`). Se um segundo
+  app precisar, ele sobe para o CoreKit.
 - **Extensões e modificadores precisam se justificar.** Só nasce extensão que faz ao menos uma destas coisas: esconde
   uma decisão que pode mudar e tem de mudar num lugar só (`Symbol`, `DSToastMessage.saveFailed`); junta vários passos
   que se repetem juntos em duas telas ou mais; dá nome a algo que não é óbvio ao ler. Renomear uma chamada de uma linha
@@ -101,7 +107,7 @@ RootView
 - **`+Preview`**: a mesma classe, com banco em memória, ajustes num domínio separado e limpo (`"preview"`),
   telemetria que nunca liga e, se pedido, dados de exemplo. Serve aos `#Preview`, ao `--uitests` e ao app hospedando
   os testes de unidade. Todo em `#if DEBUG`, fora do app da loja.
-- **Núcleo**: as raízes (store, ajustes, relógio, telemetria) e o `init` que as liga. O `+Live` e o `+Preview` chamam
+- **Núcleo**: as raízes (store, ajustes, telemetria) e o `init` que as liga. O `+Live` e o `+Preview` chamam
   o mesmo `init`; por isso preview e testes rodam o código real do store.
 - **Tema:** `.dsTheme(.default)` na raiz. O `DSTheme.default` já usa o `Color.accent` (o `Accent.colorset` do app
   substitui o do DSKit pelo nome) e aplica o `.tint`, que botões, toggles e links do SwiftUI leem; sem a chamada, eles
@@ -226,7 +232,7 @@ literais fora do `Symbol.swift`. Ícone novo entra no enum e no `all`.
 ## DI
 
 - **iOS:** um container só, `DependencyContainer` (`App/DependencyContainer/`), raiz de composição. Nasce de poucas
-  raízes (o store, os ajustes, o relógio, a telemetria). Duas fábricas da mesma classe, `live(options:)` e
+  raízes (o store, os ajustes, a telemetria). Duas fábricas da mesma classe, `live(options:)` e
   `preview()`, e o `+Launch` escolhe (ver Composição). O `Destination.resolve` recebe o container e
   passa a cada ViewModel, pelo `init`, só o que ela usa; tela, store e serviço nunca veem o container (o teste de
   arquitetura só o deixa em `App/` e `Navigation/`). Sem singleton nem service locator.
@@ -305,7 +311,7 @@ iOS/
     │                               (views de duas telas ou mais); só o que se justifica (ver "Extensões")
     ├── Sources/Data                SwiftData (SchemaV1 + MigrationPlan), TesteAppStore, StoreStream, StoreFactory, SampleData,
     │                               Settings/AppSettings (preferências); não importa SwiftUI, DSKit nem UIKit
-    ├── Sources/Services            Telemetry (lista fechada AppEvent; as telas chegam sozinhas pelo nome da rota), Clock
+    ├── Sources/Services            Telemetry (lista fechada AppEvent; as telas chegam sozinhas pelo nome da rota)
     ├── Shared/A11y                 identificadores de acessibilidade (compilados no app e nos UI tests)
     ├── Resources                   Localizable.xcstrings (String Catalog), Assets (Accent, OnAccent, AppIcon)
     ├── Tests                       espelha Sources: App/, Navigation/, Features/<Feature>/<Tela>/, Data/, DesignSystem/,

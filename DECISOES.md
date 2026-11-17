@@ -202,6 +202,19 @@ Cada item cita o commit do TesteApp (`git show <hash>`).
 - **Nos apps:** procurar extensões que só renomeiam uma linha ou que ninguém usa, e tirar; o modelo da skill
   `novo-app-ios` perde o `Layout.swift`.
 
+## 19. Sem `AppClock`: o tempo entra como `now: () -> Date`
+
+- **Mudou:** saiu `Services/Clock/AppClock.swift` e a raiz `clock` do container (era criado e ninguém lia; veio do
+  modelo da skill, copiado do Minha Micro Área). A regra do teste de arquitetura fica: View, ViewModel e `Domain/` não
+  leem `Date()`/`Date.now`.
+- **Regra (no `ARQUITETURA.md`, "Tempo"):** a ViewModel que depende da hora recebe `now: () -> Date` pelo `init`, o
+  `Destination.resolve` passa `Date.init`, o teste passa uma data fixa; regra do domínio recebe a data por parâmetro.
+  Relógio observável só para tela que vira o dia aberta (Minha Micro Área); num segundo app, sobe para o CoreKit.
+- **Por quê:** o que se precisa quase sempre é só testar regra que depende da hora, e uma closure resolve; é o que o
+  Homer já faz (`let now: @Sendable () -> Date` no container, `now: () -> Date` nas ViewModels de chat e de post).
+- **Nos apps:** Homer já segue (conferir se o `now` do container pode sair, passando `Date.init` direto); Minha Micro
+  Área mantém o `AppClock` (precisa virar o dia); o modelo da skill perde o `Services/Clock/`.
+
 ## 13. Textos e localização (documentado nesta revisão; sem mudança de código)
 
 - **Regra (recomendada ao dono; ele pediu para documentar tudo, vetar se não concordar):** o String Catalog é o

@@ -12,7 +12,6 @@ extension DependencyContainer {
         let container = DependencyContainer(
             modelContainer: StoreFactory.inMemory(),
             settings: settings,
-            clock: AppClock(),
             telemetry: FirebaseTelemetry(enabled: false, isAllowed: false)
         )
 
