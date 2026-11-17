@@ -365,13 +365,6 @@
 			path = DesignSystem;
 			sourceTree = "<group>";
 		};
-		AFB554FD9DAFE76FAD972ED0 /* MainTab */ = {
-			isa = PBXGroup;
-			children = (
-			);
-			path = MainTab;
-			sourceTree = "<group>";
-		};
 		B41987204957B3A6AA3FA7E1 /* Clock */ = {
 			isa = PBXGroup;
 			children = (
@@ -460,7 +453,6 @@
 			isa = PBXGroup;
 			children = (
 				BD70E7A62F4609190D11ADEC /* Items */,
-				AFB554FD9DAFE76FAD972ED0 /* MainTab */,
 				BD812F0512D6A99D15F42FDF /* Settings */,
 				13D981D068291EAE05C8E817 /* StoreRecovery */,
 			);
