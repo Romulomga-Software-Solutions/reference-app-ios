@@ -133,6 +133,16 @@ Cada item cita o commit do TesteApp (`git show <hash>`).
 - **Nos apps:** app pequeno, tudo no `Destination`; app grande (o Homer, com 10 seções), enum por feature com
   `screen(_:)` no lugar dos builders que existirem.
 
+## 15. A casca das abas mora em `Coordinator/`, sem genérico
+
+- **Mudou:** `MainTabView` saiu de `Features/MainTab/` para `Coordinator/`, recebe `dependencies` e chama
+  `Destination.resolve`; saíram o genérico `<Screen>` e a closure `screen` (item 3 e 4 ficam superados).
+- **Por quê:** a casca é navegação, não tela (sem ViewModel, sem regra); morando ao lado do `Destination`, pode ter o
+  container sem furar a regra "container só em `App/` e `Coordinator/`", e `Features/` fica só com telas.
+- **Descartado:** o container no ambiente para a casca ler (service locator).
+- **Nos apps:** as cascas (abas, menu lateral do iPad, a da entrada num app com login) vão para `Coordinator/` e
+  recebem o container; no Homer, `PadSidebarShell` e `PadListDetailHost` também.
+
 ## 13. Textos e localização (documentado nesta revisão; sem mudança de código)
 
 - **Regra (recomendada ao dono; ele pediu para documentar tudo, vetar se não concordar):** o String Catalog é o

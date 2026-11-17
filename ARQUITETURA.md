@@ -31,7 +31,7 @@ View  ──>  ViewModel  ──>  TesteAppStore (Data/: SwiftData, a fonte da v
 | Serviços | `Services/<Assunto>/` | `core/<assunto>/` | Sistema e terceiros: telemetria, relógio, notificações, arquivos. |
 | Visual comum | `DesignSystem/` | `designsystem/` | O que é visual e não é tela: ícones (`Symbol`), avisos comuns, layout, modificadores, `Components/`. |
 | Composição | `App/` (`TesteAppApp`, `RootView`, `DependencyContainer/`) | `di/` (Hilt) | O único lugar que monta implementações e lê flags de launch. Nenhuma tela além da `RootView`. |
-| Navegação | `Coordinator/Destination.swift` | `feature/<x>/navigation/` | As rotas tipadas e a montagem de cada tela; o único lugar que monta ViewModel. |
+| Navegação | `Coordinator/` (`Destination.swift`, `MainTabView.swift`) | `feature/<x>/navigation/` | As rotas tipadas, a montagem de cada tela (o único lugar que monta ViewModel) e a casca da navegação (abas; num app com login, a da entrada também). |
 
 A dependência só desce: a tela conhece a ViewModel; a ViewModel conhece o store, os serviços e o `TesteAppRules`; o
 `TesteAppRules` não conhece ninguém; `Data/` não conhece tela (não importa SwiftUI, DSKit nem UIKit).
@@ -213,10 +213,10 @@ O `Navigator` do CoreKitNavigation (0.1.7) tem a navegação inteira; o app só 
   (`case item(ItemRoute)`, e no `resolve`, `case .item(let route): route.screen(dependencies)`). A raiz da aba vira
   um caso do enum da feature. Não se cria um tipo "builder" à parte: quem monta a tela é a própria rota. Num app
   grande (o Homer) esse é o formato desde o início.
-- **`MainTabView`** (`Features/MainTab/`) tem o `Navigator` em `@State` e um `NavigationTab` por aba dentro do
-  `TabNavigationRoot(navigator)`. A raiz lhe entrega uma closure `screen: (Destination) -> Screen`
-  (`{ Destination.resolve($0, dependencies:) }`): a casca nunca vê o container, e não há tipo intermediário entre a
-  raiz e as abas. Cada aba ganha a sua pilha (`Coordinator`) na primeira vez que aparece; a casca não declara um
+- **`MainTabView`** (`Coordinator/`) é a casca das abas: navegação, não tela (sem ViewModel, sem regra). Recebe o
+  container da raiz (`MainTabView(dependencies:)`), tem o `Navigator` em `@State` e um `NavigationTab` por aba dentro
+  do `TabNavigationRoot(navigator)`, e cada aba pede as telas ao `Destination.resolve`. Sem genérico, sem closure,
+  sem tipo intermediário entre a raiz e as abas. Por morar em `Coordinator/`, pode ter o container. Cada aba ganha a sua pilha (`Coordinator`) na primeira vez que aparece; a casca não declara um
   coordinator por aba.
 - **Deep link:** `.onOpenURL { navigator.open($0) }`. O `Navigator` troca de aba, fecha folha ou cover aberta na pilha,
   e leva a rota do jeito que ela diz: a própria aba volta à raiz, a tela que já está no topo fica, `replacesStack`
@@ -254,10 +254,10 @@ iOS/
 └── App/                            projeto XcodeGen (`project.yml`; o .xcodeproj é gerado)
     ├── Sources/App                 só a raiz: TesteAppApp, RootView e DependencyContainer/ (núcleo, +Live, +Preview,
     │                               +Launch); nenhuma tela além da RootView (o teste de arquitetura barra)
-    ├── Sources/Coordinator         Destination: as rotas, o resolve que monta cada tela e a da tela sem rota
-    │                               (storeRecovery()); só aqui se monta ViewModel. App grande: + Navigation/<Feature>Navigation
+    ├── Sources/Coordinator         Destination (as rotas, o resolve que monta cada tela, storeRecovery()) e MainTabView (a
+    │                               casca das abas); só aqui se monta ViewModel. App grande: + Navigation/<Feature>Navigation
     ├── Sources/Features            <Feature>/<Tela>/<Tela>View + <Tela>ViewModel, e <Feature>/Store+<Feature>.swift;
-    │                               toda tela mora aqui: MainTab (a casca das abas), Items, Settings, StoreRecovery
+    │                               só telas, e toda tela tem ViewModel: Items, Settings, StoreRecovery
     ├── Sources/DesignSystem        o visual que não é tela: Symbol (ícones), Notices (avisos comuns), Layout
     │                               (readableWidth, screenBackground) e Components/ (views de duas telas ou mais)
     ├── Sources/Data                SwiftData (SchemaV1 + MigrationPlan), TesteAppStore, StoreStream, StoreFactory, SampleData,

@@ -7,7 +7,7 @@ struct RootView: View {
     var body: some View {
         switch launch {
         case .ready(let dependencies):
-            MainTabView { Destination.resolve($0, dependencies: dependencies) }
+            MainTabView(dependencies: dependencies)
                 .defaultAppStorage(dependencies.settings.defaults)
 
         case .degraded:
