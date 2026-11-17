@@ -37,6 +37,7 @@ struct ItemEditorView: View {
                 .accessibilityIdentifier(A11yID.itemSave)
             }
         }
+        .dsToast($viewModel.notice)
         .task { viewModel.load() }
         .onAppear {
             // Focus is the view's: only when the sheet first opens on a new item.

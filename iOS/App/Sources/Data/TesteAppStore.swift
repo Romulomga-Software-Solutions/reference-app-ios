@@ -1,4 +1,3 @@
-import DSKit
 import Foundation
 import Observation
 import SwiftData
@@ -18,8 +17,6 @@ class TesteAppStore {
     let context: ModelContext
     /// Goes up on every save; `values(_:)` reads it so every save counts. The screens never read it.
     private(set) var revision = 0
-    /// A message the root shows once (a failed save).
-    var notice: DSToastMessage?
 
     @ObservationIgnored let telemetry: any TelemetryLogging
 
@@ -45,11 +42,10 @@ class TesteAppStore {
         }
     }
 
-    /// A failed save undoes what was half done (so trying again doesn't duplicate it) and says so at the root. The
-    /// screen that saved stays open with what was typed.
+    /// A failed save undoes what was half done (so trying again doesn't duplicate it) and records the error. Saying
+    /// so is the screen's: the save returns false, and the view model that asked shows its notice.
     func reportSaveFailure(_ error: any Error) {
         context.rollback()
-        notice = DSToastMessage("Não foi possível salvar. Tente de novo.", style: .error)
         telemetry.recordError(error, context: "save")
     }
 

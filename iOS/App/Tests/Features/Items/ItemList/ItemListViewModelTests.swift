@@ -47,6 +47,7 @@ struct ItemListViewModelTests {
         viewModel.delete(item.id)
 
         #expect(viewModel.rows.map(\.title) == ["Fica"])
+        #expect(viewModel.notice == .saveFailed)
     }
 
     @Test func leavingTheScreenLetsTheViewModelGo() async {

@@ -1,3 +1,4 @@
+import DSKit
 import Foundation
 import Observation
 
@@ -14,6 +15,9 @@ final class ItemListViewModel {
     }
 
     private(set) var rows: [Row]
+
+    /// Shown once by the screen (a delete that failed to save).
+    var notice: DSToastMessage?
 
     @ObservationIgnored private let store: TesteAppStore
 
@@ -34,7 +38,9 @@ final class ItemListViewModel {
 
     func delete(_ id: UUID) {
         guard let item = store.item(id: id) else { return }
-        store.delete(item)
+        if !store.delete(item) {
+            notice = .saveFailed
+        }
         // The swipe expects the row gone in this frame; the stream would bring it a turn later.
         rows = Self.read(store)
     }

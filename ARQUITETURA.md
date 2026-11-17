@@ -37,8 +37,8 @@ A dependência só desce: a tela conhece a ViewModel; a ViewModel conhece o stor
 
 - **Só calcula** (entra valor, sai valor, sem banco, SDK, `UserDefaults` nem relógio), ou se repete em duas telas:
   `TesteAppRules`, com teste (`swift test`, segundos no Mac). Android: `rules/` com JUnit.
-- **De uma tela** (o que mostrar, quando habilitar o botão, qual texto): a ViewModel.
-- **Do banco** (gravar, desfazer o que ficou pela metade, avisar a falha, o fluxo): o store, em `Data/`, e as
+- **De uma tela** (o que mostrar, quando habilitar o botão, qual texto, o aviso de que a gravação falhou): a ViewModel.
+- **Do banco** (gravar, desfazer o que ficou pela metade, registrar a falha, o fluxo): o store, em `Data/`, e as
   escritas de cada assunto em `Features/<X>/Store+<X>.swift`.
 - **Texto montado a partir de objeto do banco**: `Data/`, nunca `Components/`.
 
@@ -58,8 +58,9 @@ guarda a lista "dela": lê o store.
   ViewModel ignora a segunda chamada (voltar de um seletor não apaga o digitado). O foco inicial é da View
   (`.onAppear`, uma vez).
 - **Gravação.** Toda escrita passa pelo store e termina em `save()`. Salvar que falha desfaz o que ficou pela metade
-  (`rollback`), avisa na raiz ("Não foi possível salvar. Tente de novo.") e devolve `false`: a tela fica aberta com o
-  que foi digitado. Telemetria só depois de gravar.
+  (`rollback`), registra o erro e devolve `false`; quem avisa é a ViewModel que gravou (`notice = .saveFailed`, o
+  toast "Não foi possível salvar. Tente de novo." na própria tela), e a tela fica aberta com o que foi digitado.
+  `Data/` não importa SwiftUI, DSKit nem UIKit (o teste de arquitetura barra). Telemetria só depois de gravar.
 - **Escritas ao lado da feature.** `Data/TesteAppStore.swift` tem o comum (salvar, buscar); as escritas de cada assunto
   vão em `Features/<X>/Store+<X>.swift`. Método que o mock dos testes sobrescreve fica declarado na classe.
 - **Protocolo só onde há troca real.** O store é a classe concreta: o mock dos testes é uma subclasse sobre um banco em
@@ -144,14 +145,14 @@ rules/                  regras puras (as mesmas pastas do TesteAppRules)
 1. `ItemEditorView` chama `viewModel.save()` no botão Salvar.
 2. `ItemEditorViewModel.save()` confere a trava `isClosing` e a regra do pacote (`ItemTitle.isValid`), e chama
    `store.createItem(...)` (`Features/Items/Store+Items.swift`), que normaliza o título pelo `ItemTitle`.
-3. `TesteAppStore.save()` grava e soma 1 em `revision`; se falhar, desfaz, avisa na raiz e devolve `false`, e a folha
-   fica aberta com o texto.
+3. `TesteAppStore.save()` grava e soma 1 em `revision`; se falhar, desfaz, registra o erro e devolve `false`; a ViewModel
+   mostra o aviso e a folha fica aberta com o texto.
 4. Gravou: o evento `item_created` vai para a telemetria.
 5. A lista, aberta por baixo, segue `store.values`: a gravação roda de novo a leitura dela e a linha aparece. Ninguém
    avisa a lista.
 6. `save()` devolveu `true`: a folha fecha.
 7. Testes: `Store+ItemsTests` (normalização, evento só depois de gravar), `TesteAppStoreTests` (falha que desfaz e
-   avisa, o fluxo que leva a gravação), `ItemEditorViewModelTests` (trava, validação, folha aberta na falha) e
+   registra, o fluxo que leva a gravação), `ItemEditorViewModelTests` (trava, validação, folha aberta e aviso na falha) e
    `ItemListViewModelTests` (primeiro quadro, `observe()`, a ViewModel solta ao sair).
 
 ## Toque duplo (`SingleFlight`)

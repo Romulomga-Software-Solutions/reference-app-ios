@@ -1,5 +1,6 @@
-import TesteAppRules
+import DSKit
 import Foundation
+import TesteAppRules
 import Observation
 
 /// A new or edited item. A form: reads once when it opens, by value, and doesn't listen to the stream.
@@ -10,6 +11,9 @@ final class ItemEditorViewModel {
     var note = ""
 
     let itemID: UUID?
+
+    /// Shown once by the screen (a failed save).
+    var notice: DSToastMessage?
 
     /// One-way latch: after a save that worked, a second tap is ignored; one that failed can be tried again.
     @ObservationIgnored private var isClosing = false
@@ -44,7 +48,7 @@ final class ItemEditorViewModel {
         }
     }
 
-    /// True when it saved and the sheet can close. A failed save keeps what was typed (the root says why).
+    /// True when it saved and the sheet can close. A failed save keeps what was typed and says so.
     func save() -> Bool {
         guard !isClosing, canSave else { return false }
 
@@ -56,6 +60,9 @@ final class ItemEditorViewModel {
         }
 
         isClosing = saved
+        if !saved {
+            notice = .saveFailed
+        }
         return saved
     }
 }

@@ -58,6 +58,7 @@ struct ArchitectureTests {
             "Features/F/FView.swift": ("viewModel.load()", "view calls viewModel.load( outside a one-line .task"),
             "Data/Observer.swift": ("NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { _ in }", "notification posted or observed outside Services/"),
             "Data/Combine.swift": ("import Combine", "Combine or ObservableObject"),
+            "Data/Toast.swift": ("import DSKit", "data layer imports a UI framework"),
             "Data/Catch.swift": ("do { try run() } catch { }", "empty catch"),
         ]
 
@@ -141,6 +142,8 @@ struct ArchitectureTests {
                 forbidding: #"@Environment\((Coordinator|AppCoordinator|TabNavigation|Navigator)\b|@Environment\([A-Z]\w*(Container|Store|Service|Settings|Clock|ViewModel)\b"#
             ),
             containerRule,
+            // The data layer knows no screen: what to say and how to show it is the view model's and the view's.
+            ArchitectureRule("data layer imports a UI framework", files: { $0.hasPrefix("Data/") }, forbidding: #"^import (SwiftUI|DSKit|UIKit)\b"#),
             // `App/` is the composition root and the app's lifecycle; whatever the user sees is a screen in
             // `Features/`, even one the root shows without a route (the store's recovery screen).
             ArchitectureRule(

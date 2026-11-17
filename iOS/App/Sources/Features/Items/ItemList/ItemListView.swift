@@ -25,6 +25,7 @@ struct ItemListView: View {
                     .accessibilityIdentifier(A11yID.itemsAdd)
                 }
             }
+            .dsToast($viewModel.notice)
             .task { await viewModel.observe() }
     }
 

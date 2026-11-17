@@ -18,8 +18,9 @@ extension TesteAppStore {
         return save()
     }
 
-    func delete(_ item: Item) {
+    @discardableResult
+    func delete(_ item: Item) -> Bool {
         context.delete(item)
-        save()
+        return save()
     }
 }

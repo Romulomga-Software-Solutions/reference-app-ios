@@ -3,7 +3,7 @@ import Testing
 @testable import TesteApp
 
 /// `ItemEditorViewModel` (`Features/Items/ItemEditor/`): the latch, the validation, the failed save that keeps the
-/// sheet, and the form's read-once. The rollback and the toast of a failed save are the store's.
+/// sheet and says so, and the form's read-once. The rollback of a failed save is the store's.
 @MainActor
 struct ItemEditorViewModelTests {
     private let store = TesteAppStoreMock()
@@ -33,6 +33,7 @@ struct ItemEditorViewModelTests {
 
         #expect(!viewModel.save(), "the sheet stays open")
         #expect(viewModel.title == "Comprar pão")
+        #expect(viewModel.notice == .saveFailed)
 
         store.failsSave = false
         #expect(viewModel.save())

@@ -15,12 +15,11 @@ struct TesteAppStoreTests {
         #expect(store.items().map(\.title) == ["Segundo", "Primeiro"])
     }
 
-    @Test func aFailedSaveUndoesWhatWasHalfDoneAndSaysSo() {
+    @Test func aFailedSaveUndoesWhatWasHalfDoneAndRecordsIt() {
         store.failsSave = true
 
         #expect(store.createItem(title: "Comprar pão", note: "") == nil)
         #expect(store.items().isEmpty, "nothing half-made stays behind, so trying again doesn't duplicate it")
-        #expect(store.notice != nil)
         #expect(store.telemetrySpy.errors == ["save"])
     }
 
