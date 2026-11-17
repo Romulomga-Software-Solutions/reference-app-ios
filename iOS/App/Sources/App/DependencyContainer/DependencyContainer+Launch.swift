@@ -27,7 +27,7 @@ extension DependencyContainer {
 
         #if DEBUG
         if options.seed {
-            SampleData.seedIfEmpty(container.store)
+            container.seedSamples()
         }
         #endif
 

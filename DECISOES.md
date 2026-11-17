@@ -236,6 +236,20 @@ Cada item cita o commit do TesteApp (`git show <hash>`).
   de analytics próprio, trocar pelo do CoreKit; apps sem a chave (hoje nenhum app publicado a tem) ganham a chave ao
   migrar, se o dono quiser.
 
+## 21. `Data/` só com pastas: `Store/`, um arquivo por assunto, `Settings/`
+
+- **Mudou:** de 8 arquivos para 5. `TesteAppStore`, `Schema` e `StoreFactory` foram para `Data/Store/`; o
+  `StoreStream.swift` (uma função, o `values`) entrou no `TesteAppStore`; o `ItemRecord+Item.swift` (8 linhas) entrou
+  no `Store+Items.swift`; o `SampleData.swift` virou o `seedSamples()` do `DependencyContainer+Preview.swift`, junto do
+  container de mentira. Teste do store em `Tests/Data/Store/`.
+- **Regra (no `ARQUITETURA.md`, Dados):** a raiz de `Data/` tem só pastas: `Store/` (o banco), uma pasta por assunto
+  com um arquivo `Store+<Assunto>.swift` (buscas, escritas e conversão; divide-se passando de umas 300 linhas) e
+  `Settings/`. Dados de mentira ficam com o container de preview.
+- **Por quê:** o dono achou `Data/` bagunçada; misturava o banco, um assunto, preferências e dados de debug na raiz, e
+  tinha arquivos que não se justificavam sozinhos (regra do item 18).
+- **Nos apps:** mesma arrumação em `Data/`; os fixtures de debug (`StoreShotFixtures` no Homer) vão para junto do
+  container de preview.
+
 ## 13. Textos e localização (documentado nesta revisão; sem mudança de código)
 
 - **Regra (recomendada ao dono; ele pediu para documentar tudo, vetar se não concordar):** o String Catalog é o

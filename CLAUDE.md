@@ -16,7 +16,7 @@ o que fica fora da v1. -->
 ## Flags de launch (Debug, lidas só em `App/DependencyContainer/DependencyContainer+Launch.swift`)
 
 - `--uitests`: container de preview (banco em memória, ajustes limpos, sem analytics).
-- `--seed`: dados fictícios (`Data/SampleData.swift`).
+- `--seed`: dados fictícios (`seedSamples()` em `App/DependencyContainer/DependencyContainer+Preview.swift`).
 - `--force-degraded-store`: a tela de recuperação do banco.
 - Hospedando os testes de unidade, o app sobe no container de preview, sem abrir o banco do simulador nem o Firebase.
 

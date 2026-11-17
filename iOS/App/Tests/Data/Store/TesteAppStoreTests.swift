@@ -3,7 +3,7 @@ import Foundation
 import Testing
 @testable import TesteApp
 
-/// `TesteAppStore` and its values stream (`Data/`): the rules every feature relies on are tested here, once.
+/// `TesteAppStore` and its values stream (`Data/Store/`): the rules every feature relies on are tested here, once.
 @MainActor
 struct TesteAppStoreTests {
     private let store = TesteAppStoreMock()

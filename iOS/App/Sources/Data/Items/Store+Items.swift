@@ -1,7 +1,8 @@
 import Foundation
 import SwiftData
 
-/// The items: lookups and writes, in business models (`Item`) on the way in and out. The analytics event goes only
+/// The items: lookups, writes and the conversion, in business models (`Item`) on the way in and out; only this file
+/// sees both `Item` and `ItemRecord`. The analytics event goes only
 /// after the save worked.
 extension TesteAppStore {
     // MARK: - Lookups
@@ -57,5 +58,13 @@ extension TesteAppStore {
 
     private static func trimmed(_ text: String) -> String {
         text.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+}
+
+// MARK: - Conversion
+
+extension ItemRecord {
+    var item: Item {
+        Item(id: id, title: title, note: note, createdAt: createdAt)
     }
 }

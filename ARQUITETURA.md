@@ -28,7 +28,7 @@ Todos usam o Domain/; o Domain/ não conhece ninguém. O @Model (ItemRecord) nã
 |---|---|---|---|
 | Tela | `Features/<Feature>/<Tela>/<Tela>View.swift` | `feature/<x>/<tela>/<Tela>Screen.kt` | Layout, foco, teclado, diálogos, Dynamic Type, acessibilidade, textos fixos. Nenhuma regra. |
 | ViewModel | `<Tela>ViewModel.swift` (`@MainActor @Observable final class`) | `<Tela>ViewModel.kt` (`@HiltViewModel`, `StateFlow`) | Estado da tela (lido do store), regras de tela, textos que dependem de decisão, avisos, trava de toque duplo. |
-| Dados | `Data/` (`TesteAppStore`, `StoreStream`, `Schema`) + `Data/<Assunto>/` (as escritas e a conversão de cada assunto) | `data/` (Room) | A fonte da verdade: guardar e buscar; o `@Model` (`ItemRecord`) mora aqui e só aqui, e o store entrega modelos de negócio (`Item`). Não conhece tela. |
+| Dados | `Data/Store/` (o banco: `TesteAppStore`, `Schema`, `StoreFactory`) + `Data/<Assunto>/Store+<Assunto>.swift` (buscas, escritas e conversão) + `Data/Settings/` | `data/` (Room) | A fonte da verdade: guardar e buscar; o `@Model` (`ItemRecord`) mora aqui e só aqui, e o store entrega modelos de negócio (`Item`). Não conhece tela. |
 | Domínio | `Domain/<Assunto>/` (pasta do app, nunca pacote) | pacote `domain/` no módulo `app` | Os modelos de negócio (`struct Item`) e as regras que só calculam (`ItemTitle`). Só `Foundation`/`CryptoKit`; o tempo entra por parâmetro. |
 | Serviços | `Services/<Assunto>/` | `core/<assunto>/` | Sistema e terceiros: notificações, arquivos, SDKs que o CoreKit não cobre. Analytics é do CoreKit; o app tem só `Services/Analytics/AppEvent.swift`. |
 | Visual comum | `DesignSystem/` | `designsystem/` | O que é visual e não é tela: ícones (`Symbol`), avisos comuns, layout, modificadores, `Components/`. |
@@ -151,7 +151,7 @@ Domain/Items/
 O app tem banco local (SwiftData, versionado desde o `SchemaV1`). A tela não usa `@Query`, não vê `@Model` e não
 guarda a lista "dela": lê o store, que entrega modelos de negócio (`Item`).
 
-- **O fluxo.** `store.values { leitura }` (`Data/StoreStream.swift`, sobre o `AsyncStream.observing` do CoreKit) roda a
+- **O fluxo.** `store.values { leitura }` (no `TesteAppStore`, sobre o `AsyncStream.observing` do CoreKit) roda a
   leitura da ViewModel agora e de novo a cada gravação, descartando repetidos. A leitura usa as buscas do store, que já
   devolvem modelos de negócio (`store.items() -> [Item]`); a ViewModel monta um `State` ou um `…Row` só quando a tela
   precisa de algo diferente do modelo (texto formatado, campos juntados). O store lê o
@@ -169,9 +169,15 @@ guarda a lista "dela": lê o store, que entrega modelos de negócio (`Item`).
   ViewModel que gravou**: `notice = .saveFailed`, e a View dela tem `.dsToast($viewModel.notice)`. A tela fica aberta
   com o que foi digitado. Nada de aviso global guardado no store e mostrado pela raiz. Evento de analytics só depois
   de gravar.
-- **Escritas por assunto.** `Data/TesteAppStore.swift` tem o comum (salvar); cada assunto tem a sua pasta em `Data/`
-  com as buscas, as escritas e a conversão (`Data/Items/Store+Items.swift`, `Data/Items/ItemRecord+Item.swift`): tudo
-  o que toca no `@Model` fica em `Data/`. Método que o mock dos testes sobrescreve fica declarado na classe (Swift não
+- **Organização de `Data/`:** na raiz, só pastas.
+  - `Store/`: o banco. `TesteAppStore.swift` (salvar e o fluxo `values`), `Schema.swift` (versões congeladas e o
+    `MigrationPlan`), `StoreFactory.swift` (onde o arquivo mora, abrir, conferir, em memória).
+  - Uma pasta por assunto com **um arquivo**, `Store+<Assunto>.swift`: as buscas, as escritas e a conversão
+    `<Nome>Record` ↔ modelo de negócio. Só ele vê os dois tipos. Divide-se quando passar de umas 300 linhas.
+  - `Settings/`: as preferências (`AppSettings`, `UserDefaults`).
+  - Dados de mentira (`--seed`, previews) não moram aqui: são o `seedSamples()` do `DependencyContainer+Preview.swift`,
+    junto do container de mentira, em `#if DEBUG`.
+  Tudo o que toca no `@Model` fica em `Data/`. Método que o mock dos testes sobrescreve fica declarado na classe (Swift não
   sobrescreve método de extensão).
 - **Protocolo só onde há troca real.** O store é a classe concreta: o mock dos testes é uma subclasse sobre um banco em
   memória com falha injetável. O analytics é o `AnalyticsClient` do CoreKit (`Analytics.shared` no app, `RecordingAnalyticsClient` nos testes).
@@ -328,8 +334,8 @@ iOS/
     ├── Sources/Domain              <Assunto>/: modelos de negócio (struct Item) e regras (ItemTitle); só Foundation
     ├── Sources/DesignSystem        o visual que não é tela: Symbol (ícones), Notices (avisos comuns) e Components/
     │                               (views de duas telas ou mais); só o que se justifica (ver "Extensões")
-    ├── Sources/Data                SwiftData (SchemaV1 + MigrationPlan), TesteAppStore, StoreStream, StoreFactory, SampleData,
-    │                               Settings/AppSettings (preferências); não importa SwiftUI, DSKit nem UIKit
+    ├── Sources/Data                Store/ (TesteAppStore, Schema, StoreFactory), Items/Store+Items, Settings/AppSettings;
+    │                               só pastas na raiz; não importa SwiftUI, DSKit nem UIKit
     ├── Sources/Services            Analytics/AppEvent (a lista fechada de eventos; o envio é do CoreKit)
     ├── Shared/A11y                 identificadores de acessibilidade (compilados no app e nos UI tests)
     ├── Resources                   Localizable.xcstrings (String Catalog), Assets (Accent, OnAccent, AppIcon)
@@ -419,7 +425,7 @@ esqueleto só tem gravações síncronas no SwiftData; o primeiro `SingleFlight`
 | Suíte | Onde | O que cobre |
 |---|---|---|
 | Domínio | `iOS/App/Tests/Domain/<Assunto>/` | as regras e o comportamento dos modelos de negócio |
-| Dados | `iOS/App/Tests/Data/`, `Tests/Data/<Assunto>/` | gravar, desfazer e registrar na falha, o fluxo que leva cada gravação, as escritas e a conversão de cada assunto (ida e volta `Item` ↔ `ItemRecord`) |
+| Dados | `iOS/App/Tests/Data/Store/`, `Tests/Data/<Assunto>/` | gravar, desfazer e registrar na falha, o fluxo que leva cada gravação, as escritas e a conversão de cada assunto (ida e volta `Item` ↔ `ItemRecord`) |
 | ViewModels | `iOS/App/Tests/Features/<Feature>/<Tela>/` | o que é da tela: estado derivado, textos, validação, qual ação chama o quê, trava, falha que mantém a tela e avisa, a ViewModel solta ao sair |
 | Navegação | `iOS/App/Tests/Navigation/DestinationTests.swift` | as URLs que viram rota (e as que não), `tab` e `presentation` |
 | Composição | `iOS/App/Tests/App/ScreenReportingTests.swift` | as telas chegam ao analytics pelo nome da rota |

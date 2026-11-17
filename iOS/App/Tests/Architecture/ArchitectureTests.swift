@@ -83,7 +83,7 @@ struct ArchitectureTests {
             "App/DependencyContainer/DependencyContainer+Launch.swift": "ProcessInfo.processInfo.arguments\n",
             "App/RootView.swift": "struct RootView: View {\n",
             "Features/A/AViewModel.swift": "private(set) var items: [Item]\n",
-            "Data/Items/ItemRecord+Item.swift": "extension ItemRecord { var item: Item }\n",
+            "Data/Items/Store+Items.swift": "extension ItemRecord { var item: Item }\n",
             "Domain/Items/ItemTitle.swift": "import Foundation\nstatic func isValid(_ text: String, at date: Date) -> Bool { true }\n",
             "Navigation/Destination.swift": "PlantedView(viewModel: PlantedViewModel(store: store))\n",
         ])
