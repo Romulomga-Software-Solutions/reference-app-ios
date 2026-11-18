@@ -27,10 +27,11 @@ o que fica fora da v1. -->
 - **XcodeGen:** edite o `iOS/App/project.yml`, nunca o `.pbxproj`; criou, moveu ou apagou arquivo, rode
   `xcodegen generate` em `iOS/App`. Esvaziou uma pasta (moveu ou apagou o último arquivo), apague a pasta antes de
   gerar: o Finder deixa um `.DS_Store` nela, e o XcodeGen cria um grupo vazio para ela no projeto.
-- **Banco versionado (hoje no V2):** cada versão carrega a própria cópia dos modelos. Mudança num `@Model`: copie os
-  modelos para uma `SchemaV3`, acrescente o estágio no `MigrationPlan`, aponte `CurrentSchema` e os `typealias` para
-  ela e rode o `MigrationTests` (que abre um banco antigo em disco). Editar o V2 no lugar faz o estágio não migrar nada,
-  e o banco instalado não abre. O `StoreFactory` abre pelo CoreKitPersistence: banco que não abre mostra a tela de
+- **Banco versionado (a versão atual é a do `CurrentSchema`):** cada versão carrega a própria cópia dos modelos.
+  Mudança num `@Model` depois de publicado: copie os modelos da versão atual para uma nova (`SchemaV<n+1>`), acrescente
+  o estágio no `MigrationPlan`, aponte `CurrentSchema` e os `typealias` para ela e tenha no `MigrationTests` um teste
+  que abre o banco da versão anterior em disco. Editar a versão publicada no lugar faz o estágio não migrar nada, e o
+  banco instalado não abre. Antes da primeira publicação, mude a versão atual no lugar. O `StoreFactory` abre pelo CoreKitPersistence: banco que não abre mostra a tela de
   recuperação e nunca é apagado.
 - **Segundo plano:** o id `com.romulomga.referenceapp.sync` está no `BGTaskSchedulerPermittedIdentifiers` do
   `project.yml`. Registrar um id que não está lá derruba o app; o `BackgroundSync` do CoreKit confere e, sem as chaves,

@@ -77,6 +77,7 @@ App/
 └── DependencyContainer/
     ├── DependencyContainer.swift          o núcleo: as raízes e o init que as liga, sem ligar nada
     ├── DependencyContainer+Live.swift     o app de verdade
+    ├── DependencyContainer+Server.swift   o lado do servidor: startSync, Connectivity, OfflineMonitor
     ├── DependencyContainer+Preview.swift  o app de mentira, idêntico no formato (#if DEBUG)
     └── DependencyContainer+Launch.swift   LaunchOptions, makeForLaunch() e AppLaunch
 ```
@@ -103,7 +104,10 @@ RootView
 - **`+Live`**: ajustes no `UserDefaults.standard`, o analytics do CoreKit (a chave do usuário, os motores, Firebase
   aqui, e `reportScreens(to:)`, ver Analytics) e o banco no arquivo pelo
   CoreKitPersistence. Banco que não abre devolve `nil`: nada é apagado nem recriado. É o único lugar que liga SDK e
-  recurso real do aparelho.
+  recurso real do aparelho. Com assunto de rede, monta também o monitor e o `NetworkService` e chama `startSync`.
+- **`+Server`**: o que os assuntos online e meio a meio pedem além do `init`: `startSync` (o motor segue a rede e se
+  registra no segundo plano), `Connectivity` (o monitor como fluxo) e o `OfflineMonitor` do `--offline`. App só
+  offline apaga o arquivo.
 - **`+Preview`**: a mesma classe, com banco em memória, ajustes num domínio separado e limpo (`"preview"`),
   `NoopAnalyticsClient()` e, se pedido, dados de exemplo. Serve aos `#Preview`, ao `--uitests` e ao app hospedando
   os testes de unidade. Todo em `#if DEBUG`, fora do app da loja.
@@ -260,13 +264,13 @@ Tela ──lê──▶ Banco (fonte da verdade) ◀──apply── SyncEngine
   mesmo save**; depois chama `engine.pushPending()`. Os Bancos só leem, então o esqueleto não grava; a fila tem testes
   em disco (`Store+SyncTests`: ordem, cada resultado salvo, e o que estava na fila continua lá quando o banco reabre).
 - **Quando sincroniza:** ao abrir a tela se a cópia tem mais de 24 h (`BanksRepository.syncIfStale()`), ao puxar,
-  quando a rede volta (`engine.follow(connectivity:)`, ligado no `+Live`), logo depois de uma gravação local (só o
-  envio), e em segundo plano como extra.
+  quando a rede volta (`engine.follow(connectivity:)`, ligado no `startSync` do `+Server`), logo depois de uma gravação
+  local (só o envio), e em segundo plano como extra.
 - **A tela** lê o banco e o `SyncStatus` num fluxo só (`BanksRepository.values`): "Atualizado há 3 h", "Sem conexão:
   mostrando a cópia de 15/11", e, na primeira abertura sem internet, "Conecte-se à internet para baixar a lista". A
   busca é local (`BankSearch`, em `Domain/`).
-- **Segundo plano no iOS:** `BackgroundSync.register(identifier:)` no `+Live`, antes do fim da abertura. Precisa de
-  duas chaves no `Info.plist` (no `project.yml`): `UIBackgroundModes` com `fetch` (a capability Background Modes,
+- **Segundo plano no iOS:** `BackgroundSync.register(identifier:)` no `startSync` (`+Server`), que o `+Live` chama antes
+  do fim da abertura. Precisa de duas chaves no `Info.plist` (no `project.yml`): `UIBackgroundModes` com `fetch` (a capability Background Modes,
   "Background fetch") e o id em `BGTaskSchedulerPermittedIdentifiers`. **Registrar um id que o plist não lista derruba o
   app**; por isso o CoreKit confere antes e, sem as chaves, não registra e só avisa no log. Não é garantido: o sistema
   decide quando (talvez nunca), o usuário desliga em Ajustes, o Modo Pouca Energia suspende; o desenho não depende
@@ -419,8 +423,8 @@ guarda só a lista de eventos. Não há protocolo, classe nem espião de analyti
 ```
 iOS/
 └── App/                            projeto XcodeGen (`project.yml`; o .xcodeproj é gerado)
-    ├── Sources/App                 só a raiz: ReferenceAppApp, RootView e DependencyContainer/ (núcleo, +Live, +Preview,
-    │                               +Launch); nenhuma tela além da RootView (o teste de arquitetura barra)
+    ├── Sources/App                 só a raiz: ReferenceAppApp, RootView e DependencyContainer/ (núcleo, +Live, +Server,
+    │                               +Preview, +Launch); nenhuma tela além da RootView (o teste de arquitetura barra)
     ├── Sources/Navigation          Destination (as rotas, o resolve que monta cada tela, storeRecovery()) e MainTabView (a
     │                               casca das abas); só aqui se monta ViewModel. App grande: + Navigation/<Feature>Navigation
     ├── Sources/Features            <Feature>/<Tela>View + <Tela>ViewModel (feature de uma tela: Holidays, Banks, Settings,
@@ -511,7 +515,7 @@ primeiro `SingleFlight` do esqueleto é o "Tentar de novo" de Feriados e Bancos 
 | Assunto online (dado do servidor, em memória) | `Data/<Assunto>/<Assunto>Repository.swift` sobre `KeyedResource`/`PagedResource`, `SessionCache`, `sessionCaches.keep(...)` no container; `mapError: ServerFailure.map` (ver "Os três jeitos") | `data/<x>/`, `SnapshotCache`, `@IntoSet` |
 | Assunto meio a meio (servidor + banco) | `@Model` no schema; `Data/<Assunto>/Store+<Assunto>.swift` (leituras e o `apply` num save), `<Assunto>Sync.swift` (`SyncSubject`) e `<Assunto>Repository.swift` (banco + `SyncStatus` para a tela); o `SyncEngine` no container; gravação local com `queue(_:)` no mesmo save e `pushPending()` | `data/<x>/` + módulo `sync`, Worker do app |
 | Endereço da API, resposta de exemplo | `Data/Network/BrasilAPI.swift` (e o `SampleNetwork` em `#if DEBUG`) | `data/network/` |
-| Segundo plano | `BackgroundSync.register` no `+Live` + as duas chaves no `project.yml` | `SyncWork` + Worker do app |
+| Segundo plano | `BackgroundSync.register` no `startSync` (`+Server`) + as duas chaves no `project.yml` | `SyncWork` + Worker do app |
 | Serviço do sistema ou de terceiros | `Services/<Assunto>/`, com protocolo só se houver troca real (dublê em teste, SDK), ligado no `DependencyContainer` | `core/<assunto>/`, ligado em `di/` |
 | Dependência nova de uma tela | o builder passa ao `init` da ViewModel o que o container já tem; raiz nova entra no `init` do container e nas duas fábricas | `@Inject` no construtor da ViewModel |
 | Flag de launch de debug | `LaunchOptions`, lida só em `DependencyContainer+Launch.swift`, e anotada no `CLAUDE.md` do projeto | lida só em `di/` |
