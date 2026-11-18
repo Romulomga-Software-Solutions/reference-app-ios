@@ -332,6 +332,26 @@ Cada item cita o commit do ReferenceApp (`git show <hash>`).
 - **Nos apps:** Homer troca os blocos dele pelos do CoreKit na migração (o `DomainError.map` vira o `mapError`, e o
   `endingSessionOnAuthFailure` fica no app). Nenhum app usa o sync ainda.
 
+## 26. Num app com login, o `Navigator` mora na raiz (CoreKit 0.1.16 e 0.1.17)
+
+- **Erro que levou a isto (18/11):** na migração do Homer, o `Navigator` foi para a `MainTabView`, como no esqueleto,
+  que não tem login. O dono perguntou como ficavam as telas antes do login sem ele: a raiz tinha um `Coordinator` à
+  parte para a entrada, e o link de aba passava da raiz para a casca pelo `pendingDestination`. O `SessionObserver
+  (navigator:)` do CoreKit já esperava o `Navigator` na raiz.
+- **Regra:** um `Navigator` só, no ponto mais alto que vive o app inteiro. Sem login, a `MainTabView`; com login, a
+  raiz (`navigator.root` é a pilha da entrada, a capa das abas o herda pelo ambiente). Ver "Onde o `Navigator` mora" no
+  `ARQUITETURA.md`.
+- **CoreKit 0.1.16, decidido pelo dono na mesma migração:** `NavigableDestination.opensOnSelectedTab` (a tela do lado
+  do perfil, que toda aba alcança, abre na aba selecionada, não sob a capa) e o push depois de trocar de aba esperando
+  o turno seguinte. Testes provados por mutação em `NavigatorTests`.
+- **CoreKit 0.1.17:** com o `Navigator` na raiz, o link do início a frio empilha antes de a aba existir, e o
+  `NavigationHost` com `.hidesOnPush` mostrava a barra de abas sobre a tela empilhada. A barra agora começa no estado
+  da pilha (`TabBarRule`). Visto no simulador do Homer, corrigido e conferido de novo.
+- **Antes de mudar comportamento no CoreKit ou no DSKit** (API nova, momento ou lugar em que algo acontece, padrão),
+  pergunta-se ao dono, mesmo no meio de um plano aprovado: foi o outro erro desta rodada.
+- **Nos apps:** app com login põe o `Navigator` na raiz e apaga entregas manuais de rota entre a raiz e a casca.
+- **CoreKit-Android:** sem gêmeo ainda (o `Navigator` de lá não tem `open` por aba dona).
+
 ## 13. Textos e localização (documentado nesta revisão; sem mudança de código)
 
 - **Regra (recomendada ao dono; ele pediu para documentar tudo, vetar se não concordar):** o String Catalog é o
@@ -349,7 +369,7 @@ Cada item cita o commit do ReferenceApp (`git show <hash>`).
 - `CLAUDE.md` global, skill `novo-app-ios` (`SKILL.md` e `modelo/`) e os `ARQUITETURA.md`/`CLAUDE.md` de cada app:
   reescrever a partir deste repositório, depois da revisão.
 - Cada app existente (iOS e Android juntos): os itens acima, com o ok do dono e suítes verdes a cada feature.
-- CoreKit-Android: paridade de deep link (`open(url)`, `holdLinks`) e de `presentation`.
+- CoreKit-Android: paridade de deep link (`open(url)`, `holdLinks`, `opensOnSelectedTab`) e de `presentation`.
 - DSKit/DSKit-Android: `appName` morto no tema.
 - ~~String Catalog vazio~~: preenchido por um build no Xcode em 17/11 (39 textos). Texto novo pede um build no Xcode
   antes do commit (armadilha no `CLAUDE.md`).

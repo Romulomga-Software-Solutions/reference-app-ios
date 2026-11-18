@@ -345,12 +345,14 @@ literais fora do `Symbol.swift`. Ícone novo entra no enum e no `all`.
 
 ## Navegação
 
-O `Navigator` do CoreKitNavigation (0.1.7) tem a navegação inteira; o app só declara as rotas e as telas.
+O `Navigator` do CoreKitNavigation tem a navegação inteira; o app só declara as rotas e as telas.
 
 - **`Destination`** (`Navigation/Destination.swift`) concentra tudo: todas as rotas do app num enum só (as abas são
   casos dele), um `DeepLinkDestination`, e a montagem de cada tela no `resolve`. Não há builder por feature nem enum de
   rotas por feature. Cada rota diz:
   - **`tab`**: em qual aba ela mora (nil = a pilha de baixo, a do login num app com conta);
+  - **`opensOnSelectedTab`** (padrão `false`): rota sem aba própria que abre na aba selecionada, e não na pilha de
+    baixo: a tela que toda aba alcança (perfil, ajustes) num app com login, onde a pilha de baixo fica sob a capa;
   - **`presentation`**: como aparece (`.push`, `.sheet`, `.fullScreenCover`), no app e no deep link igual. A tela
     chama só `coordinator.navigate(to:)`, sem `type:`;
   - **`replacesStack`** (padrão `false`): abrir a rota troca a pilha inteira em vez de empilhar (a conversa do Homer);
@@ -367,19 +369,30 @@ O `Navigator` do CoreKitNavigation (0.1.7) tem a navegação inteira; o app só 
   um caso do enum da feature. Não se cria um tipo "builder" à parte: quem monta a tela é a própria rota. Num app
   grande (o Homer) esse é o formato desde o início.
 - **`MainTabView`** (`Navigation/`) é a casca das abas: navegação, não tela (sem ViewModel, sem regra). Recebe o
-  container da raiz (`MainTabView(dependencies:)`), tem o `Navigator` em `@State` e um `NavigationTab` por aba dentro
-  do `TabNavigationRoot(navigator)`, e cada aba pede as telas ao `Destination.resolve`. Sem genérico, sem closure,
+  container da raiz (`MainTabView(dependencies:)`), tem o `Navigator` em `@State` (app sem login; com login, veja
+  abaixo) e um `NavigationTab` por aba dentro do `TabNavigationRoot(navigator)`, e cada aba pede as telas ao `Destination.resolve`. Sem genérico, sem closure,
   sem tipo intermediário entre a raiz e as abas. Por morar em `Navigation/`, pode ter o container. Cada aba ganha a sua pilha (`Coordinator`) na primeira vez que aparece; a casca não declara um
   coordinator por aba.
+- **Onde o `Navigator` mora: um só, no ponto mais alto que vive o app inteiro.** App sem login: `@State` da
+  `MainTabView`, que é a raiz. **App com login: `@State` da raiz (a `RootView`), nunca da `MainTabView`.** A casca das
+  abas nasce a cada login e some no logout: um `Navigator` nela não enxerga o link que chega antes do login, não é
+  zerado pelo `SessionObserver(navigator:)` e obriga um caminho à parte da raiz até ela (o antigo `pendingDestination`
+  do Homer). A raiz passa `navigator.root` ao `NavigationHost` da entrada, põe o `Navigator` no ambiente
+  (`.environment(navigator)`), e a `MainTabView`, as abas e as telas da capa o leem de lá. Tela que precisa trocar de
+  aba (o editor do Homer abrindo o post publicado) lê o `Navigator` do ambiente; a ViewModel devolve a rota e não o
+  segura. Erro já cometido na migração do Homer (18/11): o `Navigator` foi para a `MainTabView` copiando o esqueleto,
+  que não tem login.
 - **Deep link:** `.onOpenURL { navigator.open($0) }`. O `Navigator` troca de aba, fecha folha ou cover aberta na pilha,
   e leva a rota do jeito que ela diz: a própria aba volta à raiz, a tela que já está no topo fica, `replacesStack`
-  troca a pilha, o resto aparece pela `presentation`. A gramática da URL e SDKs de link (Branch, Airship) ficam no
+  troca a pilha, o resto aparece pela `presentation`. Depois de trocar de aba ou fechar uma folha, a rota entra no
+  turno seguinte (a troca e o push no mesmo quadro perdiam o push). A gramática da URL e SDKs de link (Branch, Airship) ficam no
   app; segurar, descartar, consumir uma vez e decidir a pilha ficam no CoreKit.
 - **App com login** (o ReferenceApp não tem; o Homer é o exemplo): a pilha de baixo (`navigator.root`) é a entrada (login, cadastro,
   senha), e as abas abrem por cima numa `fullScreenCover` ao logar, herdando o mesmo `Navigator` pelo ambiente.
   `navigator.holdLinks(until: { sessão restaurada e sem tela de atualização })` segura os links das abas até poder
   abrir (eles esperam em `heldLink` e abrem sozinhos quando a condição muda); `discardHeldLink()` quando a sessão
-  acaba; `SessionObserver(navigator:)` zera as abas (`reset()`) depois que a cover do logout fecha. Menu lateral do
+  acaba. Se o app tem links que não são rota (Branch, página web, ferramenta com o id do usuário), a espera fica na
+  URL, uma só para todos os tipos (o `pendingURL` do Homer), e o `holdLinks` não entra; `SessionObserver(navigator:)` zera as abas (`reset()`) depois que a cover do logout fecha. Menu lateral do
   iPad: cada seção é uma "aba" do mesmo `Navigator`.
 - A tela navega pelo `Coordinator` da sua pilha, no ambiente (`@Environment(AppCoordinator.self)`); componente nunca
   lê coordinator nem navigator.
