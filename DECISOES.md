@@ -490,6 +490,24 @@ Uma auditoria por leitura (sem build) apontou bugs e custos do molde. Conferido 
   para a tela, de 5 a 8 linhas, com nomes que dizem o que ela mostra e um `switch` na View que obriga a desenhar cada
   caso.
 
+## 33. Texto que o String Catalog não enxerga (18/11)
+
+- **O achado** (Homer, build do catalog no Xcode): o build apagou do catalog 9 frases que ainda apareciam no app,
+  todas de dois formatos. `toast = error == .offline ? "Sem conexão com a internet." : "Não foi possível apagar a
+  mensagem."`, com `toast` opcional: o compilador extrai só o primeiro ramo (conferido nos `.stringsdata` de cada
+  arquivo). `(status, tone) = switch … { case .denied: ("Negado", .bad) }`: o literal dentro da tupla não sai.
+- **Por que passa despercebido:** o literal vira `LocalizedStringResource` quando o app roda, e com o pt-BR como único
+  idioma a chave é o próprio texto, então a tela não muda. O prejuízo vem depois: o catalog deixa de listar todas as
+  frases, e uma tradução ou revisão de texto feita por ele perde essas sem aviso.
+- **Regra:** o texto passa por uma constante com tipo (`let message: LocalizedStringResource = …`, depois
+  `toast = message`) ou por um `switch` só dele; o ternário no `return` de uma função que devolve
+  `LocalizedStringResource` (os avisos de `Notices.swift`) já funciona. Teste de arquitetura com violação plantada;
+  a regra lê o arquivo inteiro porque o ternário costuma ocupar três linhas.
+- **Só iOS:** no Android o texto é `R.string.*` (`StringRes`), sem extração.
+- **Nos apps:** rodar a regra; cada ponto vira a constante com tipo; compilar no Xcode duas vezes (o catalog é gravado
+  segundos depois do fim do build) e conferir que nenhuma frase em uso saiu. Homer: feito (13 pontos em 12
+  ViewModels).
+
 ## Pendências fora do ReferenceApp
 
 - `CLAUDE.md` global, skill `novo-app-ios` (`SKILL.md` e `modelo/`) e os `ARQUITETURA.md`/`CLAUDE.md` de cada app:

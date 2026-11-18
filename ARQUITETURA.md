@@ -343,6 +343,12 @@ frase e não daria garantia que o catalog não dê (ele marca a frase nova e a q
    `Notices.swift`).
 4. **Plural e variação:** no catalog ("Vary by Plural"), nunca `if count == 1` no código.
 5. **Nunca** texto de produto montado por concatenação de `String` nem `String(format:)` fora do catalog.
+6. **Texto que o catalog não enxerga:** ternário de dois literais atribuído a uma propriedade
+   (`notice = offline ? "…" : "…"`, que é opcional) e literal dentro de tupla (`("Negado", .bad)`) são traduzidos
+   quando o app roda, mas o Xcode só leva ao catalog o primeiro ramo, e o próximo build no Xcode apaga do catalog o
+   resto. O texto passa por uma constante com tipo (`let message: LocalizedStringResource = offline ? "…" : "…"`) ou
+   por um `switch` só dele; ternário no `return` de uma função que devolve `LocalizedStringResource` também serve. O
+   teste de arquitetura barra os dois formatos.
 
 **Preencher o catalog:** o `xcodebuild` pela linha de comando não grava no `.xcstrings`; ele se atualiza quando o app
 compila no Xcode (ou pelo `StringCatalogEdit` do MCP do Xcode). Depois de mexer em texto, compile no Xcode e commite o
@@ -608,7 +614,10 @@ com arquivo e linha quando:
 - uma View ou ViewModel cita `SyncEngine`, `KeyedResource`, `PagedResource`, `SessionCaches`, `Outbox`,
   `BackgroundSync`, `NetworkServing` ou `NetworkService` (ela recebe valores, `Loadable` e `SyncStatus`, e pede ao
   repositório);
-- aparece pasta `Views/`, `ViewModels/`, `Core/`, `Utils/`, `Helpers/` ou `Extensions/`.
+- aparece pasta `Views/`, `ViewModels/`, `Core/`, `Utils/`, `Helpers/` ou `Extensions/`;
+- um ternário de dois literais é atribuído a uma propriedade, ou um literal entra numa tupla (o texto não chega ao
+  catalog; ver "Textos e localização"). Essa regra atravessa linhas e lê o arquivo inteiro, fora do
+  `ArchitectureCheck`.
 
 Testes ao lado conferem que as regras enxergam as telas, plantam uma violação por regra (cada uma tem de voltar com o
 nome dela) e conferem que as formas permitidas passam. **Regra nova entra no teste junto com o texto daqui e com a sua

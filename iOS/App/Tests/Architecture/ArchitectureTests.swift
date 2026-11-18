@@ -120,6 +120,50 @@ struct ArchitectureTests {
         #expect(Self.withoutDebugCode(text) == "a\n\n\n\nlive\n\nb")
     }
 
+    // MARK: - Texts in the catalog
+
+    /// A text reaches the String Catalog whole: Xcode extracts only the first branch of a literal ternary assigned to a
+    /// property (`notice = offline ? "…" : "…"`, an optional) and drops a literal inside a tuple. The text goes through a
+    /// typed constant (`let message: LocalizedStringResource = …`) or a `switch` of its own. The ternary spans lines,
+    /// so this rule reads whole files instead of going through `ArchitectureCheck`.
+    @Test func everyTextReachesTheCatalog() throws {
+        let production = try Self.productionCopy(of: sources)
+        defer { try? FileManager.default.removeItem(at: production) }
+
+        #expect(try Self.unextractedTextViolations(in: production).isEmpty)
+    }
+
+    @Test func theCatalogRuleCatchesATernaryAndATuple() throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: "ArchitectureTests-catalog-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let planted: [String: String] = [
+            "Features/Ternary/TernaryViewModel.swift": "message = offline\n    ? \"Sem conexão.\"\n    : \"Falhou.\"\n",
+            "Features/Tuple/TupleViewModel.swift": "case .denied: (\"Negado\", .bad)\n",
+            "Features/Fine/FineViewModel.swift": "let text: LocalizedStringResource = offline ? \"Sem conexão.\" : \"Falhou.\"\nmessage = text\n",
+        ]
+        for (path, text) in planted {
+            let file = root.appending(path: path)
+            try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try text.write(to: file, atomically: true, encoding: .utf8)
+        }
+
+        let found = try Self.unextractedTextViolations(in: root)
+
+        #expect(found == ["Features/Ternary/TernaryViewModel.swift", "Features/Tuple/TupleViewModel.swift"])
+    }
+
+    static func unextractedTextViolations(in root: URL) throws -> [String] {
+        let ternaryIntoProperty = #"(?m)^[ \t]*(?:self\.)?[A-Za-z_][\w.]* = [^\n?]+?\s*\n?\s*\?\s*"[^"\n]*"\s*\n?\s*:\s*"[^"\n]*""#
+        let literalTuple = #"\(\s*"[^"\n]*"\s*,\s*\.[a-z]"#
+
+        return try FileManager.default.subpathsOfDirectory(atPath: root.path()).sorted().filter { path in
+            guard path.hasSuffix(".swift") else { return false }
+            let text = try String(contentsOf: root.appending(path: path), encoding: .utf8)
+            return text.range(of: ternaryIntoProperty, options: .regularExpression) != nil
+                || text.range(of: literalTuple, options: .regularExpression) != nil
+        }
+    }
+
     // MARK: - Rules
 
     static func rules(models: [String]) -> [ArchitectureRule] {
