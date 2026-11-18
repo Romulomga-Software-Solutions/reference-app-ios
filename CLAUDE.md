@@ -20,6 +20,9 @@ o que fica fora da v1. -->
 - `--force-degraded-store`: a tela de recuperação do banco.
 - `--offline`: o app não vê rede (o simulador não tem modo avião pela linha de comando). Feriados mostra o erro, Bancos
   mostra a cópia guardada ou, na primeira abertura, "Conecte-se à internet para baixar a lista".
+- `--analytics-debug`: lida pela política de coleta do CoreKit (`CollectionPolicy.storeBuildsOnly`), não pelo app; liga
+  a coleta num build de debug. É a única flag que o app não lê no `+Launch`: a regra "só o `+Launch` lê `ProcessInfo`"
+  vale para o código do app, não para o processo.
 - Hospedando os testes de unidade, o app sobe no container de preview, sem abrir o banco do simulador nem o Firebase.
 
 ## Armadilhas

@@ -1,14 +1,7 @@
 import CoreKitNetwork
 import Foundation
 
-/// What went wrong reading the server, as the screens tell it apart: no connection (the copy on screen stays, "Tentar de
-/// novo" when the network is back) or anything else on the server's side. A screen never sees a `URLError` or a status
-/// code.
-enum ServerFailure: Error, Equatable, Sendable {
-    case offline
-
-    case server
-
+extension ServerFailure {
     /// The repositories' `mapError`: `nil` is a cancellation (the request gave up, or `CoreKitNetwork` reports one in
     /// its own error type), which the cache blocks and the sync engine never count as a failure.
     static func map(_ error: any Error) -> ServerFailure? {

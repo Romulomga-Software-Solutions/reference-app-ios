@@ -2,8 +2,8 @@ import Foundation
 import Testing
 @testable import ReferenceApp
 
-/// The items in the store (`Data/Items/`): what goes in comes back as the business model, the writes apply the title
-/// rule (the rule itself is `ItemTitle`'s, tested in `Tests/Domain/`) and log only what was saved.
+/// The items in the store (`Data/Items/`): what goes in comes back as the business model, the writes apply and enforce
+/// the title rule (the rule itself is `ItemTitle`'s, tested in `Tests/Domain/`) and log only what was saved.
 @MainActor
 struct StoreItemsTests {
     private let store = ReferenceAppStoreMock()
@@ -14,6 +14,18 @@ struct StoreItemsTests {
         #expect(store.items().map(\.title) == ["Comprar pão"])
         #expect(store.items().map(\.note) == [""])
         #expect(store.recorded.events == [.init("item_created", ["has_note": false])])
+    }
+
+    @Test func aTitleTheRuleRefusesIsNeverSaved() throws {
+        #expect(store.createItem(title: "   ", note: "") == nil)
+        #expect(store.createItem(title: String(repeating: "a", count: ItemTitle.maxLength + 1), note: "") == nil)
+
+        var item = try #require(store.createItem(title: "Comprar pão", note: ""))
+        item.title = " "
+
+        #expect(!store.update(item))
+        #expect(store.items().map(\.title) == ["Comprar pão"])
+        #expect(store.saveCount == 1, "only the valid create reached the database")
     }
 
     @Test func aCreateThatFailsLogsNoEvent() {

@@ -19,8 +19,11 @@ extension ReferenceAppStore {
 
     // MARK: - Writes
 
+    /// Nil for a title the rule refuses: every write path (a screen, an App Intent, the sync) goes through here.
     @discardableResult
     func createItem(title: String, note: String) -> Item? {
+        guard ItemTitle.isValid(title) else { return nil }
+
         let record = ItemRecord(title: ItemTitle.normalized(title), note: Self.trimmed(note))
         context.insert(record)
         guard save() else { return nil }
@@ -29,10 +32,10 @@ extension ReferenceAppStore {
         return record.item
     }
 
-    /// False when it is gone or the save failed.
+    /// False when it is gone, the title is refused or the save failed.
     @discardableResult
     func update(_ item: Item) -> Bool {
-        guard let record = record(id: item.id) else { return false }
+        guard ItemTitle.isValid(item.title), let record = record(id: item.id) else { return false }
 
         record.title = ItemTitle.normalized(item.title)
         record.note = Self.trimmed(item.note)

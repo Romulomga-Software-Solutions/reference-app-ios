@@ -364,6 +364,35 @@ Cada item cita o commit do ReferenceApp (`git show <hash>`).
 - **Nos apps:** usa `<Feature>Copy` (um enum de frases por feature). Decidir no porte se fica ou vira literal + catalog.
   O Homer já documenta a armadilha de que o `xcodebuild` não sincroniza o catalog.
 
+## 27. Auditoria externa de 18/11: o que entrou e o que ficou de fora
+
+Uma auditoria por leitura (sem build) apontou bugs e custos do molde. Conferido no código, item por item:
+
+- **Entrou:**
+  - O editor com um id que não existe mais (link para item apagado, ou apagado com a folha aberta) diz "Item não
+    encontrado" e nunca salva; antes, o `save()` caía no `createItem` e recriava o item como novo.
+  - O store cobra o `ItemTitle.isValid` no `createItem` e no `update`: todo caminho de escrita passa por ali, não só a
+    tela.
+  - Uma mudança da fila com um tipo que esta versão não conhece vai ao motor como recusada (segura as mudanças
+    seguintes do registro e aparece no `rejectedCount`), nunca como `upsert`, que ressuscitaria um registro apagado.
+  - O `onDelete` da lista pega os ids antes do laço: cada `delete` troca `items`, e o índice seguinte apontaria para
+    outra linha.
+  - O `ServerFailure` (o erro que a tela vê) foi para `Domain/Server/`; o `map`, que importa o `CoreKitNetwork`, fica
+    em `Data/Network/ServerFailure+Map.swift`. `DesignSystem/` deixa de depender de `Data/`.
+  - A fase de build que manda os dSYMs ao Crashlytics (a mesma do Recibo Já), só em Release.
+  - As flags de launch ficam só no `CLAUDE.md` (o README aponta para lá), com o `--analytics-debug` explicado: quem o
+    lê é o CoreKit, não o app.
+- **Recusado pelo dono:** a caixa `ObservableObject` no CoreKit para a ViewModel nascer uma vez só via `@StateObject`.
+  O `State(wrappedValue:)` avalia o `@autoclosure` a cada `init` da View e descarta a ViewModel nova; o custo é o
+  `init` dela (o primeiro quadro lido do banco). O padrão fica como está: o `init` lê só o que o primeiro quadro
+  mostra, e nada mais.
+- **Ficou de fora:** `.timedOut` continua `.offline` (para quem usa, "sem conexão" é a frase certa); o teste de
+  arquitetura continua em regex (pega deslizes, não prova); os limites de escala (`revision` global, `apply` na thread
+  principal, migração pesada no `init` do App) e o critério para quebrar o store por assunto ficam para quando um app
+  chegar perto deles.
+- **Nos apps:** conferir em cada editor o que acontece com um id que sumiu; a fase de dSYM no `project.yml` de cada app
+  com Crashlytics; nenhum `?? .upsert` (ou padrão parecido) lendo a fila do sync; o erro que a tela vê em `Domain/`.
+
 ## Pendências fora do ReferenceApp
 
 - `CLAUDE.md` global, skill `novo-app-ios` (`SKILL.md` e `modelo/`) e os `ARQUITETURA.md`/`CLAUDE.md` de cada app:

@@ -15,7 +15,8 @@ enum Symbol {
     static let offline = "wifi.slash"
     static let noHolidays = "calendar.badge.exclamationmark"
     static let search = "magnifyingglass"
+    static let missingItem = "questionmark.square.dashed"
 
     /// Every name above, for the test.
-    static let all = [itemsTab, settingsTab, add, noItems, storeUnavailable, retry, holidaysTab, banksTab, previous, next, offline, noHolidays, search]
+    static let all = [itemsTab, settingsTab, add, noItems, storeUnavailable, retry, holidaysTab, banksTab, previous, next, offline, noHolidays, search, missingItem]
 }

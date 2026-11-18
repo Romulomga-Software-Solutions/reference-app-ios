@@ -97,16 +97,21 @@ extension ReferenceAppStore: Outbox {
 }
 
 extension PendingChangeRecord {
+    /// A kind this version doesn't know (written by a newer one) is never guessed: sending a deletion as an upsert would
+    /// bring the record back. It goes to the engine as refused, which holds the record's later changes and shows it in
+    /// `SyncStatus.rejectedCount`; the row stays in the outbox, untouched, for the version that knows it.
     var change: PendingChange {
-        PendingChange(
+        let known = PendingChange.Kind(rawValue: kind)
+
+        return PendingChange(
             id: id,
             subject: subject,
             entityID: entityID,
-            kind: PendingChange.Kind(rawValue: kind) ?? .upsert,
+            kind: known ?? .upsert,
             payload: payload,
             createdAt: createdAt,
             attempts: attempts,
-            rejection: rejection
+            rejection: known == nil ? (rejection ?? "unknown kind: \(kind)") : rejection
         )
     }
 }

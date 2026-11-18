@@ -15,7 +15,6 @@ xcodebuild -project ReferenceApp.xcodeproj -scheme ReferenceApp \
   -destination 'platform=iOS Simulator,id=<UUID>' test         # testes do app (com o de arquitetura)
 ```
 
-Flags de launch (Debug): `--uitests` (banco em memória, sem analytics), `--seed` (dados fictícios),
-`--force-degraded-store` (tela de recuperação do banco).
+Flags de launch (Debug): a lista fica no [`CLAUDE.md`](CLAUDE.md), num lugar só.
 
 Todos os direitos reservados.

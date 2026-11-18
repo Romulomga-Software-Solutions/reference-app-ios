@@ -215,7 +215,8 @@ campo, um app que coleta e envia depois).
 o `observe()` faz a carga idempotente (nada, `load(chave)` ou `syncIfStale()`) e depois `for await` no fluxo do
 repositório; a View tem só `.task { await viewModel.observe() }`. Puxar para atualizar e "Tentar de novo" chamam
 `refresh()`, e o "Tentar de novo" passa por `SingleFlight`. A falha que a tela vê é o `ServerFailure` do app
-(`.offline`, `.server`), nunca um `URLError`. **Só `Data/` muda.**
+(`.offline`, `.server`, em `Domain/Server/`), nunca um `URLError`; quem converte o erro da rede nele é o
+`ServerFailure.map`, em `Data/Network/`. **Só `Data/` muda.**
 
 ### Online (Feriados)
 
@@ -443,13 +444,13 @@ iOS/
     ├── Sources/Features            <Feature>/<Tela>View + <Tela>ViewModel (feature de uma tela: Holidays, Banks, Settings,
     │                               StoreRecovery) ou <Feature>/<Tela>/ (duas ou mais: Items/ItemList, Items/ItemEditor);
     │                               só telas, cada uma com ViewModel
-    ├── Sources/Domain              <Assunto>/: modelos de negócio (Item, Holiday, Bank) e regras (ItemTitle, BankSearch);
-    │                               só Foundation
+    ├── Sources/Domain              <Assunto>/: modelos de negócio (Item, Holiday, Bank), regras (ItemTitle, BankSearch)
+    │                               e o erro que a tela vê (Server/ServerFailure); só Foundation
     ├── Sources/DesignSystem        o visual que não é tela: Symbol (ícones), Notices (avisos comuns) e Components/
     │                               (views de duas telas ou mais); só o que se justifica (ver "Extensões")
     ├── Sources/Data                Store/ (ReferenceAppStore, Schema, StoreFactory), Items/Store+Items (offline),
     │                               Holidays/HolidaysRepository (online), Banks/ (Store+Banks, BanksSync, BanksRepository:
-    │                               meio a meio), Sync/Store+Sync (a fila e o estado do sync), Network/ (ServerFailure,
+    │                               meio a meio), Sync/Store+Sync (a fila e o estado do sync), Network/ (ServerFailure+Map,
     │                               BrasilAPI + SampleNetwork); só pastas na raiz; não importa SwiftUI, DSKit nem UIKit
     ├── Sources/Services            Analytics/AppEvent (a lista fechada de eventos; o envio é do CoreKit) e
     │                               Settings/AppSettings (as preferências, sobre o UserDefaults)

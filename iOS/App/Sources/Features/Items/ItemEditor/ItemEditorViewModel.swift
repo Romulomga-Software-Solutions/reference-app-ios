@@ -14,6 +14,10 @@ final class ItemEditorViewModel {
     /// Shown once by the screen (a failed save).
     var notice: DSToastMessage?
 
+    /// The item to edit is gone (a link to a deleted item, or deleted elsewhere while the sheet was open): the sheet says
+    /// so and never saves, so it can't bring the item back as a new one.
+    private(set) var isMissing = false
+
     /// One-way latch: after a save that worked, a second tap is ignored; one that failed can be tried again.
     @ObservationIgnored private var isClosing = false
     @ObservationIgnored private var loaded = false
@@ -33,7 +37,7 @@ final class ItemEditorViewModel {
     }
 
     var canSave: Bool {
-        ItemTitle.isValid(title)
+        !isMissing && ItemTitle.isValid(title)
     }
 
     /// The screen's `.task`. Only the first call reads: coming back from a picker must not wipe what was typed.
@@ -41,9 +45,13 @@ final class ItemEditorViewModel {
         guard !loaded else { return }
         loaded = true
 
-        if let itemID, let item = store.item(id: itemID) {
+        guard let itemID else { return }
+
+        if let item = store.item(id: itemID) {
             title = item.title
             note = item.note
+        } else {
+            isMissing = true
         }
     }
 
@@ -52,7 +60,12 @@ final class ItemEditorViewModel {
         guard !isClosing, canSave else { return false }
 
         let saved: Bool
-        if let itemID, var item = store.item(id: itemID) {
+        if let itemID {
+            guard var item = store.item(id: itemID) else {
+                isMissing = true
+                return false
+            }
+
             item.title = title
             item.note = note
             saved = store.update(item)

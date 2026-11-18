@@ -18,7 +18,6 @@
 		2338BF1A9D6BA45AAD70F5F0 /* CoreKitSync in Frameworks */ = {isa = PBXBuildFile; productRef = 8D943455A7B83B7A1C54C5E6 /* CoreKitSync */; };
 		28E8C72421DD39F743287FB1 /* Store+Banks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82BA2DB1D5C8EEDAB99BA661 /* Store+Banks.swift */; };
 		322B3A8376BEE7700A727F26 /* ReferenceAppApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9ED09D787E6EAF51ACD58717 /* ReferenceAppApp.swift */; };
-		347B172282A6B77BE5B9C360 /* ServerFailureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80C1C277B647512161C4AC35 /* ServerFailureTests.swift */; };
 		34E33C27C6F1D6F2CF36D199 /* SmokeUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D29639CFC5569690EDC2BA45 /* SmokeUITests.swift */; };
 		36C48D7F7253AD2FBEA521FD /* Destination.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09AFE5C6C2B952658B775649 /* Destination.swift */; };
 		3751142F4D77A64E513C758A /* BanksSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8CBBAB62C11088142F83E7D /* BanksSync.swift */; };
@@ -57,6 +56,8 @@
 		853A47C45248FF42228D0099 /* NetworkServingMock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EEEA90CBB3CB31452B85D91 /* NetworkServingMock.swift */; };
 		862AE5375EE546E339918E63 /* HolidaysRepositoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 154032BAF5C101D3CF03581C /* HolidaysRepositoryTests.swift */; };
 		87E4BD7A187A8A839A707913 /* StoreRecoveryViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE856A6DB8779AB6D4DBE725 /* StoreRecoveryViewModel.swift */; };
+		90A3A4670A97422E1A2CC5EF /* ServerFailure+Map.swift in Sources */ = {isa = PBXBuildFile; fileRef = A928BB5EDE3FAF52A533EABB /* ServerFailure+Map.swift */; };
+		92AE5F4EF0BA947E0E06CBC2 /* ServerFailure.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1689BB28F53E0072B12B912 /* ServerFailure.swift */; };
 		968D13D1DD3381CB7A89B948 /* Item.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B13A36F21BD70D9244046C8 /* Item.swift */; };
 		97133C50C78A7F1A063D8FEB /* HolidaysViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 221E9A9BCFFCB8D8D5262210 /* HolidaysViewModel.swift */; };
 		9B026B24489F32F2FDDCF3CE /* MigrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FC4B0DB8B5017CD26BBB1F2 /* MigrationTests.swift */; };
@@ -65,13 +66,13 @@
 		AD698933AB23A5318D5F413B /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CB5DFDB24A6150F04B2C4AE /* RootView.swift */; };
 		BBAF6512BC2027F78CAD94A2 /* CoreKitNetwork in Frameworks */ = {isa = PBXBuildFile; productRef = 33BD37DF59D1F722AF20FDC4 /* CoreKitNetwork */; };
 		BCE9AC1BBFC33BAE38E4282D /* Store+Sync.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFED89BBAAC47158388D53CF /* Store+Sync.swift */; };
-		BD720EDBD8C3C9E049CCD292 /* ServerFailure.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61B4A7476C95C5E9EA3A311D /* ServerFailure.swift */; };
 		BE8E5D446206CE9E769A1EA7 /* CoreKitPersistence in Frameworks */ = {isa = PBXBuildFile; productRef = 6C0B3A889E2AECD0A91FE9BD /* CoreKitPersistence */; };
 		C1B19A866F33ACAF636AAA5C /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77415EC863A6198617AA1F5B /* SettingsView.swift */; };
 		C78777E09C5DE5AFBF7D94F6 /* StoreRecoveryViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1289051D6EFD947DC6F4FD6 /* StoreRecoveryViewModelTests.swift */; };
 		CFDB3576BE52A14D9F874E78 /* ItemEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6D2033D0789C5DD795B0A19 /* ItemEditorView.swift */; };
 		D41BBA2364A525EB77D6AA49 /* BrasilAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DBBCE33C14029F03AB037F4 /* BrasilAPI.swift */; };
 		D6AFBCB48999ED89A346959E /* ScreenReportingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39186A79753ECD16ECDA363E /* ScreenReportingTests.swift */; };
+		D9CC36B67555D61641AB1831 /* ServerFailure+MapTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 941FD658BBEED5FBAA950EF4 /* ServerFailure+MapTests.swift */; };
 		DDEC504FCF0DC1AE691C4242 /* Holiday.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65EF18B0875FDEC8FFBE9639 /* Holiday.swift */; };
 		DECDCA159BD05CFD16017B43 /* CoreKitFirebase in Frameworks */ = {isa = PBXBuildFile; productRef = 0516C69F4CAE5F7DF1483E5D /* CoreKitFirebase */; };
 		E4ED189673B79CC6E342DC52 /* ItemEditorViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A59F733D1CE70D689F3F9B7 /* ItemEditorViewModel.swift */; };
@@ -134,19 +135,18 @@
 		4BBC139062C329FFBB04C787 /* DependencyContainer+Server.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DependencyContainer+Server.swift"; sourceTree = "<group>"; };
 		4E27CD907065460C259401DA /* AppEvent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppEvent.swift; sourceTree = "<group>"; };
 		60BD50B4AA1D5B4BE2D290EE /* StoreRecoveryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreRecoveryView.swift; sourceTree = "<group>"; };
-		61B4A7476C95C5E9EA3A311D /* ServerFailure.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerFailure.swift; sourceTree = "<group>"; };
 		65EF18B0875FDEC8FFBE9639 /* Holiday.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Holiday.swift; sourceTree = "<group>"; };
 		6B5C20EDF179DE92534BCAC1 /* BanksView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BanksView.swift; sourceTree = "<group>"; };
 		741925D72D6C0C9EBE0FC620 /* DependencyContainer+Preview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DependencyContainer+Preview.swift"; sourceTree = "<group>"; };
 		77415EC863A6198617AA1F5B /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		79FC582F78CA92B1DE49D235 /* ReferenceAppTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = ReferenceAppTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		7A4B80E78BAFF63B39124016 /* A11yID.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = A11yID.swift; sourceTree = "<group>"; };
-		80C1C277B647512161C4AC35 /* ServerFailureTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerFailureTests.swift; sourceTree = "<group>"; };
 		8226123E1C64EB718867C926 /* ItemTitle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemTitle.swift; sourceTree = "<group>"; };
 		82BA2DB1D5C8EEDAB99BA661 /* Store+Banks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Store+Banks.swift"; sourceTree = "<group>"; };
 		871AB6E53C380A7DA7F8EF8B /* HolidaysRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HolidaysRepository.swift; sourceTree = "<group>"; };
 		924BACED56162C11BBA9A1BC /* SymbolTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SymbolTests.swift; sourceTree = "<group>"; };
 		92A3E9143DCA15E7ED81E4F2 /* ArchitectureTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArchitectureTests.swift; sourceTree = "<group>"; };
+		941FD658BBEED5FBAA950EF4 /* ServerFailure+MapTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ServerFailure+MapTests.swift"; sourceTree = "<group>"; };
 		97FD4C8AA55DE5E587FA5A1F /* BanksRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BanksRepository.swift; sourceTree = "<group>"; };
 		9A59F733D1CE70D689F3F9B7 /* ItemEditorViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemEditorViewModel.swift; sourceTree = "<group>"; };
 		9B13A36F21BD70D9244046C8 /* Item.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Item.swift; sourceTree = "<group>"; };
@@ -154,6 +154,7 @@
 		9FC4B0DB8B5017CD26BBB1F2 /* MigrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MigrationTests.swift; sourceTree = "<group>"; };
 		A3C3C90CEF6F599758345DAD /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		A4DC09758B294732CDDC5A3A /* StoreFactory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreFactory.swift; sourceTree = "<group>"; };
+		A928BB5EDE3FAF52A533EABB /* ServerFailure+Map.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ServerFailure+Map.swift"; sourceTree = "<group>"; };
 		BE856A6DB8779AB6D4DBE725 /* StoreRecoveryViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreRecoveryViewModel.swift; sourceTree = "<group>"; };
 		C1289051D6EFD947DC6F4FD6 /* StoreRecoveryViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreRecoveryViewModelTests.swift; sourceTree = "<group>"; };
 		C8CBBAB62C11088142F83E7D /* BanksSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BanksSync.swift; sourceTree = "<group>"; };
@@ -164,6 +165,7 @@
 		D6D2033D0789C5DD795B0A19 /* ItemEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemEditorView.swift; sourceTree = "<group>"; };
 		DA6CBDBA8396306E975F2C93 /* Bank.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Bank.swift; sourceTree = "<group>"; };
 		DC6C2253C1112C071FDB69BE /* HolidaysViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HolidaysViewModelTests.swift; sourceTree = "<group>"; };
+		E1689BB28F53E0072B12B912 /* ServerFailure.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerFailure.swift; sourceTree = "<group>"; };
 		E5E132DFA348F8F1B2575274 /* SettingsViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsViewModel.swift; sourceTree = "<group>"; };
 		E615591B4C008A822F8D0953 /* ItemTitleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemTitleTests.swift; sourceTree = "<group>"; };
 		EFCEB5D94BB6489E0ACAA944 /* SettingsViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsViewModelTests.swift; sourceTree = "<group>"; };
@@ -249,6 +251,14 @@
 				174E41F70FCC47E6937FEAB4 /* ReferenceAppStoreMock.swift */,
 			);
 			path = Mocks;
+			sourceTree = "<group>";
+		};
+		11A5DA39623B2E07377EE03B /* Server */ = {
+			isa = PBXGroup;
+			children = (
+				E1689BB28F53E0072B12B912 /* ServerFailure.swift */,
+			);
+			path = Server;
 			sourceTree = "<group>";
 		};
 		12C8C8B289881259E539E3CA /* Holidays */ = {
@@ -501,7 +511,7 @@
 			isa = PBXGroup;
 			children = (
 				2DBBCE33C14029F03AB037F4 /* BrasilAPI.swift */,
-				61B4A7476C95C5E9EA3A311D /* ServerFailure.swift */,
+				A928BB5EDE3FAF52A533EABB /* ServerFailure+Map.swift */,
 			);
 			path = Network;
 			sourceTree = "<group>";
@@ -618,7 +628,7 @@
 		CD54907FE5A7FF605CE230D9 /* Network */ = {
 			isa = PBXGroup;
 			children = (
-				80C1C277B647512161C4AC35 /* ServerFailureTests.swift */,
+				941FD658BBEED5FBAA950EF4 /* ServerFailure+MapTests.swift */,
 			);
 			path = Network;
 			sourceTree = "<group>";
@@ -692,6 +702,7 @@
 				B27C0B6704344FFC2DE29A31 /* Banks */,
 				7BFC197050C2153438D09EA5 /* Holidays */,
 				B56AB5796B6E3C153920A194 /* Items */,
+				11A5DA39623B2E07377EE03B /* Server */,
 			);
 			path = Domain;
 			sourceTree = "<group>";
@@ -732,6 +743,7 @@
 				B1EB49B5349C31303F41178E /* Sources */,
 				577B02DEE1D1D154664D1AA8 /* Resources */,
 				45AB6500E120E6B02F42BEE8 /* Frameworks */,
+				F8AE581D922288EE1938664E /* Firebase Crashlytics: upload dSYMs */,
 			);
 			buildRules = (
 			);
@@ -850,6 +862,33 @@
 		};
 /* End PBXResourcesBuildPhase section */
 
+/* Begin PBXShellScriptBuildPhase section */
+		F8AE581D922288EE1938664E /* Firebase Crashlytics: upload dSYMs */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Resources/DWARF/${TARGET_NAME}",
+				"$(SRCROOT)/$(BUILT_PRODUCTS_DIR)/$(INFOPLIST_PATH)",
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/GoogleService-Info.plist",
+				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Info.plist",
+				"$(TARGET_BUILD_DIR)/$(EXECUTABLE_PATH)",
+			);
+			name = "Firebase Crashlytics: upload dSYMs";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "if [ \"${CONFIGURATION}\" != \"Release\" ]; then exit 0; fi\n\"${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
 		B1EB49B5349C31303F41178E /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
@@ -886,7 +925,8 @@
 				7F76DE299372953F411A79D3 /* ReferenceAppStore.swift in Sources */,
 				AD698933AB23A5318D5F413B /* RootView.swift in Sources */,
 				E996451403DE056B53C95C05 /* Schema.swift in Sources */,
-				BD720EDBD8C3C9E049CCD292 /* ServerFailure.swift in Sources */,
+				90A3A4670A97422E1A2CC5EF /* ServerFailure+Map.swift in Sources */,
+				92AE5F4EF0BA947E0E06CBC2 /* ServerFailure.swift in Sources */,
 				C1B19A866F33ACAF636AAA5C /* SettingsView.swift in Sources */,
 				0B4C4CDCAFBEECD043FD057B /* SettingsViewModel.swift in Sources */,
 				28E8C72421DD39F743287FB1 /* Store+Banks.swift in Sources */,
@@ -919,7 +959,7 @@
 				7E14C9FD23B93B9C9110FEFB /* ReferenceAppStoreMock.swift in Sources */,
 				849C7823726A6F027C919D4D /* ReferenceAppStoreTests.swift in Sources */,
 				D6AFBCB48999ED89A346959E /* ScreenReportingTests.swift in Sources */,
-				347B172282A6B77BE5B9C360 /* ServerFailureTests.swift in Sources */,
+				D9CC36B67555D61641AB1831 /* ServerFailure+MapTests.swift in Sources */,
 				4BD86943C20CAE9733148658 /* SettingsViewModelTests.swift in Sources */,
 				FC9A4805C87E31018AACB6BE /* Store+ItemsTests.swift in Sources */,
 				0D76790B80DC4F0582CD1D20 /* Store+SyncTests.swift in Sources */,

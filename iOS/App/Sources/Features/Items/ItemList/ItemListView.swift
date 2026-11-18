@@ -45,8 +45,11 @@ struct ItemListView: View {
                     .accessibilityIdentifier(A11yID.row(item.title))
                 }
                 .onDelete { offsets in
-                    for index in offsets {
-                        viewModel.delete(viewModel.items[index].id)
+                    // The ids first: each delete replaces `items`, and the next offset would point at another row.
+                    let ids = offsets.map { viewModel.items[$0].id }
+
+                    for id in ids {
+                        viewModel.delete(id)
                     }
                 }
             }

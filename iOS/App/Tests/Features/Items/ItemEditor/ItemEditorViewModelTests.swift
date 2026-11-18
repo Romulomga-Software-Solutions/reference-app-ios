@@ -53,4 +53,27 @@ struct ItemEditorViewModelTests {
         #expect(viewModel.save())
         #expect(store.item(id: item.id)?.title == "Novo")
     }
+
+    @Test func aLinkToAMissingItemSaysSoAndNeverCreatesOne() {
+        let viewModel = ItemEditorViewModel(itemID: UUID(), store: store)
+        viewModel.load()
+        viewModel.title = "Comprar pão"
+
+        #expect(viewModel.isMissing)
+        #expect(!viewModel.canSave)
+        #expect(!viewModel.save())
+        #expect(store.items().isEmpty, "a deleted item never comes back as a new one")
+    }
+
+    @Test func anItemDeletedWhileEditingIsNotRecreated() throws {
+        let item = try #require(store.createItem(title: "Antigo", note: ""))
+        let viewModel = ItemEditorViewModel(itemID: item.id, store: store)
+        viewModel.load()
+        store.deleteItem(id: item.id)
+        viewModel.title = "Novo"
+
+        #expect(!viewModel.save())
+        #expect(viewModel.isMissing)
+        #expect(store.items().isEmpty)
+    }
 }

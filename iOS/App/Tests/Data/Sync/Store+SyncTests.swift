@@ -42,6 +42,16 @@ struct StoreSyncTests {
         #expect(pending.last?.attempts == 1)
     }
 
+    @Test func aKindThisVersionDoesNotKnowGoesAsRefusedNeverAsAnUpsert() throws {
+        store.context.insert(PendingChangeRecord(
+            id: UUID(), subject: "notes", entityID: "a", kind: "archive", payload: Data(), createdAt: Date(timeIntervalSince1970: 1)
+        ))
+        try store.saveOrThrow()
+
+        let pending = try #require(store.pending(subject: "notes").first)
+        #expect(pending.rejection == "unknown kind: archive", "refused: the engine holds it and the record's later changes")
+    }
+
     @Test func discardAndRemoveAllTakeOnlyWhatTheyName() throws {
         [change("a", at: 1), change("a", at: 2), change("b", at: 3), change("x", at: 4, subject: "other")].forEach(store.queue)
         try store.saveOrThrow()

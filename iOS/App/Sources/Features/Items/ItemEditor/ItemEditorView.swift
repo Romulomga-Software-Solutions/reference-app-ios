@@ -13,12 +13,18 @@ struct ItemEditorView: View {
     }
 
     var body: some View {
-        Form {
-            TextField("Título", text: $viewModel.title)
-                .focused($titleFocused)
-                .accessibilityIdentifier(A11yID.itemTitle)
+        Group {
+            if viewModel.isMissing {
+                DSEmptyState(systemImage: Symbol.missingItem, title: "Item não encontrado", message: "Ele pode ter sido apagado.")
+            } else {
+                Form {
+                    TextField("Título", text: $viewModel.title)
+                        .focused($titleFocused)
+                        .accessibilityIdentifier(A11yID.itemTitle)
 
-            TextField("Anotação (opcional)", text: $viewModel.note, axis: .vertical)
+                    TextField("Anotação (opcional)", text: $viewModel.note, axis: .vertical)
+                }
+            }
         }
         .navigationTitle(viewModel.screenTitle)
         .navigationBarTitleDisplayMode(.inline)
