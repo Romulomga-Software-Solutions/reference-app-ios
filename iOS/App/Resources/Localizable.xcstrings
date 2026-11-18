@@ -4,31 +4,76 @@
     "Ajustes" : {
 
     },
+    "Ano anterior" : {
+
+    },
     "Anotação (opcional)" : {
+
+    },
+    "Atualizado %@" : {
+
+    },
+    "Atualizando…" : {
+
+    },
+    "Baixando a lista de bancos" : {
+
+    },
+    "Bancos" : {
 
     },
     "Cancelar" : {
 
     },
+    "Conecte-se à internet para baixar a lista." : {
+
+    },
     "Enviar estatísticas de uso e falhas" : {
+
+    },
+    "Feriados" : {
+
+    },
+    "Feriados de %@" : {
+
+    },
+    "Feriados indisponíveis" : {
 
     },
     "Itens" : {
 
     },
+    "Lista indisponível" : {
+
+    },
     "Nada foi apagado. Feche o app pelo alternador e abra de novo." : {
 
     },
-    "Não foi possível abrir seus dados" : {
+    "Nenhum banco encontrado" : {
 
     },
-    "Não foi possível salvar. Tente de novo." : {
+    "Nenhum feriado" : {
 
     },
     "Nenhum item" : {
 
     },
+    "Nome ou código" : {
+
+    },
     "Novo item" : {
+
+    },
+    "Não foi possível abrir seus dados" : {
+
+    },
+    "Não foi possível atualizar: mostrando a cópia de %@" : {
+
+    },
+    "Não foi possível carregar. Tente de novo." : {
+
+    },
+    "Não foi possível salvar. Tente de novo." : {
 
     },
     "O arquivo ainda não está acessível." : {
@@ -37,16 +82,34 @@
     "O arquivo está acessível. Feche e abra o app para tentar de novo." : {
 
     },
+    "O servidor não lista feriados para este ano." : {
+
+    },
+    "Próximo ano" : {
+
+    },
     "Salvar" : {
+
+    },
+    "Sem conexão. Tente de novo quando a internet voltar." : {
+
+    },
+    "Sem conexão: mostrando a cópia de %@" : {
 
     },
     "Só dados técnicos e contagens. Nada do que você digita sai do aparelho." : {
 
     },
-    "Título" : {
+    "Tentar de novo" : {
+
+    },
+    "Tente outro nome ou código." : {
 
     },
     "Toque em + para criar o primeiro." : {
+
+    },
+    "Título" : {
 
     },
     "Verificar de novo" : {
