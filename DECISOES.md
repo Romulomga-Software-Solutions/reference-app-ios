@@ -476,6 +476,20 @@ Uma auditoria por leitura (sem build) apontou bugs e custos do molde. Conferido 
 - **Nos apps com banco** (Recibo Já, Canetto): o mesmo `AppLauncher` antes da primeira migração `.custom`. Se dois
   apps o repetirem igual, ele sobe para o CoreKitPersistence.
 
+## 32. Um enum de conteúdo por tela, sem genérico (18/11)
+
+- **A pergunta** (revisão do dono): Bancos e Feriados têm cada um um `enum Content`; um genérico (`ScreenContent<Value>`
+  com `notRead`, `loading`, `failed`, `empty`, `loaded`) não evitaria a repetição?
+- **Ficou um enum por tela.** Os casos são decisões da tela e não coincidem: Bancos distingue `needsConnection` (nunca
+  baixou e está sem rede) de `unavailable(ServerFailure)` e tem `noMatch` (a busca não achou) no lugar de `empty`. No
+  genérico, isso viraria `failed(.offline)` e `empty`, e a View passaria a escolher o texto olhando a falha e a busca:
+  decisão saindo da ViewModel, onde é testada. No Homer, das 23 telas com esse enum, menos da metade é só carregando,
+  carregado, vazio e falha (`locationDenied`, `mine`, `welcome`, `empty(term:)`…): o genérico deixaria dois jeitos de
+  escrever o estado da tela.
+- **O que já é genérico:** o valor com o status de carga e a falha (`Loadable` do CoreKit). O `Content` é a projeção dele
+  para a tela, de 5 a 8 linhas, com nomes que dizem o que ela mostra e um `switch` na View que obriga a desenhar cada
+  caso.
+
 ## Pendências fora do ReferenceApp
 
 - `CLAUDE.md` global, skill `novo-app-ios` (`SKILL.md` e `modelo/`) e os `ARQUITETURA.md`/`CLAUDE.md` de cada app:
