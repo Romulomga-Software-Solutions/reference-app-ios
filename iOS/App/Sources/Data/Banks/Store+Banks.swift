@@ -36,9 +36,11 @@ extension ReferenceAppStore {
 
         for dto in batch.records {
             if let record = byID[dto.ispb] {
-                record.code = dto.code
-                record.name = dto.name
-                record.fullName = dto.fullName ?? dto.name
+                // Only what changed: an assignment marks the record changed even with the same value, and a sync that
+                // brought nothing new would rewrite every row and wake the banks screen.
+                if record.code != dto.code { record.code = dto.code }
+                if record.name != dto.name { record.name = dto.name }
+                if record.fullName != dto.fullName ?? dto.name { record.fullName = dto.fullName ?? dto.name }
             } else {
                 context.insert(BankRecord(ispb: dto.ispb, code: dto.code, name: dto.name, fullName: dto.fullName ?? dto.name))
             }

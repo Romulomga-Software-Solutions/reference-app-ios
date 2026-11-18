@@ -257,6 +257,11 @@ Tela ──lê──▶ Banco (fonte da verdade) ◀──apply── SyncEngine
   leitura) e `resetState()`. A fila (`Outbox`) é o `ReferenceAppStore` (`Data/Sync/Store+Sync.swift`) sobre a tabela
   `PendingChangeRecord` do schema do app; o estado é a `SyncStateRecord`. As tabelas são do app, para uma versão do
   CoreKit nunca mexer na migração de ninguém.
+- **Onde o `apply` roda** (decisão 30): na thread principal, dentro do motor (a rede e o JSON já ficam fora dela). O
+  `apply` atribui só o campo que mudou: um sync sem novidade não grava nada e não acorda a tela. Medido no simulador:
+  300 registros, ~20 ms; 5 mil, ~230 ms no primeiro sync e ~50 ms num sync sem novidade; 20 mil, ~1 s. O teste
+  `Store+BanksPerformanceTests` segura o limite; um assunto que espera milhares de registros (catálogo de campo) move
+  as escritas para um `ModelActor` antes de nascer, com o `apply` `async` no CoreKit.
 - **O que o motor garante** (testado no CoreKit, com dublês):
   - um sync por vez, e quem chama junto espera a mesma rodada;
   - **envia antes de ler**, da mais antiga para a mais nova;
@@ -534,7 +539,7 @@ primeiro `SingleFlight` do esqueleto é o "Tentar de novo" de Feriados e Bancos 
 | Regra que só calcula, ou repetida em duas telas | `Domain/<Assunto>/` + teste em `Tests/Domain/<Assunto>/` | `domain/` + JUnit |
 | Extensão de um tipo do sistema | junto de quem usa; de dois ou mais, na pasta que combina com ela | idem |
 | Escrita ou busca no banco | `Data/<Assunto>/Store+<Assunto>.swift`, recebendo e devolvendo modelos de negócio e dizendo se deu certo (declarada na classe se o mock a sobrescreve); `@Model` novo que a tela lê entra no `StoreSubject` do assunto, com o teste que grava cada tipo | `data/<assunto>/` |
-| Campo novo no banco | congela a versão atual (cópia dos modelos dentro dela), cria a seguinte + estágio no `MigrationPlan`, aponta `CurrentSchema` para ela e testa a migração em disco (`Tests/Data/Store/MigrationTests.swift`); nunca editar uma versão publicada | migração do Room |
+| Campo novo no banco | congela a versão atual (cópia dos modelos dentro dela), cria a seguinte + estágio no `MigrationPlan`, aponta `CurrentSchema` para ela e testa a migração em disco (`Tests/Data/Store/MigrationTests.swift`); nunca editar uma versão publicada. Um estágio `.custom` que transforma dados exige antes a abertura do banco fora do `init` do `App`, medida num aparelho lento com um banco grande (decisão 31) | migração do Room |
 | Dados novos numa tela | campo novo no modelo de negócio (e no `@Model`, com nova versão do schema), lido pela ViewModel; `…Row` só se a tela precisar de outro formato | no `read` do `values` |
 | Assunto online (dado do servidor, em memória) | `Data/<Assunto>/<Assunto>Repository.swift` sobre `KeyedResource`/`PagedResource`, `SessionCache`, `sessionCaches.keep(...)` no container; `mapError: ServerFailure.map` (ver "Os três jeitos") | `data/<x>/`, `SnapshotCache`, `@IntoSet` |
 | Assunto meio a meio (servidor + banco) | `@Model` no schema; `Data/<Assunto>/Store+<Assunto>.swift` (leituras e o `apply` num save), `<Assunto>Sync.swift` (`SyncSubject`) e `<Assunto>Repository.swift` (banco + `SyncStatus` para a tela); o `SyncEngine` no container; gravação local com `queue(_:)` no mesmo save e `pushPending()` | `data/<x>/` + módulo `sync`, Worker do app |

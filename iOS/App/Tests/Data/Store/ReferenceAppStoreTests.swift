@@ -90,6 +90,20 @@ struct ReferenceAppStoreTests {
         #expect(reads.items == 4)
     }
 
+    /// A sync that brought nothing new writes nothing: the banks screen doesn't read again.
+    @Test func aSyncWithNothingNewLeavesTheBanksScreenAlone() async {
+        let reads = Reads(store: store)
+        defer { reads.stop() }
+        #expect(await eventually { reads.banks == 1 })
+        store.applyBanks(Self.banks(["1", "2"]), keeping: [], state: SyncState(), subject: "banks")
+        #expect(await eventually { reads.banks == 2 })
+
+        store.applyBanks(Self.banks(["1", "2"]), keeping: [], state: SyncState(syncedAt: .now), subject: "banks")
+        await settle()
+
+        #expect(reads.banks == 2)
+    }
+
     /// The default stream still follows every save, whatever it reads.
     @Test func theDefaultStreamFollowsEverySave() async {
         let reads = Reads(store: store)

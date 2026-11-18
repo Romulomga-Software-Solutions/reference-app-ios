@@ -437,6 +437,22 @@ Uma auditoria por leitura (sem build) apontou bugs e custos do molde. Conferido 
 - **Nos apps com SwiftData** (Recibo Já, Canetto): um `StoreSubject` por assunto, cada tela de lista com
   `values(of:)` e o teste do assunto. O Homer não tem banco: cada assunto já tem o próprio cache.
 
+## 30. O `apply` do sync fica na thread principal, medido (18/11)
+
+- **O relatório de 18/11** apontou que o motor do CoreKit roda o `apply` na thread principal, síncrono, e propôs
+  tornar o `apply` `async` no `SyncSubject` (CoreKit 0.2) para um dia movê-lo a um `ModelActor`.
+- **Medido** (simulador, banco em memória; num aparelho e com disco, mais lento): 300 bancos, 27 ms no primeiro sync;
+  5 mil, 231 ms; 20 mil, 953 ms. O sync **sem novidade** custava o mesmo que o com mudança (241 ms com 5 mil), porque
+  o `applyBanks` reescrevia todo campo, e a atribuição marca o registro mudado mesmo com o valor igual.
+- **O que entrou:** o `apply` atribui só o que mudou. O sync sem novidade caiu para ~50 ms com 5 mil (4 a 4,5 vezes
+  menos) e deixou de acordar a tela de Bancos (o contador do assunto não sobe). Um teste fixo
+  (`Store+BanksPerformanceTests`, 5 mil bancos) segura o limite: 1 s no primeiro sync, 250 ms no sem novidade.
+- **O que ficou para depois:** o `apply` `async` no CoreKit e o escritor em `ModelActor`. Nenhum assunto de hoje passa
+  de alguns centésimos de segundo (Bancos tem ~300). O primeiro assunto que esperar milhares de registros faz as duas
+  coisas antes de nascer, com a releitura das mudanças pendentes dentro da própria transação (a janela de corrida com
+  o `pendingWins` que o relatório descreveu).
+- **Nos apps:** todo `apply` (ou escrita em lote) atribui só o campo que mudou.
+
 ## Pendências fora do ReferenceApp
 
 - `CLAUDE.md` global, skill `novo-app-ios` (`SKILL.md` e `modelo/`) e os `ARQUITETURA.md`/`CLAUDE.md` de cada app:
