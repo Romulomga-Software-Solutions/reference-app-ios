@@ -31,8 +31,8 @@ struct BanksViewModelTests {
         let observing = Task { await viewModel.observe() }
         defer { observing.cancel() }
 
-        #expect(await eventually { viewModel.values.banks.count == 2 })
-        #expect(viewModel.statusLine?.hasPrefix("Atualizado") == true)
+        #expect(await eventually { viewModel.values.banks.count == 2 && !viewModel.values.status.isSyncing })
+        #expect(viewModel.statusLine.map { String(localized: $0) } == "Atualizado \(BanksViewModel.relative(now, to: now))")
     }
 
     @Test func theFirstOpeningOfflineSaysToConnect() async {
@@ -41,7 +41,7 @@ struct BanksViewModelTests {
         let observing = Task { await viewModel.observe() }
         defer { observing.cancel() }
 
-        #expect(await eventually { viewModel.content == .unavailable(.offline) })
+        #expect(await eventually { viewModel.content == .needsConnection })
     }
 
     /// Offline with a copy: the copy stays, and the line under it says how old it is.
@@ -55,7 +55,8 @@ struct BanksViewModelTests {
 
         await engine.sync()
 
-        #expect(await eventually { viewModel.statusLine?.hasPrefix("Sem conexão: mostrando a cópia de") == true })
+        let expected = "Sem conexão: mostrando a cópia de \(BanksViewModel.day(now))"
+        #expect(await eventually { viewModel.statusLine.map { String(localized: $0) } == expected })
         #expect(viewModel.values.banks.count == 2)
     }
 
@@ -72,6 +73,15 @@ struct BanksViewModelTests {
 
         viewModel.query = "nada assim"
         #expect(viewModel.content == .noMatch)
+    }
+
+    @Test func theServerFailingWithNothingShownIsUnavailable() async {
+        network.fail(BrasilAPI.banks, with: NetworkResponseError.internalServerError(nil))
+        let (viewModel, _) = make()
+        let observing = Task { await viewModel.observe() }
+        defer { observing.cancel() }
+
+        #expect(await eventually { viewModel.content == .unavailable(.server) })
     }
 
     @Test func aFailedRefreshWithTheListOnScreenSaysSo() async {

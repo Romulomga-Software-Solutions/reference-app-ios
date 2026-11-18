@@ -17,6 +17,17 @@ struct BanksView: View {
             .task { await viewModel.observe() }
     }
 
+    private var retryButton: some View {
+        Button {
+            Task { await viewModel.retry() }
+        } label: {
+            Label("Tentar de novo", systemImage: Symbol.retry)
+        }
+        .disabled(viewModel.retrying.isRunning)
+        .padding(.bottom, DSSpacing.xl)
+        .accessibilityIdentifier(A11yID.retry)
+    }
+
     @ViewBuilder
     private var content: some View {
         switch viewModel.content {
@@ -24,19 +35,15 @@ struct BanksView: View {
             ProgressView("Baixando a lista de bancos")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-        case .unavailable(let failure):
-            DSEmptyState(systemImage: Symbol.offline, title: "Lista indisponível", message: viewModel.unavailableMessage(failure))
+        case .needsConnection:
+            DSEmptyState(systemImage: Symbol.offline, title: "Lista indisponível", message: "Conecte-se à internet para baixar a lista.")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .overlay(alignment: .bottom) {
-                    Button {
-                        Task { await viewModel.retry() }
-                    } label: {
-                        Label("Tentar de novo", systemImage: Symbol.retry)
-                    }
-                    .disabled(viewModel.retrying.isRunning)
-                    .padding(.bottom, DSSpacing.xl)
-                    .accessibilityIdentifier(A11yID.retry)
-                }
+                .overlay(alignment: .bottom) { retryButton }
+
+        case .unavailable(let failure):
+            DSEmptyState(systemImage: Symbol.offline, title: "Lista indisponível", message: failure.message)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .overlay(alignment: .bottom) { retryButton }
 
         case .noMatch:
             DSEmptyState(systemImage: Symbol.search, title: "Nenhum banco encontrado", message: "Tente outro nome ou código.")

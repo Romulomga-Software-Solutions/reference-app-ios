@@ -321,6 +321,8 @@ Cada item cita o commit do TesteApp (`git show <hash>`).
     e só então o assunto grava), dados e cursor num save só, a fila é gravada pelo store do app no mesmo save do
     registro, e o Worker do Android é do app (o WorkManager cria pela classe).
   - Cada regra provada por mutação nas duas plataformas.
+  - iOS 0.1.14 / Android 0.1.13: um `sync()` que entrava numa rodada só de envio (`pushPending`) voltava sem ler;
+    achado na revisão final, corrigido com teste que falhava antes.
 - **No esqueleto:** abas Feriados (online) e Bancos (meio a meio, só leitura), `SchemaV2` com `BankRecord`,
   `SyncStateRecord` e `PendingChangeRecord` (acréscimo ao plano: a fila sobre o SwiftData, com teste em disco, mesmo
   sem os Bancos enfileirarem, para não precisar de um V3 depois), `ServerFailure`, `SampleNetwork`, `--offline`, o

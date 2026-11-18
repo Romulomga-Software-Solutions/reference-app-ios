@@ -3,7 +3,6 @@ import CoreKitSync
 import DSKit
 import Foundation
 import Observation
-import SwiftUI
 
 /// The banks, read from the database (the "offline-first" way): the list is there even without a connection, and the
 /// sync engine feeds it. Opening the screen asks for a sync when the copy is older than a day; pulling it, always.
@@ -20,7 +19,10 @@ final class BanksViewModel {
         /// Never synced and on its way.
         case loading
 
-        /// Never synced, and the last try failed: nothing to show yet.
+        /// Never synced and no connection: the way out is the connection.
+        case needsConnection
+
+        /// Never synced, and the server failed: nothing to show yet.
         case unavailable(ServerFailure)
 
         case noMatch
@@ -56,31 +58,37 @@ final class BanksViewModel {
 
         if !values.banks.isEmpty { return .noMatch }
 
-        if let failure = values.status.lastFailure, !values.status.isSyncing { return .unavailable(failure) }
+        if let failure = values.status.lastFailure, !values.status.isSyncing {
+            return failure == .offline ? .needsConnection : .unavailable(failure)
+        }
 
         return .loading
     }
 
     /// Under the list: how old the copy is, or why it is not newer.
-    var statusLine: String? {
+    var statusLine: LocalizedStringResource? {
         let status = values.status
 
         guard let syncedAt = status.syncedAt else { return nil }
 
-        if status.isSyncing { return String(localized: "Atualizando…") }
+        if status.isSyncing { return "Atualizando…" }
 
-        let day = syncedAt.formatted(.dateTime.day().month(.twoDigits))
+        let day = Self.day(syncedAt)
 
         switch status.lastFailure {
-        case .offline: return String(localized: "Sem conexão: mostrando a cópia de \(day)")
-        case .server: return String(localized: "Não foi possível atualizar: mostrando a cópia de \(day)")
-        case nil: return String(localized: "Atualizado \(syncedAt.formatted(.relative(presentation: .named, unitsStyle: .wide)))")
+        case .offline: return "Sem conexão: mostrando a cópia de \(day)"
+        case .server: return "Não foi possível atualizar: mostrando a cópia de \(day)"
+        case nil: return "Atualizado \(Self.relative(syncedAt, to: now()))"
         }
     }
 
-    /// What the empty screen says when the list never came: offline, the way out is the connection.
-    func unavailableMessage(_ failure: ServerFailure) -> LocalizedStringKey {
-        failure == .offline ? "Conecte-se à internet para baixar a lista." : failure.message
+    static func day(_ date: Date) -> String {
+        date.formatted(.dateTime.day().month(.twoDigits))
+    }
+
+    /// "há 3 horas", against the injected clock (the system's `.relative` style reads the real one).
+    static func relative(_ date: Date, to now: Date) -> String {
+        RelativeDateTimeFormatter().localizedString(for: date, relativeTo: now)
     }
 
     // MARK: - Actions
