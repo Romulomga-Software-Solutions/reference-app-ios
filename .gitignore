@@ -10,3 +10,6 @@ iOS/App/Resources/GoogleService-Info.plist
 fastlane/.env*
 fastlane/report.xml
 build/
+
+# Xcode per-user state (the workspace one too)
+**/xcuserdata/
