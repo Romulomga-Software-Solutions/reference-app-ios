@@ -18,6 +18,16 @@ struct MainTabView: View {
             }
             .accessibilityIdentifier(A11yID.tabItems)
 
+            NavigationTab(.holidays, screen: screen) {
+                Label("Feriados", systemImage: Symbol.holidaysTab)
+            }
+            .accessibilityIdentifier(A11yID.tabHolidays)
+
+            NavigationTab(.banks, screen: screen) {
+                Label("Bancos", systemImage: Symbol.banksTab)
+            }
+            .accessibilityIdentifier(A11yID.tabBanks)
+
             NavigationTab(.settings, screen: screen) {
                 Label("Ajustes", systemImage: Symbol.settingsTab)
             }

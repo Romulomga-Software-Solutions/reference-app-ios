@@ -7,11 +7,11 @@ enum StoreFactory {
     static let fileName = "TesteApp.store"
 
     static func open(forceDegraded: Bool) -> StoreOpening {
-        PersistentStore.open(SchemaV1.self, migrationPlan: MigrationPlan.self, location: try location(), forceDegraded: forceDegraded)
+        PersistentStore.open(CurrentSchema.self, migrationPlan: MigrationPlan.self, location: try location(), forceDegraded: forceDegraded)
     }
 
     static func isReachable() -> Bool {
-        PersistentStore.locationIsReachable(SchemaV1.self, location: try location())
+        PersistentStore.locationIsReachable(CurrentSchema.self, location: try location())
     }
 
     static func location() throws -> StoreLocation {
@@ -22,7 +22,7 @@ enum StoreFactory {
     #if DEBUG
     /// A fresh database in memory, for the preview container and the tests' store.
     static func inMemory() -> ModelContainer {
-        guard case .healthy(let container) = PersistentStore.open(SchemaV1.self, migrationPlan: MigrationPlan.self, location: .inMemory) else {
+        guard case .healthy(let container) = PersistentStore.open(CurrentSchema.self, migrationPlan: MigrationPlan.self, location: .inMemory) else {
             preconditionFailure("an in-memory store always opens")
         }
 

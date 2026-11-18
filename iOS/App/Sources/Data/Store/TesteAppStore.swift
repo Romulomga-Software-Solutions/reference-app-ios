@@ -11,7 +11,8 @@ import SwiftData
 /// told to fail (`Tests/Mocks/TesteAppStoreMock.swift`).
 ///
 /// This file holds what every subject uses: saving and the values stream. The lookups, the writes and the conversion of
-/// each subject live in its folder in `Data/`, one file each (`Data/Items/Store+Items.swift`). A method the tests' mock overrides is declared here,
+/// each subject live in its folder in `Data/`, one file each (`Data/Items/Store+Items.swift`, `Data/Banks/Store+Banks.swift`,
+/// the outbox in `Data/Sync/Store+Sync.swift`). A method the tests' mock overrides is declared here,
 /// in the class: Swift can't override a method declared in an extension.
 @MainActor
 @Observable
@@ -42,6 +43,11 @@ class TesteAppStore {
             reportSaveFailure(error)
             return false
         }
+    }
+
+    /// `save()` for callers that throw (the sync engine's outbox): the same save, failing as `SaveFailed`.
+    func saveOrThrow() throws {
+        guard save() else { throw SaveFailed() }
     }
 
     /// A failed save undoes what was half done (so trying again doesn't duplicate it) and records the error (CoreKit sends

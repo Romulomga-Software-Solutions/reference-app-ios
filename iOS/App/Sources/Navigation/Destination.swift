@@ -14,6 +14,8 @@ enum Destination: DeepLinkDestination {
 
     // Tabs
     case items
+    case holidays
+    case banks
     case settings
 
     // Items
@@ -26,6 +28,8 @@ enum Destination: DeepLinkDestination {
     var tab: Destination? {
         switch self {
         case .items, .itemEditor: .items
+        case .holidays: .holidays
+        case .banks: .banks
         case .settings: .settings
         }
     }
@@ -34,7 +38,7 @@ enum Destination: DeepLinkDestination {
     var presentation: NavigationType {
         switch self {
         case .itemEditor: .sheet
-        case .items, .settings: .push
+        case .items, .holidays, .banks, .settings: .push
         }
     }
 
@@ -55,6 +59,8 @@ enum Destination: DeepLinkDestination {
     var routeName: String {
         switch self {
         case .items: "items"
+        case .holidays: "holidays"
+        case .banks: "banks"
         case .settings: "settings"
         case .itemEditor: "item_editor"
         }
@@ -70,6 +76,12 @@ enum Destination: DeepLinkDestination {
         switch destination {
         case .items:
             ItemListView(viewModel: ItemListViewModel(store: dependencies.store))
+
+        case .holidays:
+            HolidaysView(viewModel: HolidaysViewModel(repository: dependencies.holidays, now: Date.init))
+
+        case .banks:
+            BanksView(viewModel: BanksViewModel(repository: dependencies.banks, now: Date.init))
 
         case .settings:
             SettingsView(viewModel: SettingsViewModel(settings: dependencies.settings, analytics: dependencies.analytics))

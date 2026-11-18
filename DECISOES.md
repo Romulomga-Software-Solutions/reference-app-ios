@@ -305,6 +305,31 @@ Cada item cita o commit do TesteApp (`git show <hash>`).
 - **Por quê:** o dono apontou que o CoreKit vai além do Homer; eu tinha avaliado a API da rede pelo uso do Homer.
 - **Nos apps:** nada muda até a migração; depois, cada app sobe de versão e usa o que precisar.
 
+## 25. Os três jeitos de um assunto: offline, online e meio a meio
+
+- **Pedido do dono (17/11):** uma tela que use a rede; depois, tratar no esqueleto os três jeitos de um assunto, com o
+  sync completo descrito, mas a demonstração do meio a meio só de leitura (opção A: nenhuma API pública aceita gravação
+  sem conta).
+- **CoreKit:**
+  - iOS 0.1.12 / Android 0.1.11: os blocos de cache do Homer (`KeyedResource`, `PagedResource`, `SessionCache`,
+    `SessionCaches`, `Loadable`/`LoadStatus`), com a falha do app no lugar do `DomainError` (`mapError`, `nil` =
+    cancelamento).
+  - iOS 0.1.13 / Android 0.1.12: `CoreKitSync` e o módulo `sync` (fila do app, `SyncEngine`, `BackgroundSync` no iOS,
+    `SyncWork` no Android). O desenho segue o guia offline-first do Android e o Now in Android; no iOS a Apple não tem
+    guia para servidor próprio (o CloudKit só sincroniza com o iCloud, o histórico do SwiftData exige iOS 18).
+  - Ajustes de contrato antes de escrever o motor: a leitura não grava direto (o motor filtra o que tem envio esperando
+    e só então o assunto grava), dados e cursor num save só, a fila é gravada pelo store do app no mesmo save do
+    registro, e o Worker do Android é do app (o WorkManager cria pela classe).
+  - Cada regra provada por mutação nas duas plataformas.
+- **No esqueleto:** abas Feriados (online) e Bancos (meio a meio, só leitura), `SchemaV2` com `BankRecord`,
+  `SyncStateRecord` e `PendingChangeRecord` (acréscimo ao plano: a fila sobre o SwiftData, com teste em disco, mesmo
+  sem os Bancos enfileirarem, para não precisar de um V3 depois), `ServerFailure`, `SampleNetwork`, `--offline`, o
+  segundo plano com as duas chaves no `project.yml`, duas regras novas no teste de arquitetura.
+- **Por quê:** todo app novo nasce do esqueleto; um app com servidor encontra pronto o jeito certo do assunto dele.
+- **Risco aceito:** o envio do sync só roda contra dublês até o primeiro app com backend.
+- **Nos apps:** Homer troca os blocos dele pelos do CoreKit na migração (o `DomainError.map` vira o `mapError`, e o
+  `endingSessionOnAuthFailure` fica no app). Nenhum app usa o sync ainda.
+
 ## 13. Textos e localização (documentado nesta revisão; sem mudança de código)
 
 - **Regra (recomendada ao dono; ele pediu para documentar tudo, vetar se não concordar):** o String Catalog é o

@@ -65,6 +65,11 @@ struct ArchitectureTests {
             "Domain/C/CRule.swift": ("func save(in store: TesteAppStore) {}", "domain rule reaches beyond Foundation"),
             "Features/G/GView.swift": ("Label(\"Novo\", systemImage: \"plus\")", "SF Symbol named outside DesignSystem/Symbol.swift"),
             "Data/Catch.swift": ("do { try run() } catch { }", "empty catch"),
+            "Features/H/HViewModel.swift": ("import CoreKitNetwork", "network imported outside Data/ and App/"),
+            "Navigation/Planted.swift": ("import CoreKitNetwork", "network imported outside Data/ and App/"),
+            "Features/I/IViewModel.swift": ("private let engine: SyncEngine<BanksSync, ServerFailure>", "screen reaches the sync engine, a cache block or the network"),
+            "Features/J/JView.swift": ("let cache = KeyedResource<Int, String, ServerFailure>(mapError: { _ in nil }) { _ in \"\" }", "screen reaches the sync engine, a cache block or the network"),
+            "Features/K/KViewModel.swift": ("init(network: any NetworkServing) {}", "screen reaches the sync engine, a cache block or the network"),
         ]
 
         let found = try Self.check(Self.rules(models: ["ItemRecord"]), on: planted.mapValues { $0.code })
@@ -86,6 +91,9 @@ struct ArchitectureTests {
             "Data/Items/Store+Items.swift": "extension ItemRecord { var item: Item }\n",
             "Domain/Items/ItemTitle.swift": "import Foundation\nstatic func isValid(_ text: String, at date: Date) -> Bool { true }\n",
             "Navigation/Destination.swift": "PlantedView(viewModel: PlantedViewModel(store: store))\n",
+            "Features/B/BViewModel.swift": "import CoreKitSync\nprivate(set) var status: SyncStatus<ServerFailure>\nvar holidays: Loadable<[Holiday], ServerFailure>\n",
+            "Data/Holidays/HolidaysRepository.swift": "import CoreKitNetwork\nprivate let resource: KeyedResource<Int, [Holiday], ServerFailure>\n",
+            "App/DependencyContainer/DependencyContainer+Live.swift": "import CoreKitNetwork\nlet engine: SyncEngine<BanksSync, ServerFailure>\n",
         ])
 
         #expect(found.isEmpty, Comment(rawValue: "\n" + found.joined(separator: "\n")))
@@ -187,6 +195,19 @@ struct ArchitectureTests {
                 "notification posted or observed outside Services/",
                 files: { !$0.hasPrefix("Services/") },
                 forbidding: #"NotificationCenter\.default\.(post|addObserver)|\.addObserver\(forName:|\.post\(name:"#
+            ),
+            // The server is `Data/`'s: the repositories talk to it, the composition root builds it. A screen gets values
+            // (`Loadable`, `SyncStatus`) and asks its repository; it never holds the engine, a cache block or the
+            // network, and nothing else imports the network.
+            ArchitectureRule(
+                "network imported outside Data/ and App/",
+                files: { !$0.hasPrefix("Data/") && !$0.hasPrefix("App/") },
+                forbidding: #"^import CoreKitNetwork\b"#
+            ),
+            ArchitectureRule(
+                "screen reaches the sync engine, a cache block or the network",
+                files: { isView($0) || isViewModel($0) },
+                forbidding: #"\b(SyncEngine|KeyedResource|PagedResource|SessionCaches|Outbox|BackgroundSync|NetworkServing|NetworkService)\b"#
             ),
             ArchitectureRule("Combine or ObservableObject", files: { _ in true }, forbidding: #"^import Combine\b|\bObservableObject\b|@Published\b"#),
             ArchitectureRule("empty catch", files: { _ in true }, forbidding: #"catch\s*\{\s*\}"#),

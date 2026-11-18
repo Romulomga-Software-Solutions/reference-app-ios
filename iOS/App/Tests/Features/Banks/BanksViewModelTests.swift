@@ -1,0 +1,90 @@
+import CoreKitNetwork
+import CoreKitSync
+import CoreKitTesting
+import Foundation
+import Testing
+@testable import TesteApp
+
+/// `BanksViewModel` (`Features/Banks/`): what is the view model's (the state the screen draws, the search, the status
+/// line, the toast). What a sync writes is `BanksSync`'s; when it runs, the engine's and `BanksRepository`'s.
+@MainActor
+struct BanksViewModelTests {
+    private let store = TesteAppStoreMock()
+    private let network = NetworkServingMock()
+    private let now = Date(timeIntervalSince1970: 1_781_524_800)
+
+    private static let banks = """
+        [{"ispb":"00000000","name":"BCO DO BRASIL S.A.","code":1,"fullName":"Banco do Brasil S.A."},
+         {"ispb":"60701190","name":"ITAÚ UNIBANCO S.A.","code":341,"fullName":"Itaú Unibanco S.A."}]
+        """
+
+    private func make() -> (BanksViewModel, SyncEngine<BanksSync, ServerFailure>) {
+        let engine = SyncEngine(subject: BanksSync(store: store, network: network), outbox: store, mapError: ServerFailure.map, now: { [now] in now })
+        return (BanksViewModel(repository: BanksRepository(store: store, engine: engine), now: { [now] in now }), engine)
+    }
+
+    @Test func theFirstOpeningDownloadsTheListAndShowsIt() async {
+        network.answer(BrasilAPI.banks, with: Self.banks)
+        let (viewModel, _) = make()
+        #expect(viewModel.content == .loading)
+
+        let observing = Task { await viewModel.observe() }
+        defer { observing.cancel() }
+
+        #expect(await eventually { viewModel.values.banks.count == 2 })
+        #expect(viewModel.statusLine?.hasPrefix("Atualizado") == true)
+    }
+
+    @Test func theFirstOpeningOfflineSaysToConnect() async {
+        network.fail(BrasilAPI.banks, with: NetworkMonitorError.notConnected)
+        let (viewModel, _) = make()
+        let observing = Task { await viewModel.observe() }
+        defer { observing.cancel() }
+
+        #expect(await eventually { viewModel.content == .unavailable(.offline) })
+    }
+
+    /// Offline with a copy: the copy stays, and the line under it says how old it is.
+    @Test func offlineWithACopyShowsItAndSaysFromWhen() async {
+        network.answer(BrasilAPI.banks, with: Self.banks)
+        let (viewModel, engine) = make()
+        await engine.sync()
+        network.fail(BrasilAPI.banks, with: NetworkMonitorError.notConnected)
+        let observing = Task { await viewModel.observe() }
+        defer { observing.cancel() }
+
+        await engine.sync()
+
+        #expect(await eventually { viewModel.statusLine?.hasPrefix("Sem conexão: mostrando a cópia de") == true })
+        #expect(viewModel.values.banks.count == 2)
+    }
+
+    @Test func theSearchFiltersAndSaysWhenNothingMatches() async {
+        network.answer(BrasilAPI.banks, with: Self.banks)
+        let (viewModel, engine) = make()
+        await engine.sync()
+        let observing = Task { await viewModel.observe() }
+        defer { observing.cancel() }
+        #expect(await eventually { viewModel.values.banks.count == 2 })
+
+        viewModel.query = "itau"
+        #expect(viewModel.content == .banks(viewModel.values.banks.filter { $0.code == 341 }))
+
+        viewModel.query = "nada assim"
+        #expect(viewModel.content == .noMatch)
+    }
+
+    @Test func aFailedRefreshWithTheListOnScreenSaysSo() async {
+        network.answer(BrasilAPI.banks, with: Self.banks)
+        let (viewModel, engine) = make()
+        await engine.sync()
+        let observing = Task { await viewModel.observe() }
+        defer { observing.cancel() }
+        #expect(await eventually { viewModel.values.banks.count == 2 })
+        network.fail(BrasilAPI.banks, with: NetworkResponseError.internalServerError(nil))
+
+        await viewModel.refresh()
+
+        #expect(viewModel.notice == .refreshFailed(.server))
+    }
+}

@@ -8,7 +8,14 @@ enum Symbol {
     static let noItems = "tray"
     static let storeUnavailable = "externaldrive.badge.exclamationmark"
     static let retry = "arrow.clockwise"
+    static let holidaysTab = "calendar"
+    static let banksTab = "building.columns.fill"
+    static let previous = "chevron.left"
+    static let next = "chevron.right"
+    static let offline = "wifi.slash"
+    static let noHolidays = "calendar.badge.exclamationmark"
+    static let search = "magnifyingglass"
 
     /// Every name above, for the test.
-    static let all = [itemsTab, settingsTab, add, noItems, storeUnavailable, retry]
+    static let all = [itemsTab, settingsTab, add, noItems, storeUnavailable, retry, holidaysTab, banksTab, previous, next, offline, noHolidays, search]
 }

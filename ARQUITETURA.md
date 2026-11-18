@@ -181,16 +181,111 @@ guarda a lista "dela": lê o store, que entrega modelos de negócio (`Item`).
 - **Protocolo só onde há troca real.** O store é a classe concreta: o mock dos testes é uma subclasse sobre um banco em
   memória com falha injetável. O analytics é o `AnalyticsClient` do CoreKit (`Analytics.shared` no app, `RecordingAnalyticsClient` nos testes).
 - **Outro processo gravando** (widget, App Intent): escute também `.NSPersistentStoreRemoteChange` no store.
-- **Quando entrar dado de rede** (plano; o esqueleto não tem): um repositório por assunto em `Data/<Assunto>/`, cache em
-  memória sobre os blocos `KeyedResource`/`PagedResource`, cada um um `SessionCache` (`snapshot(_:)` + `clear()`, com
-  `values(_:)` de graça) montado no container dentro de `sessionCaches.keep(...)`, e o `SessionCaches.clear()` em todo
-  fim de sessão. Carga idempotente no `observe()`, `refresh()` no `.refreshable` e no "Tentar de novo", gravação
-  servidor primeiro e depois o cache, `invalidate()` em ação não repetível que deu timeout. Hoje o
-  exemplo pronto é o do Homer (`~/homer.app.ios/Apps/Homer/Homer/Data/Cache/` e `Data/Session/`), com os testes de
-  completude; o que for comum sobe para o CoreKit.
+- **Dado de servidor:** ver "Os três jeitos de um assunto", logo abaixo. O banco desta seção é o jeito offline.
 - **Android (plano):** o mesmo desenho em `Flow`: o Room entrega o fluxo, `values(read) =
   snapshot.map(read).distinctUntilChanged()`, a ViewModel monta `values(::read).onStart { load() }` com
   `stateInScreen`.
+
+## Os três jeitos de um assunto
+
+Cada assunto do app escolhe onde o dado mora, e **o app pode ter os três**. O esqueleto mostra um de cada, numa aba
+cada: **Itens** (offline), **Feriados** (online, BrasilAPI) e **Bancos** (meio a meio, BrasilAPI).
+
+| | Offline (Itens) | Online (Feriados) | Meio a meio, offline-first (Bancos) |
+|---|---|---|---|
+| Fonte da verdade | o banco do aparelho | o servidor | o servidor, com cópia completa no banco do aparelho |
+| O que a tela lê | o banco (`store.values`) | o cache em memória (`repository.values`) | **o banco**, sempre (`repository.values`) |
+| Sem internet | tudo funciona | o que já veio nesta sessão; o resto é erro com "Tentar de novo" | tudo funciona; gravações esperam na fila |
+| Fechou o app | fica | some | fica |
+| Gravar | no banco | servidor primeiro, depois o cache | no banco e na fila, na mesma transação; o motor envia depois |
+| Peças | `TesteAppStore` | `KeyedResource`/`PagedResource` + `SessionCache` (CoreKit) | `SyncEngine` + `SyncSubject` + `Outbox` (CoreKitSync) |
+| Fim de sessão | — | `sessionCaches.clear()` | `engine.reset()` (fila e cursor) + o app apaga os dados |
+| Custo | baixo | médio | alto: fila, reenvio, conflito |
+
+**Regra de escolha:** por assunto. Na dúvida, offline. Online quando o dado é do servidor e uma cópia velha não serve
+(o feed, o perfil de outra pessoa, um feriado do ano). Meio a meio só com necessidade real, escrita no `DECISOES.md`
+do app: o dado é do servidor **e** precisa funcionar sem internet e sobreviver a fechar o app (um catálogo usado em
+campo, um app que coleta e envia depois).
+
+**O que é igual nos três:** a tela e a ViewModel. A ViewModel pinta o primeiro quadro no `init` com o valor atual,
+o `observe()` faz a carga idempotente (nada, `load(chave)` ou `syncIfStale()`) e depois `for await` no fluxo do
+repositório; a View tem só `.task { await viewModel.observe() }`. Puxar para atualizar e "Tentar de novo" chamam
+`refresh()`, e o "Tentar de novo" passa por `SingleFlight`. A falha que a tela vê é o `ServerFailure` do app
+(`.offline`, `.server`), nunca um `URLError`. **Só `Data/` muda.**
+
+### Online (Feriados)
+
+- `Data/Holidays/HolidaysRepository.swift`: um `KeyedResource<Int, [Holiday], ServerFailure>` com o ano como chave,
+  a chamada à rede e a conversão do DTO. É um `SessionCache` (`snapshot(_:)` + `clear()`), montado no container dentro
+  de `sessionCaches.keep(...)`.
+- O que o bloco garante (testado no CoreKit, não no app): uma busca por chave para quem pede junto, a busca sobrevive
+  à tela, voltar não pede de novo, falha com nada na tela vira `.failed`, falha com dado na tela mantém o dado e devolve
+  o erro para um aviso, gravação e `clear()` descartam resposta velha.
+- O `mapError` é o `ServerFailure.map`: **devolve `nil` para cancelamento**, inclusive o `NetworkClientError.requestCancelled`
+  do CoreKitNetwork, senão uma requisição cancelada vira erro na tela.
+- Gravação num assunto online: servidor primeiro, depois `set` no cache; ação não repetível que estourou o tempo faz
+  `invalidate()` e relê, nunca remenda. Lista paginada: `PagedResource`.
+
+### Meio a meio (Bancos): o sync completo
+
+O desenho é o do guia "offline-first" do Android e do Now in Android, igual nas duas plataformas (iOS: `CoreKitSync`;
+Android: módulo `sync` do CoreKit-Android, sobre o WorkManager).
+
+```
+Tela ──lê──▶ Banco (fonte da verdade) ◀──apply── SyncEngine ──pull/push──▶ Servidor
+  │                    ▲                              ▲
+  └──grava──▶ registro + PendingChange (mesmo save) ──┘ pushPending()
+```
+
+- **O que o app escreve** (`Data/<Assunto>/`): um `SyncSubject` (`BanksSync`) com `pull(since:)` (devolve um
+  `PullBatch`: as mudanças desde o cursor, ou a lista inteira, `.fullList`), `apply(_:keeping:state:)` (grava dados **e**
+  `SyncState` num save só, então o cursor nunca anda sem os dados), `push(_:)` (o padrão recusa: assunto só de
+  leitura) e `resetState()`. A fila (`Outbox`) é o `TesteAppStore` (`Data/Sync/Store+Sync.swift`) sobre a tabela
+  `PendingChangeRecord` do schema do app; o estado é a `SyncStateRecord`. As tabelas são do app, para uma versão do
+  CoreKit nunca mexer na migração de ninguém.
+- **O que o motor garante** (testado no CoreKit, com dublês):
+  - um sync por vez, e quem chama junto espera a mesma rodada;
+  - **envia antes de ler**, da mais antiga para a mais nova;
+  - cada mudança leva um id gerado no aparelho, chave de idempotência no servidor; uma falha no caminho conta a
+    tentativa, mantém a fila em ordem, para a rodada e agenda outra com espera crescente (`SyncRetry`);
+  - uma recusa de vez (`PushOutcome.rejected`) marca a mudança e **segura as seguintes do mesmo registro** até o app
+    resolver (largar ou limpar a recusa);
+  - conflito: com `ConflictPolicy.pendingWins` (padrão) a leitura não toca no registro com envio esperando, a mudança
+    local vai primeiro e o servidor decide (a última gravação vence pela ordem do servidor); com `.serverWins` o
+    servidor substitui e a fila do registro sai. Uma lista inteira apaga o que não traz, menos esses registros.
+    Remoção local é lápide (`PendingChange.Kind.delete`; as leituras do app escondem o registro) até a confirmação;
+  - `SyncStatus` observável: última sincronização, se está rodando, envios pendentes e recusados, última falha;
+  - `reset()` no logout: fila e cursor saem, e uma rodada a caminho termina sem gravar.
+- **Gravar** num assunto com envio: o store do app grava o registro e insere o `PendingChange` com `queue(_:)` **no
+  mesmo save**; depois chama `engine.pushPending()`. Os Bancos só leem, então o esqueleto não grava; a fila tem testes
+  em disco (`Store+SyncTests`: ordem, cada resultado salvo, e o que estava na fila continua lá quando o banco reabre).
+- **Quando sincroniza:** ao abrir a tela se a cópia tem mais de 24 h (`BanksRepository.syncIfStale()`), ao puxar,
+  quando a rede volta (`engine.follow(connectivity:)`, ligado no `+Live`), logo depois de uma gravação local (só o
+  envio), e em segundo plano como extra.
+- **A tela** lê o banco e o `SyncStatus` num fluxo só (`BanksRepository.values`): "Atualizado há 3 h", "Sem conexão:
+  mostrando a cópia de 15/11", e, na primeira abertura sem internet, "Conecte-se à internet para baixar a lista". A
+  busca é local (`BankSearch`, em `Domain/`).
+- **Segundo plano no iOS:** `BackgroundSync.register(identifier:)` no `+Live`, antes do fim da abertura. Precisa de
+  duas chaves no `Info.plist` (no `project.yml`): `UIBackgroundModes` com `fetch` (a capability Background Modes,
+  "Background fetch") e o id em `BGTaskSchedulerPermittedIdentifiers`. **Registrar um id que o plist não lista derruba o
+  app**; por isso o CoreKit confere antes e, sem as chaves, não registra e só avisa no log. Não é garantido: o sistema
+  decide quando (talvez nunca), o usuário desliga em Ajustes, o Modo Pouca Energia suspende; o desenho não depende
+  dele. Para testar no simulador: pause no depurador e rode
+  `e -l objc -- (void)[[BGTaskScheduler sharedScheduler] _simulateLaunchForTaskWithIdentifier:@"com.romulomga.testeapp.sync"]`.
+- **Segundo plano no Android:** nada no manifesto. O Worker é do app (o WorkManager cria pela classe): um
+  `CoroutineWorker` que devolve `engine.runAsWork()`, agendado com `SyncWork.enqueuePeriodic`/`enqueueNow` (único por
+  nome, só com rede, espera crescente) e cancelado com `SyncWork.cancel` no logout.
+- **Riscos:** o envio só foi provado contra dublês (nenhum app tem servidor que aceite gravação ainda): o primeiro app
+  com backend é o primeiro uso real, e vai encontrar o que o dublê não simula (formato de erro, ordem do servidor,
+  idempotência de verdade). O segundo plano do iOS não é garantido. O schema ganha duas tabelas que todo assunto
+  sincronizado divide.
+
+### A rede
+
+`NetworkService` do CoreKitNetwork, montado no `+Live` com o monitor de rede (`--offline` troca por um que diz "sem
+rede"). Previews, `--uitests` e o app que hospeda os testes usam o `SampleNetwork` (respostas fixas, a mesma
+decodificação), e nada sai do aparelho. Os testes usam o `NetworkServingMock` (`Tests/Mocks/`): resposta ou erro por
+caminho e um portão para segurar uma requisição. `import CoreKitNetwork` só em `Data/` e `App/`.
 
 ## Telas e ViewModels
 
@@ -328,14 +423,17 @@ iOS/
     │                               +Launch); nenhuma tela além da RootView (o teste de arquitetura barra)
     ├── Sources/Navigation          Destination (as rotas, o resolve que monta cada tela, storeRecovery()) e MainTabView (a
     │                               casca das abas); só aqui se monta ViewModel. App grande: + Navigation/<Feature>Navigation
-    ├── Sources/Features            <Feature>/<Tela>View + <Tela>ViewModel (feature de uma tela: Settings, StoreRecovery) ou
-    │                               <Feature>/<Tela>/ (duas ou mais: Items/ItemList, Items/ItemEditor); só telas, cada uma com ViewModel:
-    │                               Items, Settings, StoreRecovery
-    ├── Sources/Domain              <Assunto>/: modelos de negócio (struct Item) e regras (ItemTitle); só Foundation
+    ├── Sources/Features            <Feature>/<Tela>View + <Tela>ViewModel (feature de uma tela: Holidays, Banks, Settings,
+    │                               StoreRecovery) ou <Feature>/<Tela>/ (duas ou mais: Items/ItemList, Items/ItemEditor);
+    │                               só telas, cada uma com ViewModel
+    ├── Sources/Domain              <Assunto>/: modelos de negócio (Item, Holiday, Bank) e regras (ItemTitle, BankSearch);
+    │                               só Foundation
     ├── Sources/DesignSystem        o visual que não é tela: Symbol (ícones), Notices (avisos comuns) e Components/
     │                               (views de duas telas ou mais); só o que se justifica (ver "Extensões")
-    ├── Sources/Data                Store/ (TesteAppStore, Schema, StoreFactory) e Items/Store+Items: os dados do negócio;
-    │                               só pastas na raiz; não importa SwiftUI, DSKit nem UIKit
+    ├── Sources/Data                Store/ (TesteAppStore, Schema, StoreFactory), Items/Store+Items (offline),
+    │                               Holidays/HolidaysRepository (online), Banks/ (Store+Banks, BanksSync, BanksRepository:
+    │                               meio a meio), Sync/Store+Sync (a fila e o estado do sync), Network/ (ServerFailure,
+    │                               BrasilAPI + SampleNetwork); só pastas na raiz; não importa SwiftUI, DSKit nem UIKit
     ├── Sources/Services            Analytics/AppEvent (a lista fechada de eventos; o envio é do CoreKit) e
     │                               Settings/AppSettings (as preferências, sobre o UserDefaults)
     ├── Shared/A11y                 identificadores de acessibilidade (compilados no app e nos UI tests)
@@ -385,8 +483,8 @@ Toda ação assíncrona que grava, envia, apaga, abre ou pergunta passa por um `
 (`KeyedSingleFlight` para ação de linha), e o botão lê `isRunning`; nada de `isSaving` escrito à mão. A ViewModel que
 usa tem o teste "dois toques, uma chamada". O Salvar síncrono que fecha a folha tem a trava de mão única `isClosing`
 na ViewModel (depois de um salvar que deu certo, o segundo é ignorado; um que falhou pode ser tentado de novo). O
-esqueleto só tem gravações síncronas no SwiftData; o primeiro `SingleFlight` entra com a primeira ação assíncrona
-(exportar, compartilhar, pedir permissão, enviar).
+primeiro `SingleFlight` do esqueleto é o "Tentar de novo" de Feriados e Bancos (`retrying` na ViewModel; o botão lê
+`viewModel.retrying.isRunning`).
 
 ## Onde pôr uma coisa nova
 
@@ -408,9 +506,12 @@ esqueleto só tem gravações síncronas no SwiftData; o primeiro `SingleFlight`
 | Regra que só calcula, ou repetida em duas telas | `Domain/<Assunto>/` + teste em `Tests/Domain/<Assunto>/` | `domain/` + JUnit |
 | Extensão de um tipo do sistema | junto de quem usa; de dois ou mais, na pasta que combina com ela | idem |
 | Escrita ou busca no banco | `Data/<Assunto>/Store+<Assunto>.swift`, recebendo e devolvendo modelos de negócio e dizendo se deu certo (declarada na classe se o mock a sobrescreve) | `data/<assunto>/` |
-| Campo novo no banco | `SchemaV2` + estágio de migração; nunca editar o `SchemaV1` | migração do Room |
+| Campo novo no banco | congela a versão atual (cópia dos modelos dentro dela), cria a seguinte + estágio no `MigrationPlan`, aponta `CurrentSchema` para ela e testa a migração em disco (`Tests/Data/Store/MigrationTests.swift`); nunca editar uma versão publicada | migração do Room |
 | Dados novos numa tela | campo novo no modelo de negócio (e no `@Model`, com nova versão do schema), lido pela ViewModel; `…Row` só se a tela precisar de outro formato | no `read` do `values` |
-| Dado lido do servidor | repositório em `Data/<Assunto>/` sobre os blocos do cache, `SessionCache`, `sessionCaches.keep(...)` (ver Dados) | `data/<x>/`, `SnapshotCache`, `@IntoSet` |
+| Assunto online (dado do servidor, em memória) | `Data/<Assunto>/<Assunto>Repository.swift` sobre `KeyedResource`/`PagedResource`, `SessionCache`, `sessionCaches.keep(...)` no container; `mapError: ServerFailure.map` (ver "Os três jeitos") | `data/<x>/`, `SnapshotCache`, `@IntoSet` |
+| Assunto meio a meio (servidor + banco) | `@Model` no schema; `Data/<Assunto>/Store+<Assunto>.swift` (leituras e o `apply` num save), `<Assunto>Sync.swift` (`SyncSubject`) e `<Assunto>Repository.swift` (banco + `SyncStatus` para a tela); o `SyncEngine` no container; gravação local com `queue(_:)` no mesmo save e `pushPending()` | `data/<x>/` + módulo `sync`, Worker do app |
+| Endereço da API, resposta de exemplo | `Data/Network/BrasilAPI.swift` (e o `SampleNetwork` em `#if DEBUG`) | `data/network/` |
+| Segundo plano | `BackgroundSync.register` no `+Live` + as duas chaves no `project.yml` | `SyncWork` + Worker do app |
 | Serviço do sistema ou de terceiros | `Services/<Assunto>/`, com protocolo só se houver troca real (dublê em teste, SDK), ligado no `DependencyContainer` | `core/<assunto>/`, ligado em `di/` |
 | Dependência nova de uma tela | o builder passa ao `init` da ViewModel o que o container já tem; raiz nova entra no `init` do container e nas duas fábricas | `@Inject` no construtor da ViewModel |
 | Flag de launch de debug | `LaunchOptions`, lida só em `DependencyContainer+Launch.swift`, e anotada no `CLAUDE.md` do projeto | lida só em `di/` |
@@ -426,7 +527,7 @@ esqueleto só tem gravações síncronas no SwiftData; o primeiro `SingleFlight`
 | Suíte | Onde | O que cobre |
 |---|---|---|
 | Domínio | `iOS/App/Tests/Domain/<Assunto>/` | as regras e o comportamento dos modelos de negócio |
-| Dados | `iOS/App/Tests/Data/Store/`, `Tests/Data/<Assunto>/` | gravar, desfazer e registrar na falha, o fluxo que leva cada gravação, as escritas e a conversão de cada assunto (ida e volta `Item` ↔ `ItemRecord`) |
+| Dados | `iOS/App/Tests/Data/Store/`, `Tests/Data/<Assunto>/` | gravar, desfazer e registrar na falha, o fluxo que leva cada gravação, as escritas e a conversão de cada assunto (ida e volta `Item` ↔ `ItemRecord`), a migração em disco, a fila em disco, o que cada repositório e `SyncSubject` fazem de seu (caminho, conversão, `apply` num save, 24 h, cancelamento que não é falha); as regras do cache e do motor são do CoreKit e não se repetem aqui |
 | ViewModels | `iOS/App/Tests/Features/` (o caminho da tela) | o que é da tela: estado derivado, textos, validação, qual ação chama o quê, trava, falha que mantém a tela e avisa, a ViewModel solta ao sair |
 | Navegação | `iOS/App/Tests/Navigation/DestinationTests.swift` | as URLs que viram rota (e as que não), `tab` e `presentation` |
 | Composição | `iOS/App/Tests/App/ScreenReportingTests.swift` | as telas chegam ao analytics pelo nome da rota |
@@ -462,6 +563,10 @@ com arquivo e linha quando:
 - aparece `systemImage: "…"` ou `systemName: "…"` literal fora de `DesignSystem/Symbol.swift`;
 - uma notificação é postada ou observada fora de `Services/`;
 - entra Combine, `ObservableObject`/`@Published` ou `catch { }` vazio;
+- `import CoreKitNetwork` aparece fora de `Data/` e `App/`;
+- uma View ou ViewModel cita `SyncEngine`, `KeyedResource`, `PagedResource`, `SessionCaches`, `Outbox`,
+  `BackgroundSync`, `NetworkServing` ou `NetworkService` (ela recebe valores, `Loadable` e `SyncStatus`, e pede ao
+  repositório);
 - aparece pasta `Views/`, `ViewModels/`, `Core/`, `Utils/`, `Helpers/` ou `Extensions/`.
 
 Testes ao lado conferem que as regras enxergam as telas, plantam uma violação por regra (cada uma tem de voltar com o

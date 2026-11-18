@@ -18,6 +18,8 @@ o que fica fora da v1. -->
 - `--uitests`: container de preview (banco em memória, ajustes limpos, sem analytics).
 - `--seed`: dados fictícios (`seedSamples()` em `App/DependencyContainer/DependencyContainer+Preview.swift`).
 - `--force-degraded-store`: a tela de recuperação do banco.
+- `--offline`: o app não vê rede (o simulador não tem modo avião pela linha de comando). Feriados mostra o erro, Bancos
+  mostra a cópia guardada ou, na primeira abertura, "Conecte-se à internet para baixar a lista".
 - Hospedando os testes de unidade, o app sobe no container de preview, sem abrir o banco do simulador nem o Firebase.
 
 ## Armadilhas
@@ -25,9 +27,20 @@ o que fica fora da v1. -->
 - **XcodeGen:** edite o `iOS/App/project.yml`, nunca o `.pbxproj`; criou, moveu ou apagou arquivo, rode
   `xcodegen generate` em `iOS/App`. Esvaziou uma pasta (moveu ou apagou o último arquivo), apague a pasta antes de
   gerar: o Finder deixa um `.DS_Store` nela, e o XcodeGen cria um grupo vazio para ela no projeto.
-- **Banco versionado:** campo novo num `@Model` é um `SchemaV2` + estágio no `MigrationPlan`; o `SchemaV1` não se
-  edita. O `StoreFactory` abre pelo CoreKitPersistence: banco que não abre mostra a tela de recuperação e nunca é
-  apagado.
+- **Banco versionado (hoje no V2):** cada versão carrega a própria cópia dos modelos. Mudança num `@Model`: copie os
+  modelos para uma `SchemaV3`, acrescente o estágio no `MigrationPlan`, aponte `CurrentSchema` e os `typealias` para
+  ela e rode o `MigrationTests` (que abre um banco antigo em disco). Editar o V2 no lugar faz o estágio não migrar nada,
+  e o banco instalado não abre. O `StoreFactory` abre pelo CoreKitPersistence: banco que não abre mostra a tela de
+  recuperação e nunca é apagado.
+- **Segundo plano:** o id `com.romulomga.testeapp.sync` está no `BGTaskSchedulerPermittedIdentifiers` do
+  `project.yml`. Registrar um id que não está lá derruba o app; o `BackgroundSync` do CoreKit confere e, sem as chaves,
+  só avisa no log. Trocou o id, troque nos dois lugares.
+- **Cancelamento não é falha:** o `mapError` de todo repositório e motor é o `ServerFailure.map`, que devolve `nil` para
+  `CancellationError`, `URLError.cancelled` e `NetworkClientError.requestCancelled`. Um `mapError` que esquece um deles
+  mostra erro quando o usuário só saiu da tela.
+- **Rede nos testes e previews:** nada sai para a internet fora do app de verdade. Previews, `--uitests` e o app que
+  hospeda os testes usam o `SampleNetwork`; os testes, o `NetworkServingMock`. Teste que bate na BrasilAPI de verdade
+  fica instável e não entra.
 - **Primeiro quadro no `init` da ViewModel:** a busca do store lê propriedades do `@Model` para montar o `Item`, e isso
   registra observação no body que monta a tela (o SwiftData não tem leitura sem observação, como o `untrackedSnapshot`
   do cache do Homer). O efeito é só um redesenho a mais do pai quando o dado lido muda; o estado da tela continua vindo

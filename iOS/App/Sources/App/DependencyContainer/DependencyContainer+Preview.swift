@@ -4,7 +4,8 @@ import Foundation
 #if DEBUG
 extension DependencyContainer {
     /// The container of previews, `--uitests` and the app hosting the unit tests: the same class as the app's, with the
-    /// real store over an in-memory database, settings in a clean suite and analytics that send nothing.
+    /// real store over an in-memory database, settings in a clean suite, analytics that send nothing and a server with canned
+    /// answers (`SampleNetwork`): nothing leaves the device.
     static func preview(seeded: Bool = false) -> DependencyContainer {
         let name = "preview"
         UserDefaults().removePersistentDomain(forName: name)
@@ -13,7 +14,8 @@ extension DependencyContainer {
         let container = DependencyContainer(
             modelContainer: StoreFactory.inMemory(),
             settings: settings,
-            analytics: NoopAnalyticsClient()
+            analytics: NoopAnalyticsClient(),
+            network: SampleNetwork()
         )
 
         if seeded {

@@ -13,7 +13,7 @@ packages:
     minorVersion: 1.0.50
   CoreKit:
     url: https://github.com/Romulomga/CoreKit
-    minorVersion: 0.1.8
+    minorVersion: 0.1.13
 
 schemes:
   TesteApp:
@@ -54,6 +54,10 @@ targets:
         product: CoreKitPersistence
       - package: CoreKit
         product: CoreKitFirebase
+      - package: CoreKit
+        product: CoreKitNetwork
+      - package: CoreKit
+        product: CoreKitSync
     info:
       path: Info.plist
       properties:
@@ -71,6 +75,13 @@ targets:
           - CFBundleURLName: $(PRODUCT_BUNDLE_IDENTIFIER)
             CFBundleURLSchemes:
               - testeapp
+        # Background refresh of the banks (`BackgroundSync`, an extra: the app also syncs on opening, on pull and when
+        # the network comes back). Without both keys `BackgroundSync.register` registers nothing; registering an
+        # identifier missing here would crash the app.
+        UIBackgroundModes:
+          - fetch
+        BGTaskSchedulerPermittedIdentifiers:
+          - com.romulomga.testeapp.sync
         UILaunchScreen:
           UIColorName: Accent
         UIApplicationSceneManifest:

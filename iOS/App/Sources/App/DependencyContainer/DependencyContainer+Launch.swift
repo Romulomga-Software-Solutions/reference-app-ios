@@ -45,13 +45,16 @@ struct LaunchOptions: Equatable, Sendable {
     var seed = false
     /// `--force-degraded-store` (Debug): shows the store's recovery screen.
     var forceDegradedStore = false
+    /// `--offline` (Debug): the app sees no network (the simulator has no airplane mode to switch from the command line).
+    var offline = false
     /// The app is hosting the unit tests (`XCTestConfigurationFilePath`): the preview container, no analytics.
     var isHostingTests = false
 
-    init(uiTests: Bool = false, seed: Bool = false, forceDegradedStore: Bool = false, isHostingTests: Bool = false) {
+    init(uiTests: Bool = false, seed: Bool = false, forceDegradedStore: Bool = false, offline: Bool = false, isHostingTests: Bool = false) {
         self.uiTests = uiTests
         self.seed = seed
         self.forceDegradedStore = forceDegradedStore
+        self.offline = offline
         self.isHostingTests = isHostingTests
     }
 
@@ -61,6 +64,7 @@ struct LaunchOptions: Equatable, Sendable {
             uiTests: arguments.contains("--uitests"),
             seed: arguments.contains("--seed"),
             forceDegradedStore: arguments.contains("--force-degraded-store"),
+            offline: arguments.contains("--offline"),
             isHostingTests: environment["XCTestConfigurationFilePath"] != nil
         )
         #else
