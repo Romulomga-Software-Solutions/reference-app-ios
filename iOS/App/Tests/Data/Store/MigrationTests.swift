@@ -2,7 +2,7 @@ import CoreKitPersistence
 import Foundation
 import SwiftData
 import Testing
-@testable import TesteApp
+@testable import ReferenceApp
 
 /// An installed V1 database opens on the current schema with its items: freezing V1 before adding V2 is what makes the
 /// stage migrate (skip the freeze and V1 silently becomes V2, and every installed store fails to open).

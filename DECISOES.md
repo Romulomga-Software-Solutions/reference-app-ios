@@ -1,6 +1,6 @@
-# Decisões da revisão do TesteApp (2026-11-17)
+# Decisões da revisão do ReferenceApp (2026-11-17)
 
-O dono revisou o TesteApp ponto a ponto. **O TesteApp é o esqueleto de todos os apps** (Homer, Minha Micro Área,
+O dono revisou o ReferenceApp ponto a ponto. **O ReferenceApp é o esqueleto de todos os apps** (Homer, Minha Micro Área,
 Recibo Já, Canetto, MagicPick e os que vierem): todos seguem a mesma arquitetura, e cada um guarda só as suas poucas
 nuances no próprio `CLAUDE.md`. Cada decisão abaixo tem o que mudou, por quê, o que foi descartado e o que conferir
 em cada app ao migrar ("Nos apps"); o Homer aparece como exemplo porque é o maior. O desenho final está no
@@ -16,7 +16,7 @@ em cada app ao migrar ("Nos apps"); o Homer aparece como exemplo porque é o mai
    as nuances dele (flags, armadilhas, decisões de produto).
 5. Migrar os apps existentes, um de cada vez, com o ok do dono, ponto de volta e suítes verdes (regra do global).
 
-Cada item cita o commit do TesteApp (`git show <hash>`).
+Cada item cita o commit do ReferenceApp (`git show <hash>`).
 
 ## 1. `App/` só com a raiz (`b5bd2e9`)
 
@@ -64,7 +64,7 @@ Cada item cita o commit do TesteApp (`git show <hash>`).
   `NavigationTab`, `TabNavigationRoot(navigator)`, `SessionObserver(navigator:)`, `DeepLinkDestination`
   (`init?(url:)`), `NavigableDestination.tab` e `.replacesStack`. Testes em `NavigatorTests`.
 - **Mudou no app:** `MainTabView` = `Navigator` + um `NavigationTab` por aba; `Destination` diz `tab` e
-  `init?(url:)`; esquema `testeapp://`; `DestinationTests`; a regra de componente inclui `Navigator`.
+  `init?(url:)`; esquema `referenceapp://`; `DestinationTests`; a regra de componente inclui `Navigator`.
 - **Por quê:** o dono achou a navegação verborrágica (um coordinator declarado por aba). Deep link é agnóstico de app:
   segurar, descartar, consumir uma vez e escolher a pilha ficam no CoreKit; a gramática da URL e os SDKs (Branch,
   Airship) ficam no app. Pensado para o cenário do Homer: pilha de entrada (login, cadastro, senha) com as abas numa
@@ -102,7 +102,7 @@ Cada item cita o commit do TesteApp (`git show <hash>`).
 
 ## 11. `.dsTheme(.default)` (`5fcaf83`)
 
-- **Mudou:** `DSTheme(appName: "Teste App", primary: Color.accent)` → `.default` (dava o mesmo resultado). A chamada
+- **Mudou:** `DSTheme(appName: "Reference App", primary: Color.accent)` → `.default` (dava o mesmo resultado). A chamada
   fica por causa do `.tint`.
 - **Pendente (DSKit e DSKit-Android):** o campo `appName` do `DSTheme` não é lido por nenhum componente; avaliar
   remover.
@@ -159,7 +159,7 @@ Cada item cita o commit do TesteApp (`git show <hash>`).
 **Status:** aplicado (as duas suítes verdes: 35 testes de unidade e o de interface).
 
 - **Decisão:**
-  - O pacote `TesteAppRules` (SwiftPM) sai e **nunca volta**, em app nenhum: o dono não quer pacote de regras. Android:
+  - O pacote `ReferenceAppRules` (SwiftPM) sai e **nunca volta**, em app nenhum: o dono não quer pacote de regras. Android:
     o módulo `rules/` vira o pacote `domain/` dentro do módulo `app`.
   - `Sources/Domain/<Assunto>/` guarda os **modelos de negócio** (`struct Item`: `Identifiable`, `Equatable`,
     `Sendable`) e as **regras** que só calculam (`ItemTitle`). Só `Foundation`; o tempo entra por parâmetro.
@@ -238,8 +238,8 @@ Cada item cita o commit do TesteApp (`git show <hash>`).
 
 ## 21. `Data/` só com pastas: `Store/`, um arquivo por assunto, `Settings/`
 
-- **Mudou:** de 8 arquivos para 5. `TesteAppStore`, `Schema` e `StoreFactory` foram para `Data/Store/`; o
-  `StoreStream.swift` (uma função, o `values`) entrou no `TesteAppStore`; o `ItemRecord+Item.swift` (8 linhas) entrou
+- **Mudou:** de 8 arquivos para 5. `ReferenceAppStore`, `Schema` e `StoreFactory` foram para `Data/Store/`; o
+  `StoreStream.swift` (uma função, o `values`) entrou no `ReferenceAppStore`; o `ItemRecord+Item.swift` (8 linhas) entrou
   no `Store+Items.swift`; o `SampleData.swift` virou o `seedSamples()` do `DependencyContainer+Preview.swift`, junto do
   container de mentira. Teste do store em `Tests/Data/Store/`.
 - **Regra (no `ARQUITETURA.md`, Dados):** a raiz de `Data/` tem só pastas: `Store/` (o banco) e uma pasta por assunto
@@ -344,12 +344,12 @@ Cada item cita o commit do TesteApp (`git show <hash>`).
 - **Nos apps:** usa `<Feature>Copy` (um enum de frases por feature). Decidir no porte se fica ou vira literal + catalog.
   O Homer já documenta a armadilha de que o `xcodebuild` não sincroniza o catalog.
 
-## Pendências fora do TesteApp
+## Pendências fora do ReferenceApp
 
 - `CLAUDE.md` global, skill `novo-app-ios` (`SKILL.md` e `modelo/`) e os `ARQUITETURA.md`/`CLAUDE.md` de cada app:
   reescrever a partir deste repositório, depois da revisão.
 - Cada app existente (iOS e Android juntos): os itens acima, com o ok do dono e suítes verdes a cada feature.
 - CoreKit-Android: paridade de deep link (`open(url)`, `holdLinks`) e de `presentation`.
 - DSKit/DSKit-Android: `appName` morto no tema.
-- String Catalog do TesteApp: está vazio (o projeto só foi compilado pela linha de comando); compilar no Xcode e
+- String Catalog do ReferenceApp: está vazio (o projeto só foi compilado pela linha de comando); compilar no Xcode e
   commitar o `.xcstrings`.

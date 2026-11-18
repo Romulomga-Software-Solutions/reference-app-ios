@@ -1,7 +1,7 @@
 iOS/App/build/
 iOS/App/build-*/
 iOS/App/*.xcodeproj/xcuserdata/
-iOS/TesteAppRules/.build/
+iOS/ReferenceAppRules/.build/
 .DS_Store
 *.xcresult
 iOS/App/Resources/GoogleService-Info.plist

@@ -1,5 +1,5 @@
 import Testing
-@testable import TesteApp
+@testable import ReferenceApp
 
 /// `StoreRecoveryViewModel` (`Features/StoreRecovery/`).
 @MainActor

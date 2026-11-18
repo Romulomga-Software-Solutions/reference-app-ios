@@ -8,7 +8,7 @@ import SwiftData
 /// models (`Item`, `Domain/`); the `@Model` classes never leave `Data/`. Screens follow `values(_:)`.
 ///
 /// A class, not a protocol: nothing swaps it. The tests subclass it over an in-memory database with a save that can be
-/// told to fail (`Tests/Mocks/TesteAppStoreMock.swift`).
+/// told to fail (`Tests/Mocks/ReferenceAppStoreMock.swift`).
 ///
 /// This file holds what every subject uses: saving and the values stream. The lookups, the writes and the conversion of
 /// each subject live in its folder in `Data/`, one file each (`Data/Items/Store+Items.swift`, `Data/Banks/Store+Banks.swift`,
@@ -16,7 +16,7 @@ import SwiftData
 /// in the class: Swift can't override a method declared in an extension.
 @MainActor
 @Observable
-class TesteAppStore {
+class ReferenceAppStore {
     let context: ModelContext
     /// Goes up on every save; `values(_:)` reads it so every save counts. The screens never read it.
     private(set) var revision = 0

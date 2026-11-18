@@ -62,7 +62,7 @@ struct ArchitectureTests {
             "Data/Toast.swift": ("import DSKit", "data layer imports a UI framework"),
             "Domain/A/ARule.swift": ("import SwiftUI", "domain rule reaches beyond Foundation"),
             "Domain/B/BRule.swift": ("let now = Date.now", "domain rule reaches beyond Foundation"),
-            "Domain/C/CRule.swift": ("func save(in store: TesteAppStore) {}", "domain rule reaches beyond Foundation"),
+            "Domain/C/CRule.swift": ("func save(in store: ReferenceAppStore) {}", "domain rule reaches beyond Foundation"),
             "Features/G/GView.swift": ("Label(\"Novo\", systemImage: \"plus\")", "SF Symbol named outside DesignSystem/Symbol.swift"),
             "Data/Catch.swift": ("do { try run() } catch { }", "empty catch"),
             "Features/H/HViewModel.swift": ("import CoreKitNetwork", "network imported outside Data/ and App/"),
@@ -167,7 +167,7 @@ struct ArchitectureTests {
             ArchitectureRule(
                 "domain rule reaches beyond Foundation",
                 files: { $0.hasPrefix("Domain/") },
-                forbidding: #"^import (?!(Foundation|CryptoKit)\b)\w+|\b(TesteAppStore|DependencyContainer|ModelContext|AnalyticsClient|UserDefaults|NotificationCenter)\b|\bDate\(\)|\bDate\.now\b"#
+                forbidding: #"^import (?!(Foundation|CryptoKit)\b)\w+|\b(ReferenceAppStore|DependencyContainer|ModelContext|AnalyticsClient|UserDefaults|NotificationCenter)\b|\bDate\(\)|\bDate\.now\b"#
             ),
             // The data layer knows no screen: what to say and how to show it is the view model's and the view's.
             ArchitectureRule("data layer imports a UI framework", files: { $0.hasPrefix("Data/") }, forbidding: #"^import (SwiftUI|DSKit|UIKit)\b"#),

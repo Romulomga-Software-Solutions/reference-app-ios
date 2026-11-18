@@ -1,12 +1,12 @@
 import CoreKitTesting
 import Foundation
 import Testing
-@testable import TesteApp
+@testable import ReferenceApp
 
-/// `TesteAppStore` and its values stream (`Data/Store/`): the rules every feature relies on are tested here, once.
+/// `ReferenceAppStore` and its values stream (`Data/Store/`): the rules every feature relies on are tested here, once.
 @MainActor
-struct TesteAppStoreTests {
-    private let store = TesteAppStoreMock()
+struct ReferenceAppStoreTests {
+    private let store = ReferenceAppStoreMock()
 
     @Test func itemsComeNewestFirst() {
         store.createItem(title: "Primeiro", note: "")

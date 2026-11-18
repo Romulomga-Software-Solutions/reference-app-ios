@@ -6,7 +6,7 @@ import SwiftData
 /// the tables are the app's (`PendingChangeRecord`, `SyncStateRecord`), so a CoreKit release never touches this
 /// schema's migrations. A subject that sends changes inserts its `PendingChangeRecord` with `queue(_:)` in the same save
 /// as the record it changes, then calls the engine's `pushPending()`.
-extension TesteAppStore: Outbox {
+extension ReferenceAppStore: Outbox {
     // MARK: - Outbox
 
     func pending(subject: String) -> [PendingChange] {

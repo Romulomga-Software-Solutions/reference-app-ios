@@ -2,7 +2,7 @@ import DSKit
 import SwiftUI
 
 @main
-struct TesteAppApp: App {
+struct ReferenceAppApp: App {
     private let launch = DependencyContainer.makeForLaunch()
 
     var body: some Scene {

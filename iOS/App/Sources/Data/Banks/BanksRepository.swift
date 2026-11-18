@@ -9,11 +9,11 @@ final class BanksRepository {
     /// How old a copy may be before opening the screen reads the server again.
     static let maxAge: Duration = .seconds(24 * 3600)
 
-    private let store: TesteAppStore
+    private let store: ReferenceAppStore
 
     private let engine: SyncEngine<BanksSync, ServerFailure>
 
-    init(store: TesteAppStore, engine: SyncEngine<BanksSync, ServerFailure>) {
+    init(store: ReferenceAppStore, engine: SyncEngine<BanksSync, ServerFailure>) {
         self.store = store
         self.engine = engine
     }

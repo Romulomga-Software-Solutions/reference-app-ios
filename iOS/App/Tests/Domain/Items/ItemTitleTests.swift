@@ -1,5 +1,5 @@
 import Testing
-@testable import TesteApp
+@testable import ReferenceApp
 
 /// `ItemTitle` (`Domain/Items/`).
 struct ItemTitleTests {

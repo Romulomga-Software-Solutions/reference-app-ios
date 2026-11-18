@@ -1,11 +1,11 @@
-# Teste App
+# Reference App
 
 App de exemplo do padrão.
 
 - **Arquitetura: [`ARQUITETURA.md`](ARQUITETURA.md)** (camadas, pastas, DI, navegação, dados, testes, onde pôr uma
   coisa nova). Segue a seção "Arquitetura de apps iOS e Android (padrão do Homer)" do `CLAUDE.md` global. Mudou a
   organização, atualize lá. Este arquivo fica só com o que é deste projeto.
-- Esqueleto gerado pela skill `novo-app-ios` em 2026-11-17. Bundle ID `com.romulomga.testeapp`, time `385J8EY5CD`.
+- Esqueleto gerado pela skill `novo-app-ios` em 2026-11-17. Bundle ID `com.romulomga.referenceapp`, time `385J8EY5CD`.
 
 ## Decisões da entrevista (2026-11-17)
 
@@ -32,7 +32,7 @@ o que fica fora da v1. -->
   ela e rode o `MigrationTests` (que abre um banco antigo em disco). Editar o V2 no lugar faz o estágio não migrar nada,
   e o banco instalado não abre. O `StoreFactory` abre pelo CoreKitPersistence: banco que não abre mostra a tela de
   recuperação e nunca é apagado.
-- **Segundo plano:** o id `com.romulomga.testeapp.sync` está no `BGTaskSchedulerPermittedIdentifiers` do
+- **Segundo plano:** o id `com.romulomga.referenceapp.sync` está no `BGTaskSchedulerPermittedIdentifiers` do
   `project.yml`. Registrar um id que não está lá derruba o app; o `BackgroundSync` do CoreKit confere e, sem as chaves,
   só avisa no log. Trocou o id, troque nos dois lugares.
 - **Cancelamento não é falha:** o `mapError` de todo repositório e motor é o `ServerFailure.map`, que devolve `nil` para
@@ -66,6 +66,6 @@ o que fica fora da v1. -->
 
 ```sh
 cd iOS/App && xcodegen generate
-xcodebuild -project TesteApp.xcodeproj -scheme TesteApp -destination 'platform=iOS Simulator,id=<UUID>' test
-xcodebuild -project TesteApp.xcodeproj -scheme TesteAppUITests -destination 'platform=iOS Simulator,id=<UUID>' test
+xcodebuild -project ReferenceApp.xcodeproj -scheme ReferenceApp -destination 'platform=iOS Simulator,id=<UUID>' test
+xcodebuild -project ReferenceApp.xcodeproj -scheme ReferenceAppUITests -destination 'platform=iOS Simulator,id=<UUID>' test
 ```

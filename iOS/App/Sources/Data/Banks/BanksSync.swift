@@ -8,18 +8,18 @@ import Foundation
 ///
 /// The banks only read: every pull is the whole list (`.fullList`, no cursor). A subject the user writes would also
 /// implement `push(_:)` (the default refuses), and its store writes would queue a `PendingChange` in the same save as
-/// the record (`TesteAppStore.queue(_:)`), then call the engine's `pushPending()`.
+/// the record (`ReferenceAppStore.queue(_:)`), then call the engine's `pushPending()`.
 @MainActor
 final class BanksSync: SyncSubject {
     static let subject = "banks"
 
     let name = BanksSync.subject
 
-    private let store: TesteAppStore
+    private let store: ReferenceAppStore
 
     private let network: any NetworkServing
 
-    init(store: TesteAppStore, network: any NetworkServing) {
+    init(store: ReferenceAppStore, network: any NetworkServing) {
         self.store = store
         self.network = network
     }

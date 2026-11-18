@@ -1,12 +1,12 @@
 import Foundation
 import Testing
-@testable import TesteApp
+@testable import ReferenceApp
 
 /// `ItemEditorViewModel` (`Features/Items/ItemEditor/`): the latch, the validation, the failed save that keeps the
 /// sheet and says so, and the form's read-once. The rollback of a failed save is the store's.
 @MainActor
 struct ItemEditorViewModelTests {
-    private let store = TesteAppStoreMock()
+    private let store = ReferenceAppStoreMock()
 
     @Test func aSecondTapAfterASaveIsIgnored() {
         let viewModel = ItemEditorViewModel(itemID: nil, store: store)

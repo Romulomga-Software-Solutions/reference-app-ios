@@ -1,4 +1,4 @@
-# Teste App
+# Reference App
 
 App de exemplo do padrão.
 
@@ -11,7 +11,7 @@ App de exemplo do padrão.
 
 ```sh
 cd iOS/App && xcodegen generate                                # depois de mexer no project.yml ou criar arquivos
-xcodebuild -project TesteApp.xcodeproj -scheme TesteApp \
+xcodebuild -project ReferenceApp.xcodeproj -scheme ReferenceApp \
   -destination 'platform=iOS Simulator,id=<UUID>' test         # testes do app (com o de arquitetura)
 ```
 

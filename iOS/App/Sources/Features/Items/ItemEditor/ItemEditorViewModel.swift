@@ -17,9 +17,9 @@ final class ItemEditorViewModel {
     /// One-way latch: after a save that worked, a second tap is ignored; one that failed can be tried again.
     @ObservationIgnored private var isClosing = false
     @ObservationIgnored private var loaded = false
-    @ObservationIgnored private let store: TesteAppStore
+    @ObservationIgnored private let store: ReferenceAppStore
 
-    init(itemID: UUID?, store: TesteAppStore) {
+    init(itemID: UUID?, store: ReferenceAppStore) {
         self.itemID = itemID
         self.store = store
     }

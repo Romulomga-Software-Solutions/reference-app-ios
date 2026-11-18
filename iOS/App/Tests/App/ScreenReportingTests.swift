@@ -1,7 +1,7 @@
 import CoreKitNavigation
 import CoreKitTesting
 import Testing
-@testable import TesteApp
+@testable import ReferenceApp
 
 /// `DependencyContainer.reportScreens(to:)` (`App/DependencyContainer/`): the screens reach the analytics from the
 /// navigation, by route name.

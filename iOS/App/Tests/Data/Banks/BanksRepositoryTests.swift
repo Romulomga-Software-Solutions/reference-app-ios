@@ -2,12 +2,12 @@ import CoreKitSync
 import CoreKitTesting
 import Foundation
 import Testing
-@testable import TesteApp
+@testable import ReferenceApp
 
 /// The banks screen's rule of freshness: opening reads the server when the copy is a day old, or there is none.
 @MainActor
 struct BanksRepositoryTests {
-    private let store = TesteAppStoreMock()
+    private let store = ReferenceAppStoreMock()
     private let network = NetworkServingMock()
 
     private func repository(now: Date) -> BanksRepository {

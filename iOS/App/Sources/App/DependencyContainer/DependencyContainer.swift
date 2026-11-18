@@ -18,7 +18,7 @@ import SwiftData
 final class DependencyContainer {
     // MARK: - Roots
 
-    let store: TesteAppStore
+    let store: ReferenceAppStore
     let settings: AppSettings
     let analytics: any AnalyticsClient
 
@@ -43,7 +43,7 @@ final class DependencyContainer {
         self.modelContainer = modelContainer
         self.settings = settings
         self.analytics = analytics
-        store = TesteAppStore(context: modelContainer.mainContext, analytics: analytics)
+        store = ReferenceAppStore(context: modelContainer.mainContext, analytics: analytics)
         holidays = sessionCaches.keep(HolidaysRepository(network: network))
         banksSync = SyncEngine(subject: BanksSync(store: store, network: network), outbox: store, mapError: ServerFailure.map)
         banks = BanksRepository(store: store, engine: banksSync)

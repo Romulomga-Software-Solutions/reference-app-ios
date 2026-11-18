@@ -1,10 +1,10 @@
-# Lanes do Teste App. A chave da App Store Connect fica em fastlane/.env (fora do git):
+# Lanes do Reference App. A chave da App Store Connect fica em fastlane/.env (fora do git):
 #   APP_STORE_CONNECT_API_KEY_KEY_ID, APP_STORE_CONNECT_API_KEY_ISSUER_ID, APP_STORE_CONNECT_API_KEY_KEY_FILEPATH
 # Modelo completo (create_app, bundle_id, groups, create_groups, release): ~/MinhaMicroArea/fastlane/Fastfile.
 
 default_platform(:ios)
 
-APP_ID = "com.romulomga.testeapp"
+APP_ID = "com.romulomga.referenceapp"
 PROJECT_DIR = File.expand_path("../iOS/App", __dir__)
 APP_VERSION = ENV.fetch("APP_VERSION", "1.0.0")
 
@@ -30,19 +30,19 @@ platform :ios do
     number = latest_testflight_build_number(api_key: key, app_identifier: APP_ID, version: APP_VERSION, initial_build_number: 0) + 1
     sh("cd #{PROJECT_DIR} && xcodegen generate")
     build_app(
-      project: "#{PROJECT_DIR}/TesteApp.xcodeproj",
-      scheme: "TesteApp",
+      project: "#{PROJECT_DIR}/ReferenceApp.xcodeproj",
+      scheme: "ReferenceApp",
       configuration: "Release",
       export_method: "app-store",
       output_directory: File.expand_path("../build", __dir__),
-      output_name: "TesteApp.ipa",
+      output_name: "ReferenceApp.ipa",
       xcargs: "-allowProvisioningUpdates MARKETING_VERSION=#{APP_VERSION} CURRENT_PROJECT_VERSION=#{number}"
     )
   end
 
   desc "Sobe o último .ipa para o TestFlight"
   lane :upload do
-    upload_to_testflight(api_key: api_key, ipa: File.expand_path("../build/TesteApp.ipa", __dir__), skip_waiting_for_build_processing: true)
+    upload_to_testflight(api_key: api_key, ipa: File.expand_path("../build/ReferenceApp.ipa", __dir__), skip_waiting_for_build_processing: true)
   end
 
   desc "build + upload"

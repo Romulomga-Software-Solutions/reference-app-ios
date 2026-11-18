@@ -1,4 +1,4 @@
-name: TesteApp
+name: ReferenceApp
 
 options:
   bundleIdPrefix: com.romulomga
@@ -16,27 +16,27 @@ packages:
     minorVersion: 0.1.14
 
 schemes:
-  TesteApp:
+  ReferenceApp:
     build:
       targets:
-        TesteApp: all
-        TesteAppTests: [test]
+        ReferenceApp: all
+        ReferenceAppTests: [test]
     test:
       targets:
-        - TesteAppTests
+        - ReferenceAppTests
 
-  # Separado para o `xcodebuild test -scheme TesteApp` continuar rápido.
-  TesteAppUITests:
+  # Separado para o `xcodebuild test -scheme ReferenceApp` continuar rápido.
+  ReferenceAppUITests:
     build:
       targets:
-        TesteApp: all
-        TesteAppUITests: [test]
+        ReferenceApp: all
+        ReferenceAppUITests: [test]
     test:
       targets:
-        - name: TesteAppUITests
+        - name: ReferenceAppUITests
 
 targets:
-  TesteApp:
+  ReferenceApp:
     type: application
     platform: iOS
     deploymentTarget: "17.0"
@@ -61,7 +61,7 @@ targets:
     info:
       path: Info.plist
       properties:
-        CFBundleDisplayName: "Teste App"
+        CFBundleDisplayName: "Reference App"
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleDevelopmentRegion: pt-BR
@@ -70,18 +70,18 @@ targets:
         CFBundleIconName: AppIcon
         ITSAppUsesNonExemptEncryption: false
         FirebaseAutomaticScreenReportingEnabled: false
-        # Deep links (`testeapp://item/<id>`): parsed by `Destination.init?(url:)`, opened by the `Navigator`.
+        # Deep links (`referenceapp://item/<id>`): parsed by `Destination.init?(url:)`, opened by the `Navigator`.
         CFBundleURLTypes:
           - CFBundleURLName: $(PRODUCT_BUNDLE_IDENTIFIER)
             CFBundleURLSchemes:
-              - testeapp
+              - referenceapp
         # Background refresh of the banks (`BackgroundSync`, an extra: the app also syncs on opening, on pull and when
         # the network comes back). Without both keys `BackgroundSync.register` registers nothing; registering an
         # identifier missing here would crash the app.
         UIBackgroundModes:
           - fetch
         BGTaskSchedulerPermittedIdentifiers:
-          - com.romulomga.testeapp.sync
+          - com.romulomga.referenceapp.sync
         UILaunchScreen:
           UIColorName: Accent
         UIApplicationSceneManifest:
@@ -95,7 +95,7 @@ targets:
           - UIInterfaceOrientationLandscapeRight
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.romulomga.testeapp
+        PRODUCT_BUNDLE_IDENTIFIER: com.romulomga.referenceapp
         MARKETING_VERSION: "1.0.0"
         CURRENT_PROJECT_VERSION: "1"
         SWIFT_VERSION: "6.0"
@@ -113,26 +113,26 @@ targets:
         DEVELOPMENT_TEAM: 385J8EY5CD
         CODE_SIGN_STYLE: Automatic
 
-  TesteAppTests:
+  ReferenceAppTests:
     type: bundle.unit-test
     platform: iOS
     deploymentTarget: "17.0"
     sources:
       - path: Tests
     dependencies:
-      - target: TesteApp
+      - target: ReferenceApp
       - package: CoreKit
         product: CoreKitTesting
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.romulomga.testeapp.tests
+        PRODUCT_BUNDLE_IDENTIFIER: com.romulomga.referenceapp.tests
         SWIFT_VERSION: "6.0"
         SWIFT_STRICT_CONCURRENCY: complete
         GENERATE_INFOPLIST_FILE: "YES"
         DEVELOPMENT_TEAM: 385J8EY5CD
         CODE_SIGN_STYLE: Automatic
 
-  TesteAppUITests:
+  ReferenceAppUITests:
     type: bundle.ui-testing
     platform: iOS
     deploymentTarget: "17.0"
@@ -140,12 +140,12 @@ targets:
       - path: UITests
       - path: Shared/A11y
     dependencies:
-      - target: TesteApp
+      - target: ReferenceApp
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.romulomga.testeapp.uitests
+        PRODUCT_BUNDLE_IDENTIFIER: com.romulomga.referenceapp.uitests
         SWIFT_VERSION: "6.0"
         GENERATE_INFOPLIST_FILE: "YES"
         DEVELOPMENT_TEAM: 385J8EY5CD
         CODE_SIGN_STYLE: Automatic
-        TEST_TARGET_NAME: TesteApp
+        TEST_TARGET_NAME: ReferenceApp

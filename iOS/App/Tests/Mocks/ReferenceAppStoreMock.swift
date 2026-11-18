@@ -1,11 +1,11 @@
 import CoreKitTesting
 import Foundation
 import SwiftData
-@testable import TesteApp
+@testable import ReferenceApp
 
 /// The real store over an in-memory database, with a save that can be told to fail.
 @MainActor
-final class TesteAppStoreMock: TesteAppStore {
+final class ReferenceAppStoreMock: ReferenceAppStore {
     /// Kept alive with the context.
     private let container: ModelContainer
 

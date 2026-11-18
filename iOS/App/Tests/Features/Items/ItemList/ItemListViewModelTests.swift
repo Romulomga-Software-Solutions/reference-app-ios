@@ -1,13 +1,13 @@
 import CoreKitTesting
 import Foundation
 import Testing
-@testable import TesteApp
+@testable import ReferenceApp
 
 /// `ItemListViewModel` (`Features/Items/ItemList/`): what is the view model's. The order, the failed save and the
-/// stream itself are the store's (`Tests/Data/TesteAppStoreTests.swift`).
+/// stream itself are the store's (`Tests/Data/ReferenceAppStoreTests.swift`).
 @MainActor
 struct ItemListViewModelTests {
-    private let store = TesteAppStoreMock()
+    private let store = ReferenceAppStoreMock()
 
     @Test func theFirstFrameAlreadyHasTheRows() {
         store.createItem(title: "Comprar pão", note: "Integral")

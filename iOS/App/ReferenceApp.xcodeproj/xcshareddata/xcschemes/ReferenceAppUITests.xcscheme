@@ -15,10 +15,10 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "D95942A332BCD9D900F6B454"
-               BuildableName = "TesteApp.app"
-               BlueprintName = "TesteApp"
-               ReferencedContainer = "container:TesteApp.xcodeproj">
+               BlueprintIdentifier = "252E009AF54813E8F8EEEF5D"
+               BuildableName = "ReferenceApp.app"
+               BlueprintName = "ReferenceApp"
+               ReferencedContainer = "container:ReferenceApp.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
          <BuildActionEntry
@@ -29,10 +29,10 @@
             buildForAnalyzing = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "DFEE2225EE8C35CBDA58EAAE"
-               BuildableName = "TesteAppUITests.xctest"
-               BlueprintName = "TesteAppUITests"
-               ReferencedContainer = "container:TesteApp.xcodeproj">
+               BlueprintIdentifier = "B1B3CCE88217946E20558061"
+               BuildableName = "ReferenceAppUITests.xctest"
+               BlueprintName = "ReferenceAppUITests"
+               ReferencedContainer = "container:ReferenceApp.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -46,10 +46,10 @@
       <MacroExpansion>
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "D95942A332BCD9D900F6B454"
-            BuildableName = "TesteApp.app"
-            BlueprintName = "TesteApp"
-            ReferencedContainer = "container:TesteApp.xcodeproj">
+            BlueprintIdentifier = "252E009AF54813E8F8EEEF5D"
+            BuildableName = "ReferenceApp.app"
+            BlueprintName = "ReferenceApp"
+            ReferencedContainer = "container:ReferenceApp.xcodeproj">
          </BuildableReference>
       </MacroExpansion>
       <Testables>
@@ -58,10 +58,10 @@
             parallelizable = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "DFEE2225EE8C35CBDA58EAAE"
-               BuildableName = "TesteAppUITests.xctest"
-               BlueprintName = "TesteAppUITests"
-               ReferencedContainer = "container:TesteApp.xcodeproj">
+               BlueprintIdentifier = "B1B3CCE88217946E20558061"
+               BuildableName = "ReferenceAppUITests.xctest"
+               BlueprintName = "ReferenceAppUITests"
+               ReferencedContainer = "container:ReferenceApp.xcodeproj">
             </BuildableReference>
          </TestableReference>
       </Testables>
@@ -82,10 +82,10 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "D95942A332BCD9D900F6B454"
-            BuildableName = "TesteApp.app"
-            BlueprintName = "TesteApp"
-            ReferencedContainer = "container:TesteApp.xcodeproj">
+            BlueprintIdentifier = "252E009AF54813E8F8EEEF5D"
+            BuildableName = "ReferenceApp.app"
+            BlueprintName = "ReferenceApp"
+            ReferencedContainer = "container:ReferenceApp.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </LaunchAction>
@@ -99,10 +99,10 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "D95942A332BCD9D900F6B454"
-            BuildableName = "TesteApp.app"
-            BlueprintName = "TesteApp"
-            ReferencedContainer = "container:TesteApp.xcodeproj">
+            BlueprintIdentifier = "252E009AF54813E8F8EEEF5D"
+            BuildableName = "ReferenceApp.app"
+            BlueprintName = "ReferenceApp"
+            ReferencedContainer = "container:ReferenceApp.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </ProfileAction>

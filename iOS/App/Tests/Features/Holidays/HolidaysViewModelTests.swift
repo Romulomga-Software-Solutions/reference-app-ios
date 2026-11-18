@@ -2,7 +2,7 @@ import CoreKitNetwork
 import CoreKitTesting
 import Foundation
 import Testing
-@testable import TesteApp
+@testable import ReferenceApp
 
 /// `HolidaysViewModel` (`Features/Holidays/`): what is the view model's (the state the screen draws, the year, the
 /// title, the toast). Loading once per year and dropping stale answers are the cache's, tested in CoreKit.

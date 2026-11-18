@@ -1,6 +1,6 @@
-# Arquitetura do Teste App (iOS e Android)
+# Arquitetura do Reference App (iOS e Android)
 
-Como o app é organizado, onde mora cada tipo de regra e onde pôr uma coisa nova. **O TesteApp é o esqueleto de
+Como o app é organizado, onde mora cada tipo de regra e onde pôr uma coisa nova. **O ReferenceApp é o esqueleto de
 todos os apps:** o `CLAUDE.md` global, a skill `novo-app-ios` e cada app seguem o que está aqui; o que um app tem a
 mais (rede, login, widget) entra no `ARQUITETURA.md` dele, e as nuances (flags, armadilhas, decisões) no `CLAUDE.md`.
 Quem muda a organização atualiza este documento na mesma entrega. As decisões tomadas na revisão de 2026-11-17, com
@@ -14,7 +14,7 @@ O `CLAUDE.md` do projeto guarda o que é só dele (decisões, flags, armadilhas)
 ## Camadas
 
 ```
-View  ──>  ViewModel  ──>  TesteAppStore (Data/: SwiftData, a fonte da verdade; entrega modelos de negócio)
+View  ──>  ViewModel  ──>  ReferenceAppStore (Data/: SwiftData, a fonte da verdade; entrega modelos de negócio)
   │          │   ▲                  │
   │          │   └── values(read) ──┘   o fluxo: o valor atual, e de novo a cada gravação
   │          ├──>  serviço de sistema ou de terceiros (Services/)  ──>  SDK (Firebase)
@@ -28,11 +28,11 @@ Todos usam o Domain/; o Domain/ não conhece ninguém. O @Model (ItemRecord) nã
 |---|---|---|---|
 | Tela | `Features/<Feature>/<Tela>View.swift` (feature de uma tela) ou `Features/<Feature>/<Tela>/<Tela>View.swift` (duas ou mais) | `feature/<x>/<tela>/<Tela>Screen.kt` | Layout, foco, teclado, diálogos, Dynamic Type, acessibilidade, textos fixos. Nenhuma regra. |
 | ViewModel | `<Tela>ViewModel.swift` (`@MainActor @Observable final class`) | `<Tela>ViewModel.kt` (`@HiltViewModel`, `StateFlow`) | Estado da tela (lido do store), regras de tela, textos que dependem de decisão, avisos, trava de toque duplo. |
-| Dados | `Data/Store/` (o banco: `TesteAppStore`, `Schema`, `StoreFactory`) + `Data/<Assunto>/Store+<Assunto>.swift` (buscas, escritas e conversão) | `data/` (Room) | A fonte da verdade: guardar e buscar; o `@Model` (`ItemRecord`) mora aqui e só aqui, e o store entrega modelos de negócio (`Item`). Não conhece tela. |
+| Dados | `Data/Store/` (o banco: `ReferenceAppStore`, `Schema`, `StoreFactory`) + `Data/<Assunto>/Store+<Assunto>.swift` (buscas, escritas e conversão) | `data/` (Room) | A fonte da verdade: guardar e buscar; o `@Model` (`ItemRecord`) mora aqui e só aqui, e o store entrega modelos de negócio (`Item`). Não conhece tela. |
 | Domínio | `Domain/<Assunto>/` (pasta do app, nunca pacote) | pacote `domain/` no módulo `app` | Os modelos de negócio (`struct Item`) e as regras que só calculam (`ItemTitle`). Só `Foundation`/`CryptoKit`; o tempo entra por parâmetro. |
 | Serviços | `Services/<Assunto>/` | `core/<assunto>/` | Sistema e terceiros: preferências (`Settings/AppSettings`, sobre o `UserDefaults`), notificações, arquivos, SDKs que o CoreKit não cobre. Analytics é do CoreKit; o app tem só `Services/Analytics/AppEvent.swift`. |
 | Visual comum | `DesignSystem/` | `designsystem/` | O que é visual e não é tela: ícones (`Symbol`), avisos comuns, layout, modificadores, `Components/`. |
-| Composição | `App/` (`TesteAppApp`, `RootView`, `DependencyContainer/`) | `di/` (Hilt) | O único lugar que monta implementações e lê flags de launch. Nenhuma tela além da `RootView`. |
+| Composição | `App/` (`ReferenceAppApp`, `RootView`, `DependencyContainer/`) | `di/` (Hilt) | O único lugar que monta implementações e lê flags de launch. Nenhuma tela além da `RootView`. |
 | Navegação | `Navigation/` (`Destination.swift`, `MainTabView.swift`) | `feature/<x>/navigation/` | As rotas tipadas, a montagem de cada tela (o único lugar que monta ViewModel) e a casca da navegação (abas; num app com login, a da entrada também). |
 
 A dependência só desce: a tela conhece a ViewModel; a ViewModel conhece o store, os serviços e o `Domain/`; o
@@ -72,7 +72,7 @@ A dependência só desce: a tela conhece a ViewModel; a ViewModel conhece o stor
 
 ```
 App/
-├── TesteAppApp.swift       @main: pede o lançamento e aplica o tema
+├── ReferenceAppApp.swift       @main: pede o lançamento e aplica o tema
 ├── RootView.swift          .ready → as abas; .degraded → a tela de recuperação do banco
 └── DependencyContainer/
     ├── DependencyContainer.swift          o núcleo: as raízes e o init que as liga, sem ligar nada
@@ -84,7 +84,7 @@ App/
 O que cada arquivo faz, na ordem em que roda ao abrir o app:
 
 ```
-TesteAppApp (@main)
+ReferenceAppApp (@main)
    └─ DependencyContainer.makeForLaunch()          ← +Launch
          ├─ hospedando testes / --uitests → .preview()        ← +Preview
          └─ senão                         → .live(options:)   ← +Live
@@ -151,7 +151,7 @@ Domain/Items/
 O app tem banco local (SwiftData, versionado desde o `SchemaV1`). A tela não usa `@Query`, não vê `@Model` e não
 guarda a lista "dela": lê o store, que entrega modelos de negócio (`Item`).
 
-- **O fluxo.** `store.values { leitura }` (no `TesteAppStore`, sobre o `AsyncStream.observing` do CoreKit) roda a
+- **O fluxo.** `store.values { leitura }` (no `ReferenceAppStore`, sobre o `AsyncStream.observing` do CoreKit) roda a
   leitura da ViewModel agora e de novo a cada gravação, descartando repetidos. A leitura usa as buscas do store, que já
   devolvem modelos de negócio (`store.items() -> [Item]`); a ViewModel monta um `State` ou um `…Row` só quando a tela
   precisa de algo diferente do modelo (texto formatado, campos juntados). O store lê o
@@ -170,7 +170,7 @@ guarda a lista "dela": lê o store, que entrega modelos de negócio (`Item`).
   com o que foi digitado. Nada de aviso global guardado no store e mostrado pela raiz. Evento de analytics só depois
   de gravar.
 - **Organização de `Data/`:** na raiz, só pastas.
-  - `Store/`: o banco. `TesteAppStore.swift` (salvar e o fluxo `values`), `Schema.swift` (versões congeladas e o
+  - `Store/`: o banco. `ReferenceAppStore.swift` (salvar e o fluxo `values`), `Schema.swift` (versões congeladas e o
     `MigrationPlan`), `StoreFactory.swift` (onde o arquivo mora, abrir, conferir, em memória).
   - Uma pasta por assunto com **um arquivo**, `Store+<Assunto>.swift`: as buscas, as escritas e a conversão
     `<Nome>Record` ↔ modelo de negócio. Só ele vê os dois tipos. Divide-se quando passar de umas 300 linhas.
@@ -198,7 +198,7 @@ cada: **Itens** (offline), **Feriados** (online, BrasilAPI) e **Bancos** (meio a
 | Sem internet | tudo funciona | o que já veio nesta sessão; o resto é erro com "Tentar de novo" | tudo funciona; gravações esperam na fila |
 | Fechou o app | fica | some | fica |
 | Gravar | no banco | servidor primeiro, depois o cache | no banco e na fila, na mesma transação; o motor envia depois |
-| Peças | `TesteAppStore` | `KeyedResource`/`PagedResource` + `SessionCache` (CoreKit) | `SyncEngine` + `SyncSubject` + `Outbox` (CoreKitSync) |
+| Peças | `ReferenceAppStore` | `KeyedResource`/`PagedResource` + `SessionCache` (CoreKit) | `SyncEngine` + `SyncSubject` + `Outbox` (CoreKitSync) |
 | Fim de sessão | — | `sessionCaches.clear()` | `engine.reset()` (fila e cursor) + o app apaga os dados |
 | Custo | baixo | médio | alto: fila, reenvio, conflito |
 
@@ -240,7 +240,7 @@ Tela ──lê──▶ Banco (fonte da verdade) ◀──apply── SyncEngine
 - **O que o app escreve** (`Data/<Assunto>/`): um `SyncSubject` (`BanksSync`) com `pull(since:)` (devolve um
   `PullBatch`: as mudanças desde o cursor, ou a lista inteira, `.fullList`), `apply(_:keeping:state:)` (grava dados **e**
   `SyncState` num save só, então o cursor nunca anda sem os dados), `push(_:)` (o padrão recusa: assunto só de
-  leitura) e `resetState()`. A fila (`Outbox`) é o `TesteAppStore` (`Data/Sync/Store+Sync.swift`) sobre a tabela
+  leitura) e `resetState()`. A fila (`Outbox`) é o `ReferenceAppStore` (`Data/Sync/Store+Sync.swift`) sobre a tabela
   `PendingChangeRecord` do schema do app; o estado é a `SyncStateRecord`. As tabelas são do app, para uma versão do
   CoreKit nunca mexer na migração de ninguém.
 - **O que o motor garante** (testado no CoreKit, com dublês):
@@ -271,7 +271,7 @@ Tela ──lê──▶ Banco (fonte da verdade) ◀──apply── SyncEngine
   app**; por isso o CoreKit confere antes e, sem as chaves, não registra e só avisa no log. Não é garantido: o sistema
   decide quando (talvez nunca), o usuário desliga em Ajustes, o Modo Pouca Energia suspende; o desenho não depende
   dele. Para testar no simulador: pause no depurador e rode
-  `e -l objc -- (void)[[BGTaskScheduler sharedScheduler] _simulateLaunchForTaskWithIdentifier:@"com.romulomga.testeapp.sync"]`.
+  `e -l objc -- (void)[[BGTaskScheduler sharedScheduler] _simulateLaunchForTaskWithIdentifier:@"com.romulomga.referenceapp.sync"]`.
 - **Segundo plano no Android:** nada no manifesto. O Worker é do app (o WorkManager cria pela classe): um
   `CoroutineWorker` que devolve `engine.runAsWork()`, agendado com `SyncWork.enqueuePeriodic`/`enqueueNow` (único por
   nome, só com rede, espera crescente) e cancelado com `SyncWork.cancel` no logout.
@@ -350,7 +350,7 @@ O `Navigator` do CoreKitNavigation (0.1.7) tem a navegação inteira; o app só 
   - **`presentation`**: como aparece (`.push`, `.sheet`, `.fullScreenCover`), no app e no deep link igual. A tela
     chama só `coordinator.navigate(to:)`, sem `type:`;
   - **`replacesStack`** (padrão `false`): abrir a rota troca a pilha inteira em vez de empilhar (a conversa do Homer);
-  - **`init?(url:)`**: qual URL a abre (`testeapp://item/<id>` e `testeapp://item/new` abrem o editor; o esquema está
+  - **`init?(url:)`**: qual URL a abre (`referenceapp://item/<id>` e `referenceapp://item/new` abrem o editor; o esquema está
     em `CFBundleURLTypes` no `project.yml`);
   - **`routeName`**: o nome fixo da tela, sem dado (ids são UUID, nunca nome), lido pelo analytics e pelo crash
     reporter.
@@ -371,7 +371,7 @@ O `Navigator` do CoreKitNavigation (0.1.7) tem a navegação inteira; o app só 
   e leva a rota do jeito que ela diz: a própria aba volta à raiz, a tela que já está no topo fica, `replacesStack`
   troca a pilha, o resto aparece pela `presentation`. A gramática da URL e SDKs de link (Branch, Airship) ficam no
   app; segurar, descartar, consumir uma vez e decidir a pilha ficam no CoreKit.
-- **App com login** (o TesteApp não tem; o Homer é o exemplo): a pilha de baixo (`navigator.root`) é a entrada (login, cadastro,
+- **App com login** (o ReferenceApp não tem; o Homer é o exemplo): a pilha de baixo (`navigator.root`) é a entrada (login, cadastro,
   senha), e as abas abrem por cima numa `fullScreenCover` ao logar, herdando o mesmo `Navigator` pelo ambiente.
   `navigator.holdLinks(until: { sessão restaurada e sem tela de atualização })` segura os links das abas até poder
   abrir (eles esperam em `heldLink` e abrem sozinhos quando a condição muda); `discardHeldLink()` quando a sessão
@@ -419,7 +419,7 @@ guarda só a lista de eventos. Não há protocolo, classe nem espião de analyti
 ```
 iOS/
 └── App/                            projeto XcodeGen (`project.yml`; o .xcodeproj é gerado)
-    ├── Sources/App                 só a raiz: TesteAppApp, RootView e DependencyContainer/ (núcleo, +Live, +Preview,
+    ├── Sources/App                 só a raiz: ReferenceAppApp, RootView e DependencyContainer/ (núcleo, +Live, +Preview,
     │                               +Launch); nenhuma tela além da RootView (o teste de arquitetura barra)
     ├── Sources/Navigation          Destination (as rotas, o resolve que monta cada tela, storeRecovery()) e MainTabView (a
     │                               casca das abas); só aqui se monta ViewModel. App grande: + Navigation/<Feature>Navigation
@@ -430,7 +430,7 @@ iOS/
     │                               só Foundation
     ├── Sources/DesignSystem        o visual que não é tela: Symbol (ícones), Notices (avisos comuns) e Components/
     │                               (views de duas telas ou mais); só o que se justifica (ver "Extensões")
-    ├── Sources/Data                Store/ (TesteAppStore, Schema, StoreFactory), Items/Store+Items (offline),
+    ├── Sources/Data                Store/ (ReferenceAppStore, Schema, StoreFactory), Items/Store+Items (offline),
     │                               Holidays/HolidaysRepository (online), Banks/ (Store+Banks, BanksSync, BanksRepository:
     │                               meio a meio), Sync/Store+Sync (a fila e o estado do sync), Network/ (ServerFailure,
     │                               BrasilAPI + SampleNetwork); só pastas na raiz; não importa SwiftUI, DSKit nem UIKit
@@ -466,13 +466,13 @@ app/src/main/kotlin/<pacote>/
 2. `ItemEditorViewModel.save()` confere a trava `isClosing` e a regra do domínio (`ItemTitle.isValid`), e chama
    `store.createItem(...)` (`Data/Items/Store+Items.swift`), que normaliza o título pelo `ItemTitle`, cria o
    `ItemRecord` e devolve o `Item`.
-3. `TesteAppStore.save()` grava e soma 1 em `revision`; se falhar, desfaz, registra o erro e devolve `false`; a
+3. `ReferenceAppStore.save()` grava e soma 1 em `revision`; se falhar, desfaz, registra o erro e devolve `false`; a
    ViewModel põe `notice = .saveFailed`, o toast aparece na folha e ela fica aberta com o texto.
 4. Gravou: o evento `item_created` vai para o analytics.
 5. A lista, aberta por baixo, segue `store.values`: a gravação roda de novo a leitura dela e a linha aparece. Ninguém
    avisa a lista.
 6. `save()` devolveu `true`: a folha fecha.
-7. Testes: `Store+ItemsTests` (normalização, evento só depois de gravar), `TesteAppStoreTests` (falha que desfaz e
+7. Testes: `Store+ItemsTests` (normalização, evento só depois de gravar), `ReferenceAppStoreTests` (falha que desfaz e
    registra, o fluxo que leva a gravação), `ItemEditorViewModelTests` (trava, validação, folha aberta e aviso na
    falha) e `ItemListViewModelTests` (primeiro quadro, `observe()`, linha que não apagou fica e avisa, a ViewModel
    solta ao sair).
@@ -533,11 +533,11 @@ primeiro `SingleFlight` do esqueleto é o "Tentar de novo" de Feriados e Bancos 
 | Composição | `iOS/App/Tests/App/ScreenReportingTests.swift` | as telas chegam ao analytics pelo nome da rota |
 | Visual comum | `iOS/App/Tests/DesignSystem/SymbolTests.swift` | cada SF Symbol existe |
 | Arquitetura | `iOS/App/Tests/Architecture/` | as regras abaixo |
-| Fluxos | `iOS/App/UITests/` (`-scheme TesteAppUITests`) | o caminho principal, com `--uitests` |
+| Fluxos | `iOS/App/UITests/` (`-scheme ReferenceAppUITests`) | o caminho principal, com `--uitests` |
 
 O teste da ViewModel não repete a regra do store nem a do pacote: para tirar um teste repetido, aponte o que cobre a
 regra e prove com uma mutação. Esperas pelo fluxo com `eventually` do CoreKitTesting. O mock do banco
-(`Tests/Mocks/TesteAppStoreMock.swift`) é o store real em memória com `failsSave`; o analytics nos testes é o
+(`Tests/Mocks/ReferenceAppStoreMock.swift`) é o store real em memória com `failsSave`; o analytics nos testes é o
 `RecordingAnalyticsClient` do CoreKitTesting (eventos, erros, telas, a chave). Testes espelham as pastas de código, com o nome da tela ou da parte, nunca o
 da rodada.
 

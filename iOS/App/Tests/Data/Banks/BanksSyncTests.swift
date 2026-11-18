@@ -1,14 +1,14 @@
 import CoreKitSync
 import Foundation
 import Testing
-@testable import TesteApp
+@testable import ReferenceApp
 
 /// What is the banks' own: the full list written with its state in one save (inserted, updated, removed, the records
 /// with a change waiting kept), a failed save writing nothing, and the end of the session. Order, retries, one run at a
 /// time and what a pull may touch are `SyncEngine`'s, tested in CoreKit.
 @MainActor
 struct BanksSyncTests {
-    private let store = TesteAppStoreMock()
+    private let store = ReferenceAppStoreMock()
     private let network = NetworkServingMock()
 
     private func batch(_ banks: [BankDTO]) -> PullBatch<BankDTO> {

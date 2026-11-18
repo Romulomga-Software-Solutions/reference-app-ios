@@ -3,13 +3,13 @@ import CoreKitSync
 import CoreKitTesting
 import Foundation
 import Testing
-@testable import TesteApp
+@testable import ReferenceApp
 
 /// `BanksViewModel` (`Features/Banks/`): what is the view model's (the state the screen draws, the search, the status
 /// line, the toast). What a sync writes is `BanksSync`'s; when it runs, the engine's and `BanksRepository`'s.
 @MainActor
 struct BanksViewModelTests {
-    private let store = TesteAppStoreMock()
+    private let store = ReferenceAppStoreMock()
     private let network = NetworkServingMock()
     private let now = Date(timeIntervalSince1970: 1_781_524_800)
 

@@ -4,7 +4,7 @@ import SwiftData
 
 /// The banks: what the last sync left, in business models (`Bank`) on the way out; only this file and `BanksSync` see
 /// `BankRecord`.
-extension TesteAppStore {
+extension ReferenceAppStore {
     // MARK: - Lookups
 
     /// Every bank, as the search shows them (`BankSearch`).

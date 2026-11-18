@@ -4,7 +4,7 @@ import SwiftData
 
 /// Where the store lives. CoreKit opens it as healthy or degraded and never deletes the file.
 enum StoreFactory {
-    static let fileName = "TesteApp.store"
+    static let fileName = "ReferenceApp.store"
 
     static func open(forceDegraded: Bool) -> StoreOpening {
         PersistentStore.open(CurrentSchema.self, migrationPlan: MigrationPlan.self, location: try location(), forceDegraded: forceDegraded)

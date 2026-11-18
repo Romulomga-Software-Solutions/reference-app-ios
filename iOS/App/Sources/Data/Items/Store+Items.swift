@@ -4,7 +4,7 @@ import SwiftData
 /// The items: lookups, writes and the conversion, in business models (`Item`) on the way in and out; only this file
 /// sees both `Item` and `ItemRecord`. The analytics event goes only
 /// after the save worked.
-extension TesteAppStore {
+extension ReferenceAppStore {
     // MARK: - Lookups
 
     /// Newest first.

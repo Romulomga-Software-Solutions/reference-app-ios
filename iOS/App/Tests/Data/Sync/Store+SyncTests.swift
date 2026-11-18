@@ -4,13 +4,13 @@ import CoreKitSync
 import Foundation
 import SwiftData
 import Testing
-@testable import TesteApp
+@testable import ReferenceApp
 
 /// The outbox the sync engine reads, in the app's database: oldest first, each outcome saved, and what was queued still
 /// there when the database opens again (the app closed with changes waiting).
 @MainActor
 struct StoreSyncTests {
-    private let store = TesteAppStoreMock()
+    private let store = ReferenceAppStoreMock()
 
     private func change(_ entity: String, at second: Int, subject: String = "notes") -> PendingChange {
         PendingChange(subject: subject, entityID: entity, kind: .upsert, payload: Data(entity.utf8), createdAt: Date(timeIntervalSince1970: TimeInterval(second)))
@@ -81,7 +81,7 @@ struct StoreSyncTests {
         #expect(reopened.pending(subject: "notes") == [queued])
     }
 
-    static func store(at file: URL) throws -> TesteAppStore {
+    static func store(at file: URL) throws -> ReferenceAppStore {
         guard case .healthy(let container) = PersistentStore.open(CurrentSchema.self, migrationPlan: MigrationPlan.self, location: .file(file)) else {
             throw CocoaError(.fileReadUnknown)
         }
@@ -92,7 +92,7 @@ struct StoreSyncTests {
 
 /// A store that keeps its container alive.
 @MainActor
-final class ContainerHoldingStore: TesteAppStore {
+final class ContainerHoldingStore: ReferenceAppStore {
     private let container: ModelContainer
 
     init(container: ModelContainer) {

@@ -46,7 +46,7 @@ extension DependencyContainer {
 
         Task { await engine.follow(connectivity: connectivity) }
 
-        BackgroundSync.register(identifier: "com.romulomga.testeapp.sync") {
+        BackgroundSync.register(identifier: "com.romulomga.referenceapp.sync") {
             await engine.sync() == nil
         }
     }

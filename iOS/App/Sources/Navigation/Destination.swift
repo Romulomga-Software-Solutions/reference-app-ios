@@ -42,9 +42,9 @@ enum Destination: DeepLinkDestination {
         }
     }
 
-    /// `testeapp://item/<id>` opens that item's editor; `testeapp://item/new`, a new one. Anything else is no route.
+    /// `referenceapp://item/<id>` opens that item's editor; `referenceapp://item/new`, a new one. Anything else is no route.
     init?(url: URL) {
-        guard url.scheme == "testeapp", url.host() == "item" else { return nil }
+        guard url.scheme == "referenceapp", url.host() == "item" else { return nil }
 
         let id = url.lastPathComponent
         if id == "new" {

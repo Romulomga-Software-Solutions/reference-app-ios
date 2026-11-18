@@ -1,6 +1,6 @@
 import Testing
 import UIKit
-@testable import TesteApp
+@testable import ReferenceApp
 
 /// `Symbol` (`DesignSystem/`): a wrong SF Symbol name shows nothing and breaks nothing, so each one is checked here.
 @MainActor

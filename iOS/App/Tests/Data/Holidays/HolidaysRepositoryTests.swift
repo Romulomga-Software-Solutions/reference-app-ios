@@ -3,7 +3,7 @@ import CoreKitNetwork
 import CoreKitTesting
 import Foundation
 import Testing
-@testable import TesteApp
+@testable import ReferenceApp
 
 /// What is the holidays' own: the path per year, the conversion, and the network's cancellation taken as no failure.
 /// Loading once, joining a fetch, dropping stale answers and `clear()` are `KeyedResource`'s, tested in CoreKit.

@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import TesteApp
+@testable import ReferenceApp
 
 struct BankSearchTests {
     private let brasil = Bank(id: "00000000", code: 1, name: "BCO DO BRASIL S.A.", fullName: "Banco do Brasil S.A.")

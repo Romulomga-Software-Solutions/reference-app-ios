@@ -1,12 +1,12 @@
 import Foundation
 import Testing
-@testable import TesteApp
+@testable import ReferenceApp
 
 /// The items in the store (`Data/Items/`): what goes in comes back as the business model, the writes apply the title
 /// rule (the rule itself is `ItemTitle`'s, tested in `Tests/Domain/`) and log only what was saved.
 @MainActor
 struct StoreItemsTests {
-    private let store = TesteAppStoreMock()
+    private let store = ReferenceAppStoreMock()
 
     @Test func creatingSavesTheNormalizedTitleAndLogsIt() {
         store.createItem(title: "  Comprar pão ", note: " ")

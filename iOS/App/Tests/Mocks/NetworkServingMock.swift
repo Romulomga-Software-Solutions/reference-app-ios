@@ -1,7 +1,7 @@
 import CoreKitNetwork
 import Foundation
 import os
-@testable import TesteApp
+@testable import ReferenceApp
 
 /// The server, scripted per path: an answer (JSON text) or an error, the paths asked, and a gate to hold a request in
 /// flight. Answers go through the app's real decoding.

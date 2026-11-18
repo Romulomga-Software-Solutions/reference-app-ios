@@ -13,11 +13,11 @@ final class ItemListViewModel {
     /// Shown once by the screen (a delete that failed to save).
     var notice: DSToastMessage?
 
-    @ObservationIgnored private let store: TesteAppStore
+    @ObservationIgnored private let store: ReferenceAppStore
 
     /// No side effect (SwiftUI runs it on every render of the parent): reading the current value is not one, and it
     /// paints the first frame without a flash of the empty state.
-    init(store: TesteAppStore) {
+    init(store: ReferenceAppStore) {
         self.store = store
         items = store.items()
     }
