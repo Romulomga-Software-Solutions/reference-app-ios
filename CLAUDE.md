@@ -45,10 +45,6 @@ o que fica fora da v1. -->
 - **Rede nos testes e previews:** nada sai para a internet fora do app de verdade. Previews, `--uitests` e o app que
   hospeda os testes usam o `SampleNetwork`; os testes, o `NetworkServingMock`. Teste que bate na BrasilAPI de verdade
   fica instável e não entra.
-- **Primeiro quadro no `init` da ViewModel:** a busca do store lê propriedades do `@Model` para montar o `Item`, e isso
-  registra observação no body que monta a tela (o SwiftData não tem leitura sem observação, como o `untrackedSnapshot`
-  do cache do Homer). O efeito é só um redesenho a mais do pai quando o dado lido muda; o estado da tela continua vindo
-  do `observe()`. Leia ali só o que a tela mostra no primeiro quadro.
 - **Nome do `@Model`:** é o nome da entidade no banco. No esqueleto, `ItemRecord` (o domínio é `Item`); num app já
   publicado, nunca renomeie a classe sem migração.
 - **Leitura no fluxo sem a ViewModel:** a leitura passada a `store.values` captura só o store (`{ [store] in store.items() }`), para

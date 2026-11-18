@@ -7,8 +7,8 @@ struct ItemListView: View {
 
     @State private var viewModel: ItemListViewModel
 
-    init(viewModel: @autoclosure @escaping () -> ItemListViewModel) {
-        _viewModel = State(wrappedValue: viewModel())
+    init(viewModel: ItemListViewModel) {
+        _viewModel = State(wrappedValue: viewModel)
     }
 
     var body: some View {
@@ -31,12 +31,18 @@ struct ItemListView: View {
 
     @ViewBuilder
     private var content: some View {
-        if viewModel.items.isEmpty {
+        switch viewModel.items {
+        case nil:
+            // Not read yet: one frame, before the `.task` brings the rows.
+            Color.clear
+
+        case let items? where items.isEmpty:
             DSEmptyState(systemImage: Symbol.noItems, title: "Nenhum item", message: "Toque em + para criar o primeiro.")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else {
+
+        case let items?:
             List {
-                ForEach(viewModel.items) { item in
+                ForEach(items) { item in
                     Button {
                         coordinator.navigate(to: .itemEditor(itemID: item.id))
                     } label: {
@@ -46,7 +52,7 @@ struct ItemListView: View {
                 }
                 .onDelete { offsets in
                     // The ids first: each delete replaces `items`, and the next offset would point at another row.
-                    let ids = offsets.map { viewModel.items[$0].id }
+                    let ids = offsets.map { items[$0].id }
 
                     for id in ids {
                         viewModel.delete(id)

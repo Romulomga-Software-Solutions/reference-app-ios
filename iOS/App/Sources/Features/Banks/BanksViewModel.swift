@@ -16,6 +16,9 @@ final class BanksViewModel {
     }
 
     enum Content: Equatable {
+        /// The database not read yet: one frame, drawn as nothing (not the download's spinner).
+        case notRead
+
         /// Never synced and on its way.
         case loading
 
@@ -32,7 +35,8 @@ final class BanksViewModel {
 
     var query = ""
 
-    private(set) var values: Values
+    /// `nil` until the stream's first value.
+    private(set) var values: Values?
 
     /// Shown once by the screen: a pull to refresh that failed (the copy on screen stays).
     var notice: DSToastMessage?
@@ -44,14 +48,15 @@ final class BanksViewModel {
 
     @ObservationIgnored private let now: () -> Date
 
-    /// No side effect: reading the database is not one, and it paints the last copy at once.
+    /// Reads nothing: SwiftUI builds the view model again on every render of the parent and throws the new one away.
     init(repository: BanksRepository, now: @escaping () -> Date) {
         self.repository = repository
         self.now = now
-        values = Values(banks: repository.banks(matching: ""), status: repository.status)
     }
 
     var content: Content {
+        guard let values else { return .notRead }
+
         let banks = BankSearch.filter(values.banks, query: query)
 
         if !banks.isEmpty { return .banks(banks) }
@@ -67,9 +72,7 @@ final class BanksViewModel {
 
     /// Under the list: how old the copy is, or why it is not newer.
     var statusLine: LocalizedStringResource? {
-        let status = values.status
-
-        guard let syncedAt = status.syncedAt else { return nil }
+        guard let status = values?.status, let syncedAt = status.syncedAt else { return nil }
 
         if status.isSyncing { return "Atualizando…" }
 
@@ -94,7 +97,7 @@ final class BanksViewModel {
     // MARK: - Actions
 
     /// The screen's `.task`: a sync when the copy is stale (the run is the engine's, leaving never cancels it), then
-    /// the database and the sync's flow until the screen leaves.
+    /// the database now and the sync's flow until the screen leaves.
     func observe() async {
         repository.syncIfStale()
 
@@ -109,7 +112,7 @@ final class BanksViewModel {
 
     /// Pull to refresh: a failure with the list on screen keeps it and says so once.
     func refresh() async {
-        guard let failure = await repository.refresh(), !values.banks.isEmpty else { return }
+        guard let failure = await repository.refresh(), values?.banks.isEmpty == false else { return }
 
         notice = .refreshFailed(failure)
     }

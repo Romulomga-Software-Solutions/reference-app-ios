@@ -6,8 +6,8 @@ import SwiftUI
 struct StoreRecoveryView: View {
     @State private var viewModel: StoreRecoveryViewModel
 
-    init(viewModel: @autoclosure @escaping () -> StoreRecoveryViewModel) {
-        _viewModel = State(wrappedValue: viewModel())
+    init(viewModel: StoreRecoveryViewModel) {
+        _viewModel = State(wrappedValue: viewModel)
     }
 
     var body: some View {

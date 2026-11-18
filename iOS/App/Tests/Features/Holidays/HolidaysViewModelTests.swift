@@ -19,26 +19,29 @@ struct HolidaysViewModelTests {
         }
     }
 
-    @Test func aYearAlreadyReadPaintsTheFirstFrame() async {
+    /// Building the view model reads nothing; observing brings a year already read without asking the server again.
+    @Test func aYearAlreadyReadComesWithObservingAndNothingBefore() async {
         answerEveryYear()
         let repository = HolidaysRepository(network: network)
         await repository.refresh(2026)
 
         let viewModel = HolidaysViewModel(repository: repository, now: { now })
-
-        #expect(viewModel.content == .holidays(repository.snapshot.year(2026).value ?? []))
+        #expect(viewModel.content == .notRead)
         #expect(String(localized: viewModel.title) == "Feriados de 2026")
+
+        let observing = Task { await viewModel.observe() }
+        defer { observing.cancel() }
+
+        #expect(await eventually { viewModel.content == .holidays(repository.snapshot.year(2026).value ?? []) })
     }
 
     @Test func observingLoadsTheYearAndShowsIt() async {
         answerEveryYear()
         let viewModel = HolidaysViewModel(repository: HolidaysRepository(network: network), now: { now })
-        #expect(viewModel.content == .loading)
-
         let observing = Task { await viewModel.observe() }
         defer { observing.cancel() }
 
-        #expect(await eventually { viewModel.holidays.value?.map(\.name) == ["Natal 2026"] })
+        #expect(await eventually { viewModel.holidays?.value?.map(\.name) == ["Natal 2026"] })
     }
 
     @Test func anotherYearFlowsInWhenTheYearChanges() async {
@@ -46,15 +49,15 @@ struct HolidaysViewModelTests {
         let viewModel = HolidaysViewModel(repository: HolidaysRepository(network: network), now: { now })
         let observing = Task { await viewModel.observe() }
         defer { observing.cancel() }
-        #expect(await eventually { viewModel.holidays.value != nil })
+        #expect(await eventually { viewModel.holidays?.value != nil })
 
         viewModel.showNextYear()
 
         #expect(String(localized: viewModel.title) == "Feriados de 2027")
-        #expect(await eventually { viewModel.holidays.value?.map(\.name) == ["Natal 2027"] })
+        #expect(await eventually { viewModel.holidays?.value?.map(\.name) == ["Natal 2027"] })
 
         viewModel.showPreviousYear()
-        #expect(viewModel.holidays.value?.map(\.name) == ["Natal 2026"], "a year already read, in the same frame")
+        #expect(viewModel.holidays?.value?.map(\.name) == ["Natal 2026"], "a year already read, in the same frame")
     }
 
     @Test func aFailureWithNothingShownIsTheScreensAndTheRetryLoads() async {
@@ -68,7 +71,7 @@ struct HolidaysViewModelTests {
         answerEveryYear()
         await viewModel.retry()
 
-        #expect(await eventually { viewModel.holidays.value?.isEmpty == false })
+        #expect(await eventually { viewModel.holidays?.value?.isEmpty == false })
         #expect(viewModel.notice == nil, "nothing was on screen: the empty state said it")
     }
 
@@ -77,11 +80,14 @@ struct HolidaysViewModelTests {
         let repository = HolidaysRepository(network: network)
         await repository.refresh(2026)
         let viewModel = HolidaysViewModel(repository: repository, now: { now })
+        let observing = Task { await viewModel.observe() }
+        defer { observing.cancel() }
+        #expect(await eventually { viewModel.holidays?.value != nil })
         network.fail(BrasilAPI.holidays(year: 2026), with: NetworkResponseError.internalServerError(nil))
 
         await viewModel.refresh()
 
         #expect(viewModel.notice == .refreshFailed(.server))
-        #expect(viewModel.holidays.value?.isEmpty == false)
+        #expect(viewModel.holidays?.value?.isEmpty == false)
     }
 }

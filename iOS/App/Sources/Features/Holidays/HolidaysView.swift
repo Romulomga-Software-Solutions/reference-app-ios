@@ -5,8 +5,8 @@ import SwiftUI
 struct HolidaysView: View {
     @State private var viewModel: HolidaysViewModel
 
-    init(viewModel: @autoclosure @escaping () -> HolidaysViewModel) {
-        _viewModel = State(wrappedValue: viewModel())
+    init(viewModel: HolidaysViewModel) {
+        _viewModel = State(wrappedValue: viewModel)
     }
 
     var body: some View {
@@ -37,6 +37,9 @@ struct HolidaysView: View {
     @ViewBuilder
     private var content: some View {
         switch viewModel.content {
+        case .notRead:
+            Color.clear
+
         case .loading:
             ProgressView()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

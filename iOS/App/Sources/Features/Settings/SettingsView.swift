@@ -4,8 +4,8 @@ import SwiftUI
 struct SettingsView: View {
     @State private var viewModel: SettingsViewModel
 
-    init(viewModel: @autoclosure @escaping () -> SettingsViewModel) {
-        _viewModel = State(wrappedValue: viewModel())
+    init(viewModel: SettingsViewModel) {
+        _viewModel = State(wrappedValue: viewModel)
     }
 
     var body: some View {

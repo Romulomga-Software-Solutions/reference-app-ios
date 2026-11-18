@@ -9,26 +9,30 @@ import Testing
 struct ItemListViewModelTests {
     private let store = ReferenceAppStoreMock()
 
-    @Test func theFirstFrameAlreadyHasTheRows() {
+    /// The view model is built again on every render of the parent: building it reads nothing, the stream does.
+    @Test func nothingIsReadBeforeObservingAndTheRowsComeWithIt() async {
         store.createItem(title: "Comprar pão", note: "Integral")
 
         let viewModel = ItemListViewModel(store: store)
+        #expect(viewModel.items == nil)
 
-        #expect(viewModel.items == store.items())
-        #expect(viewModel.items.map(\.title) == ["Comprar pão"])
+        let observing = Task { await viewModel.observe() }
+        defer { observing.cancel() }
+
+        #expect(await eventually { viewModel.items?.map(\.title) == ["Comprar pão"] })
     }
 
     /// That `observe()` puts what the stream brings on screen. That every save reaches the stream is the store's rule
     /// (`aSaveMadeElsewhereReachesTheValuesStream`), not repeated here.
     @Test func observingPutsTheStreamOnScreen() async {
         let viewModel = ItemListViewModel(store: store)
-        store.createItem(title: "Criado no editor", note: "")
-        #expect(viewModel.items.isEmpty, "the first frame was read before the save")
-
         let observing = Task { await viewModel.observe() }
         defer { observing.cancel() }
+        #expect(await eventually { viewModel.items == [] })
 
-        #expect(await eventually { viewModel.items.map(\.title) == ["Criado no editor"] })
+        store.createItem(title: "Criado no editor", note: "")
+
+        #expect(await eventually { viewModel.items?.map(\.title) == ["Criado no editor"] })
     }
 
     @Test func aDeletedRowLeavesInTheSameFrame() throws {
@@ -37,7 +41,7 @@ struct ItemListViewModelTests {
 
         viewModel.delete(item.id)
 
-        #expect(viewModel.items.isEmpty)
+        #expect(viewModel.items == [])
     }
 
     @Test func aRowThatFailsToDeleteStays() throws {
@@ -47,7 +51,7 @@ struct ItemListViewModelTests {
 
         viewModel.delete(item.id)
 
-        #expect(viewModel.items.map(\.title) == ["Fica"])
+        #expect(viewModel.items?.map(\.title) == ["Fica"])
         #expect(viewModel.notice == .saveFailed)
     }
 

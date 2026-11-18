@@ -3,12 +3,15 @@ import DSKit
 import Foundation
 import Observation
 
-/// The holidays of a year, read from the server (the "online" way): the repository's cached value for the first frame,
-/// its flow while the screen is on, and the year's idempotent load. Going back to a year already read asks nothing.
+/// The holidays of a year, read from the server (the "online" way): the repository's flow while the screen is on, and
+/// the year's idempotent load. Going back to a year already read asks nothing.
 @MainActor
 @Observable
 final class HolidaysViewModel {
     enum Content: Equatable {
+        /// The cache not read yet: one frame, drawn as nothing (not the skeleton).
+        case notRead
+
         case loading
 
         case failed(ServerFailure)
@@ -20,7 +23,8 @@ final class HolidaysViewModel {
 
     private(set) var year: Int
 
-    private(set) var holidays: Loadable<[Holiday], ServerFailure>
+    /// `nil` until the stream's first value.
+    private(set) var holidays: Loadable<[Holiday], ServerFailure>?
 
     /// Shown once by the screen: a refresh that failed with the list on screen.
     var notice: DSToastMessage?
@@ -30,16 +34,16 @@ final class HolidaysViewModel {
 
     @ObservationIgnored private let repository: HolidaysRepository
 
-    /// No side effect: reading the cache is not one, and it paints a year already read without the skeleton.
+    /// Reads nothing from the cache: SwiftUI builds the view model again on every render of the parent and throws the
+    /// new one away. The year comes from the injected clock.
     init(repository: HolidaysRepository, now: () -> Date, calendar: Calendar = .current) {
-        let year = calendar.component(.year, from: now())
-
         self.repository = repository
-        self.year = year
-        holidays = repository.untrackedSnapshot.year(year)
+        year = calendar.component(.year, from: now())
     }
 
     var content: Content {
+        guard let holidays else { return .notRead }
+
         if let value = holidays.value { return value.isEmpty ? .empty : .holidays(value) }
 
         if case .failed(let failure) = holidays.status { return .failed(failure) }
@@ -75,7 +79,7 @@ final class HolidaysViewModel {
 
     /// Pull to refresh (and the retry): a failure with the list on screen keeps it and says so once.
     func refresh() async {
-        guard let failure = await repository.refresh(year), holidays.value != nil else { return }
+        guard let failure = await repository.refresh(year), holidays?.value != nil else { return }
 
         notice = .refreshFailed(failure)
     }

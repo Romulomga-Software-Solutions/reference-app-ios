@@ -160,8 +160,11 @@ guarda a lista "dela": lê o store, que entrega modelos de negócio (`Item`).
   devolvem modelos de negócio (`store.items() -> [Item]`); a ViewModel monta um `State` ou um `…Row` só quando a tela
   precisa de algo diferente do modelo (texto formatado, campos juntados). O store lê o
   contador de gravações (`revision`) dentro do fluxo, para cada gravação contar; tela nenhuma lê `revision`.
-- **A tela.** A ViewModel pinta o primeiro quadro no `init`, lendo o valor atual (ler não é efeito; nada de esqueleto
-  piscando), e a View tem só `.task { await viewModel.observe() }`, que segue o fluxo enquanto a tela está na pilha.
+- **A tela.** O `init` da ViewModel não lê nada, só guarda as dependências: o SwiftUI monta a ViewModel de novo a cada
+  redesenho do pai e joga a nova fora, e uma leitura ali rodaria toda vez, dentro do `body` do pai (que passaria a
+  observar o dado lido). O estado começa em "ainda não li" (`nil`, ou um caso `.notRead`), que a View desenha como
+  nada, nunca como vazio nem spinner; a View tem só `.task { await viewModel.observe() }`, que traz o primeiro valor no
+  quadro seguinte e segue o fluxo enquanto a tela está na pilha.
   Sair corta a leitura; voltar reabre o `.task`. Nada de `onFirstAppear` para carregar.
 - **Formulário** (editor, folha): lê uma vez ao abrir, por valor, com `.task { viewModel.load() }` numa linha só, e a
   ViewModel ignora a segunda chamada (voltar de um seletor não apaga o digitado). O foco inicial é da View
@@ -211,8 +214,8 @@ cada: **Itens** (offline), **Feriados** (online, BrasilAPI) e **Bancos** (meio a
 do app: o dado é do servidor **e** precisa funcionar sem internet e sobreviver a fechar o app (um catálogo usado em
 campo, um app que coleta e envia depois).
 
-**O que é igual nos três:** a tela e a ViewModel. A ViewModel pinta o primeiro quadro no `init` com o valor atual,
-o `observe()` faz a carga idempotente (nada, `load(chave)` ou `syncIfStale()`) e depois `for await` no fluxo do
+**O que é igual nos três:** a tela e a ViewModel. O `init` da ViewModel não lê nada (o estado começa em "ainda não
+li"), o `observe()` faz a carga idempotente (nada, `load(chave)` ou `syncIfStale()`) e depois `for await` no fluxo do
 repositório; a View tem só `.task { await viewModel.observe() }`. Puxar para atualizar e "Tentar de novo" chamam
 `refresh()`, e o "Tentar de novo" passa por `SingleFlight`. A falha que a tela vê é o `ServerFailure` do app
 (`.offline`, `.server`, em `Domain/Server/`), nunca um `URLError`; quem converte o erro da rede nele é o
@@ -299,8 +302,9 @@ caminho e um portão para segurar uma requisição. `import CoreKitNetwork` só 
 - **Toda ViewModel é montada em `Navigation/`**: no `Destination.resolve`, um caso por rota; a tela sem rota tem a sua
   função ao lado (`Destination.storeRecovery()`, sem container e sem caso no enum). Preview pode montar uma dentro de `#if DEBUG`. O teste de arquitetura
   barra `XViewModel(` em qualquer outro lugar.
-- A View guarda a ViewModel em `@State`, com `init(viewModel: @autoclosure @escaping () -> XViewModel)`. O `init` da
-  ViewModel não tem efeito colateral (pode ler o valor atual para o primeiro quadro).
+- A View guarda a ViewModel em `@State`, com `init(viewModel: XViewModel)` e `State(wrappedValue: viewModel)`. O
+  `init` da ViewModel não tem efeito colateral e não lê nada (nem banco, nem cache): o primeiro valor vem do
+  `observe()`. Montar uma ViewModel custa algumas atribuições, e por isso a View não finge preguiça com `@autoclosure`.
 - **Componente** (`DesignSystem/Components/`) recebe dados e closures: não lê coordinator, navigator nem dependência
   do ambiente, e não cita `@Model`.
 
@@ -492,7 +496,7 @@ app/src/main/kotlin/<pacote>/
 6. `save()` devolveu `true`: a folha fecha.
 7. Testes: `Store+ItemsTests` (normalização, evento só depois de gravar), `ReferenceAppStoreTests` (falha que desfaz e
    registra, o fluxo que leva a gravação), `ItemEditorViewModelTests` (trava, validação, folha aberta e aviso na
-   falha) e `ItemListViewModelTests` (primeiro quadro, `observe()`, linha que não apagou fica e avisa, a ViewModel
+   falha) e `ItemListViewModelTests` (nada lido antes do `observe()`, o fluxo, linha que não apagou fica e avisa, a ViewModel
    solta ao sair).
 
 ## Toque duplo (`SingleFlight`)

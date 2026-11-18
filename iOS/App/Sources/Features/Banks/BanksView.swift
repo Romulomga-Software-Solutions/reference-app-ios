@@ -4,8 +4,8 @@ import SwiftUI
 struct BanksView: View {
     @State private var viewModel: BanksViewModel
 
-    init(viewModel: @autoclosure @escaping () -> BanksViewModel) {
-        _viewModel = State(wrappedValue: viewModel())
+    init(viewModel: BanksViewModel) {
+        _viewModel = State(wrappedValue: viewModel)
     }
 
     var body: some View {
@@ -31,6 +31,9 @@ struct BanksView: View {
     @ViewBuilder
     private var content: some View {
         switch viewModel.content {
+        case .notRead:
+            Color.clear
+
         case .loading:
             ProgressView("Baixando a lista de bancos")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -8,8 +8,8 @@ struct ItemEditorView: View {
     @State private var focusedOnce = false
     @FocusState private var titleFocused: Bool
 
-    init(viewModel: @autoclosure @escaping () -> ItemEditorViewModel) {
-        _viewModel = State(wrappedValue: viewModel())
+    init(viewModel: ItemEditorViewModel) {
+        _viewModel = State(wrappedValue: viewModel)
     }
 
     var body: some View {

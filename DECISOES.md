@@ -384,14 +384,34 @@ Uma auditoria por leitura (sem build) apontou bugs e custos do molde. Conferido 
     lê é o CoreKit, não o app.
 - **Recusado pelo dono:** a caixa `ObservableObject` no CoreKit para a ViewModel nascer uma vez só via `@StateObject`.
   O `State(wrappedValue:)` avalia o `@autoclosure` a cada `init` da View e descarta a ViewModel nova; o custo é o
-  `init` dela (o primeiro quadro lido do banco). O padrão fica como está: o `init` lê só o que o primeiro quadro
-  mostra, e nada mais.
+  `init` dela (o primeiro quadro lido do banco). Revisto na decisão 28: o `init` deixou de ler.
 - **Ficou de fora:** `.timedOut` continua `.offline` (para quem usa, "sem conexão" é a frase certa); o teste de
   arquitetura continua em regex (pega deslizes, não prova); os limites de escala (`revision` global, `apply` na thread
   principal, migração pesada no `init` do App) e o critério para quebrar o store por assunto ficam para quando um app
   chegar perto deles.
 - **Nos apps:** conferir em cada editor o que acontece com um id que sumiu; a fase de dSYM no `project.yml` de cada app
   com Crashlytics; nenhum `?? .upsert` (ou padrão parecido) lendo a fila do sync; o erro que a tela vê em `Domain/`.
+
+## 28. O `init` da ViewModel não lê nada (segunda auditoria, 18/11)
+
+- **O problema:** o `@autoclosure` das Views não adiava nada; o `State(wrappedValue:)` recebia a ViewModel pronta. A
+  cada redesenho do pai, uma ViewModel nova era montada, o `init` lia o banco (`store.items()`, Bancos com filtro e
+  ordenação) e o SwiftUI a jogava fora. Pior: a leitura acontecia no `body` do pai, e o SwiftData registrava o pai como
+  observador de cada `@Model` lido; editar um item redesenhava o pai, que remontava a filha, que lia de novo.
+- **A escolha do dono (opção B da auditoria):** o `init` só guarda as dependências; o estado começa em "ainda não li"
+  (`items: [Item]?`, `Content.notRead` em Bancos e Feriados), desenhado como nada, e o primeiro valor chega pelo
+  `observe()` no quadro seguinte. Bancos e Feriados ganham um caso próprio para o spinner do "baixando" e o esqueleto
+  não piscarem a cada abertura. Sai o `@autoclosure` de todas as Views.
+- **Recusadas:** a caixa preguiçosa, com `ObservableObject` no CoreKit (decisão 27) ou sem ele (uma classe comum em
+  `@State` montando a ViewModel no primeiro `body`): um conceito a mais no molde, para poupar um quadro que, com
+  banco local, cai no começo da animação do push. A ViewModel opcional no `@State` (a mesma piscada, e a View lidando
+  com `nil`) e manter como estava (o custo cresce com os dados).
+- **Garantia:** os testes das três ViewModels conferem que nada foi lido antes do `observe()` (o estado é `nil` ou
+  `.notRead` com o banco ou o cache cheio) e que o valor chega com ele. A regra não vai ao teste de arquitetura: a
+  regex não sabe onde o `init` termina.
+- **Nos apps:** toda ViewModel que lê no `init` (banco, cache, `untrackedSnapshot`) passa a ler só no `observe()`, com
+  o caso "ainda não li" na tela; sai o `@autoclosure` das Views. No Homer, a leitura do `untrackedSnapshot` no `init`
+  não criava observação, mas a regra é uma só.
 
 ## Pendências fora do ReferenceApp
 

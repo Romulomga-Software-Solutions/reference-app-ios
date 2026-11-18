@@ -26,12 +26,12 @@ struct BanksViewModelTests {
     @Test func theFirstOpeningDownloadsTheListAndShowsIt() async {
         network.answer(BrasilAPI.banks, with: Self.banks)
         let (viewModel, _) = make()
-        #expect(viewModel.content == .loading)
+        #expect(viewModel.content == .notRead, "building the view model reads nothing")
 
         let observing = Task { await viewModel.observe() }
         defer { observing.cancel() }
 
-        #expect(await eventually { viewModel.values.banks.count == 2 && !viewModel.values.status.isSyncing })
+        #expect(await eventually { (viewModel.values?.banks ?? []).count == 2 && viewModel.values?.status.isSyncing == false })
         #expect(viewModel.statusLine.map { String(localized: $0) } == "Atualizado \(BanksViewModel.relative(now, to: now))")
     }
 
@@ -57,7 +57,7 @@ struct BanksViewModelTests {
 
         let expected = "Sem conexão: mostrando a cópia de \(BanksViewModel.day(now))"
         #expect(await eventually { viewModel.statusLine.map { String(localized: $0) } == expected })
-        #expect(viewModel.values.banks.count == 2)
+        #expect((viewModel.values?.banks ?? []).count == 2)
     }
 
     @Test func theSearchFiltersAndSaysWhenNothingMatches() async {
@@ -66,10 +66,10 @@ struct BanksViewModelTests {
         await engine.sync()
         let observing = Task { await viewModel.observe() }
         defer { observing.cancel() }
-        #expect(await eventually { viewModel.values.banks.count == 2 })
+        #expect(await eventually { (viewModel.values?.banks ?? []).count == 2 })
 
         viewModel.query = "itau"
-        #expect(viewModel.content == .banks(viewModel.values.banks.filter { $0.code == 341 }))
+        #expect(viewModel.content == .banks((viewModel.values?.banks ?? []).filter { $0.code == 341 }))
 
         viewModel.query = "nada assim"
         #expect(viewModel.content == .noMatch)
@@ -90,7 +90,7 @@ struct BanksViewModelTests {
         await engine.sync()
         let observing = Task { await viewModel.observe() }
         defer { observing.cancel() }
-        #expect(await eventually { viewModel.values.banks.count == 2 })
+        #expect(await eventually { (viewModel.values?.banks ?? []).count == 2 })
         network.fail(BrasilAPI.banks, with: NetworkResponseError.internalServerError(nil))
 
         await viewModel.refresh()
