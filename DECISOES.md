@@ -351,5 +351,5 @@ Cada item cita o commit do ReferenceApp (`git show <hash>`).
 - Cada app existente (iOS e Android juntos): os itens acima, com o ok do dono e suítes verdes a cada feature.
 - CoreKit-Android: paridade de deep link (`open(url)`, `holdLinks`) e de `presentation`.
 - DSKit/DSKit-Android: `appName` morto no tema.
-- String Catalog do ReferenceApp: está vazio (o projeto só foi compilado pela linha de comando); compilar no Xcode e
-  commitar o `.xcstrings`.
+- ~~String Catalog vazio~~: preenchido por um build no Xcode em 17/11 (39 textos). Texto novo pede um build no Xcode
+  antes do commit (armadilha no `CLAUDE.md`).
