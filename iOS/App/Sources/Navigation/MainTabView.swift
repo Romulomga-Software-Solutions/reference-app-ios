@@ -9,6 +9,9 @@ import SwiftUI
 struct MainTabView: View {
     let dependencies: DependencyContainer
 
+    /// The deep link that arrived while the store was opening, if any: opened once, when the tabs first show.
+    var takeHeldURL: () -> URL? = { nil }
+
     @State private var navigator = Navigator<Destination>(tab: .items)
 
     var body: some View {
@@ -34,6 +37,11 @@ struct MainTabView: View {
             .accessibilityIdentifier(A11yID.tabSettings)
         }
         .onOpenURL { navigator.open($0) }
+        .task {
+            if let url = takeHeldURL() {
+                navigator.open(url)
+            }
+        }
     }
 
     private func screen(_ destination: Destination) -> some View {

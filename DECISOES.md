@@ -453,6 +453,29 @@ Uma auditoria por leitura (sem build) apontou bugs e custos do molde. Conferido 
   o `pendingWins` que o relatório descreveu).
 - **Nos apps:** todo `apply` (ou escrita em lote) atribui só o campo que mudou.
 
+## 31. O banco abre fora do `init` do `App` (18/11)
+
+- **O problema** (relatório de 18/11): o banco abria síncrono no `init` do `App`, antes do primeiro quadro. Uma
+  migração lenta (um estágio `.custom` que transforma dados, um banco grande num aparelho lento) passaria do tempo que
+  o sistema dá para o app abrir, e o sistema o mataria antes de o `PersistentStore.open` devolver `.degraded`: a tela de
+  recuperação nunca apareceria, e a abertura seguinte repetiria a migração e a morte. Hoje nenhum app tem migração
+  `.custom` (o Canetto só a cita num comentário); a mudança vem antes da primeira.
+- **O desenho:** `AppLaunch` ganha `.opening`. O `AppLauncher` (em `+Launch`, observável) é montado no `init` do `App`
+  e faz em ordem: o analytics, síncrono, antes do banco; o `BackgroundSync.register`, síncrono, porque o sistema recusa
+  um registro depois que o app terminou de abrir, com uma rodada que espera o container (`container()`) e termina como
+  falha se o banco não abriu; e a abertura numa `Task.detached`, uma vez por processo. O container nasce na thread
+  principal, sobre o `ModelContainer` aberto (`live(modelContainer:settings:options:)`). A `RootView` mostra a tela
+  `StoreOpening` (a cor da tela de lançamento; "Preparando seus dados…" depois de 1 s) e guarda o deep link que chegar,
+  que a `MainTabView` abre quando aparece. `--uitests` e os testes continuam síncronos (o lançador já nasce `.ready`).
+  `--slow-store-open` (Debug) segura a abertura 3 s.
+- **Testes:** as transições (`opening → ready`, `opening → degraded`), uma abertura só com duas chamadas, a espera do
+  container (e o `nil` quando o banco não abriu), o link guardado entregue uma vez, e a tela que só mostra a mensagem
+  depois do atraso.
+- **Ficou de fora:** o teste do segundo plano antes do primeiro desbloqueio (item 3.3 do relatório), que só um
+  aparelho físico responde: reiniciar, disparar a rodada antes de desbloquear e ver se a abertura cai em `.degraded`.
+- **Nos apps com banco** (Recibo Já, Canetto): o mesmo `AppLauncher` antes da primeira migração `.custom`. Se dois
+  apps o repetirem igual, ele sobe para o CoreKitPersistence.
+
 ## Pendências fora do ReferenceApp
 
 - `CLAUDE.md` global, skill `novo-app-ios` (`SKILL.md` e `modelo/`) e os `ARQUITETURA.md`/`CLAUDE.md` de cada app:

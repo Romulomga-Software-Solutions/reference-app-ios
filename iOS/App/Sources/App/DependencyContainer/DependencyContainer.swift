@@ -6,7 +6,7 @@ import Foundation
 import SwiftData
 
 /// Composition root: one container for the whole app. It is born from a few roots (the store, the settings, the analytics
-/// and the network) and is the only place that builds them and what hangs on them (the repositories, the sync engine). `live(options:)` is the app's
+/// and the network) and is the only place that builds them and what hangs on them (the repositories, the sync engine). `live(modelContainer:settings:options:)` is the app's
 /// (`DependencyContainer+Live.swift`); `preview()` is the same class over an in-memory store, for previews, `--uitests`
 /// and the app hosting the unit tests (`DependencyContainer+Preview.swift`). Which of the two runs on each launch is
 /// decided in `DependencyContainer+Launch.swift`, the only place that reads the process's launch arguments.
@@ -38,7 +38,7 @@ final class DependencyContainer {
     /// Kept alive with the store's context.
     private let modelContainer: ModelContainer
 
-    /// Only `live(options:)` and `preview()` call it. It wires the roots and starts nothing.
+    /// Only `live(modelContainer:settings:options:)` and `preview()` call it. It wires the roots and starts nothing.
     init(modelContainer: ModelContainer, settings: AppSettings, analytics: any AnalyticsClient, network: any NetworkServing) {
         self.modelContainer = modelContainer
         self.settings = settings

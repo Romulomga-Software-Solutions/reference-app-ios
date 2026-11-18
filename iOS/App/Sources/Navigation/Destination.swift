@@ -91,6 +91,12 @@ enum Destination: DeepLinkDestination {
         }
     }
 
+    /// While the store opens (`AppLauncher`): no route, no container yet.
+    @MainActor
+    static func storeOpening() -> some View {
+        StoreOpeningView(viewModel: StoreOpeningViewModel())
+    }
+
     /// The store's recovery screen: the root shows it in place of the app when the store didn't open, so it is no
     /// route and has no container; its one dependency is the file check.
     @MainActor

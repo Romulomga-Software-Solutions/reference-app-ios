@@ -3,11 +3,12 @@ import SwiftUI
 
 @main
 struct ReferenceAppApp: App {
-    private let launch = DependencyContainer.makeForLaunch()
+    /// Started once: the App's `init` runs once per process.
+    private let launcher = AppLauncher.start()
 
     var body: some Scene {
         WindowGroup {
-            RootView(launch: launch)
+            RootView(launcher: launcher)
                 .dsTheme(.default)
         }
     }

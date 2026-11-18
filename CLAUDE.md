@@ -18,6 +18,7 @@ o que fica fora da v1. -->
 - `--uitests`: container de preview (banco em memória, ajustes limpos, sem analytics).
 - `--seed`: dados fictícios (`seedSamples()` em `App/DependencyContainer/DependencyContainer+Preview.swift`).
 - `--force-degraded-store`: a tela de recuperação do banco.
+- `--slow-store-open`: o banco leva 3 s para abrir, para ver a tela "Preparando seus dados…".
 - `--offline`: o app não vê rede (o simulador não tem modo avião pela linha de comando). Feriados mostra o erro, Bancos
   mostra a cópia guardada ou, na primeira abertura, "Conecte-se à internet para baixar a lista".
 - `--analytics-debug`: lida pela política de coleta do CoreKit (`CollectionPolicy.storeBuildsOnly`), não pelo app; liga
@@ -49,6 +50,11 @@ o que fica fora da v1. -->
   publicado, nunca renomeie a classe sem migração.
 - **Leitura no fluxo sem a ViewModel:** a leitura passada a `store.values` captura só o store (`{ [store] in store.items() }`), para
   a ViewModel ir embora quando a tela sai.
+- **Abertura do banco:** quem abre é o `AppLauncher`, uma vez por processo e fora da thread principal (o SwiftData trava
+  com dois containers para os mesmos modelos). O que precisa acontecer antes de o app terminar de abrir fica síncrono
+  no `start`: o analytics (um crash na migração tem de chegar ao Crashlytics) e o `BackgroundSync.register` (o sistema
+  recusa um registro tardio); a rodada do segundo plano espera o container. Um deep link que chega durante a abertura
+  espera as abas (`hold`/`takeHeldURL`).
 - **`for await` com closure final não compila:** `for await x in store.values(of: .items) { … } {` confunde o parser;
   passe a leitura entre parênteses, `store.values(of: .items, { [store] in store.items() })`.
 - **Tipo novo lido por uma tela:** entra no `StoreSubject` do assunto, senão a tela não vê as gravações dele. O teste

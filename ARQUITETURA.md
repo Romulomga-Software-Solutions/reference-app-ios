@@ -79,34 +79,42 @@ App/
     ├── DependencyContainer+Live.swift     o app de verdade
     ├── DependencyContainer+Server.swift   o lado do servidor: startSync, Connectivity, OfflineMonitor
     ├── DependencyContainer+Preview.swift  o app de mentira, idêntico no formato (#if DEBUG)
-    └── DependencyContainer+Launch.swift   LaunchOptions, makeForLaunch() e AppLaunch
+    └── DependencyContainer+Launch.swift   LaunchOptions, AppLauncher e AppLaunch
 ```
 
-O que cada arquivo faz, na ordem em que roda ao abrir o app:
+O que cada arquivo faz, na ordem em que roda ao abrir o app (decisão 31):
 
 ```
-ReferenceAppApp (@main)
-   └─ DependencyContainer.makeForLaunch()          ← +Launch
-         ├─ hospedando testes / --uitests → .preview()        ← +Preview
-         └─ senão                         → .live(options:)   ← +Live
-                                              ├─ banco abriu → .ready(container)
-                                              └─ não abriu   → .degraded
+ReferenceAppApp.init (@main, síncrono, na thread principal)
+   └─ AppLauncher.start()                                   ← +Launch
+         ├─ hospedando testes / --uitests → .ready(.preview())    ← +Preview
+         └─ senão
+               ├─ startAnalytics            antes do banco: um crash na migração chega ao Crashlytics   ← +Live
+               ├─ registerBackgroundSync    antes de o app terminar de abrir; a rodada espera o container ← +Server
+               └─ open                      o banco fora da thread principal, uma vez por processo
+                     ├─ abriu    → live(modelContainer:) → .ready(container)    ← +Live
+                     └─ não abriu → .degraded
 RootView
-   ├─ .ready     → MainTabView (o app)
+   ├─ .opening   → Destination.storeOpening() (a cor da tela de lançamento; "Preparando seus dados…" depois de 1 s);
+   │               guarda o deep link que chegar
+   ├─ .ready     → MainTabView (o app), que abre o link guardado
    └─ .degraded  → Destination.storeRecovery() (a tela de recuperação)
 ```
 
 - **`+Launch`**: `LaunchOptions` lê **uma vez** os argumentos do processo (`--uitests`, `--seed`,
-  `--force-degraded-store`) e se o app hospeda os testes de unidade; em Release é sempre "nenhuma opção". É o único
-  arquivo que lê `ProcessInfo` (o teste de arquitetura barra o resto). `makeForLaunch()` escolhe o container (teste
-  nunca toca no banco de verdade do simulador; `--seed` enche de exemplos) e devolve `AppLaunch` (`.ready(container)`
-  ou `.degraded`), que a `RootView` lê.
-- **`+Live`**: ajustes no `UserDefaults.standard`, o analytics do CoreKit (a chave do usuário, os motores, Firebase
-  aqui, e `reportScreens(to:)`, ver Analytics) e o banco no arquivo pelo
-  CoreKitPersistence. Banco que não abre devolve `nil`: nada é apagado nem recriado. É o único lugar que liga SDK e
+  `--force-degraded-store`, `--slow-store-open`) e se o app hospeda os testes de unidade; em Release é sempre "nenhuma
+  opção". É o único arquivo que lê `ProcessInfo` (o teste de arquitetura barra o resto). O `AppLauncher` (observável,
+  na raiz) abre o banco **fora do `init` do `App`**: uma migração lenta mostra "Preparando seus dados…" em vez de uma
+  abertura que o sistema mata antes de a tela de recuperação aparecer. Abre uma vez só (o SwiftData trava com dois
+  containers), devolve o container a quem pede enquanto abre (`container()`, a rodada do segundo plano) e guarda o deep
+  link que chega antes das abas existirem. Teste nunca toca no banco de verdade do simulador; `--seed` enche de
+  exemplos.
+- **`+Live`**: o analytics do CoreKit (`startAnalytics`: a chave do usuário, os motores, Firebase aqui, e
+  `reportScreens(to:)`, ver Analytics), chamado antes de abrir o banco, e o container sobre o banco já aberto
+  (`live(modelContainer:settings:options:)`). Banco que não abre nem chega aqui: nada é apagado nem recriado. É o único lugar que liga SDK e
   recurso real do aparelho. Com assunto de rede, monta também o monitor e o `NetworkService` e chama `startSync`.
-- **`+Server`**: o que os assuntos online e meio a meio pedem além do `init`: `startSync` (o motor segue a rede e se
-  registra no segundo plano), `Connectivity` (o monitor como fluxo) e o `OfflineMonitor` do `--offline`. App só
+- **`+Server`**: o que os assuntos online e meio a meio pedem além do `init`: `startSync` (o motor segue a rede),
+  `registerBackgroundSync` (o segundo plano, chamado pelo `AppLauncher` antes de o banco abrir), `Connectivity` (o monitor como fluxo) e o `OfflineMonitor` do `--offline`. App só
   offline apaga o arquivo.
 - **`+Preview`**: a mesma classe, com banco em memória, ajustes num domínio separado e limpo (`"preview"`),
   `NoopAnalyticsClient()` e, se pedido, dados de exemplo. Serve aos `#Preview`, ao `--uitests` e ao app hospedando
@@ -563,7 +571,7 @@ primeiro `SingleFlight` do esqueleto é o "Tentar de novo" de Feriados e Bancos 
 | Dados | `iOS/App/Tests/Data/Store/`, `Tests/Data/<Assunto>/` | gravar, desfazer e registrar na falha, o fluxo que leva cada gravação, as escritas e a conversão de cada assunto (ida e volta `Item` ↔ `ItemRecord`), a migração em disco, a fila em disco, o que cada repositório e `SyncSubject` fazem de seu (caminho, conversão, `apply` num save, 24 h, cancelamento que não é falha); as regras do cache e do motor são do CoreKit e não se repetem aqui |
 | ViewModels | `iOS/App/Tests/Features/` (o caminho da tela) | o que é da tela: estado derivado, textos, validação, qual ação chama o quê, trava, falha que mantém a tela e avisa, a ViewModel solta ao sair |
 | Navegação | `iOS/App/Tests/Navigation/DestinationTests.swift` | as URLs que viram rota (e as que não), `tab` e `presentation` |
-| Composição | `iOS/App/Tests/App/ScreenReportingTests.swift` | as telas chegam ao analytics pelo nome da rota |
+| Composição | `iOS/App/Tests/App/` | as telas chegam ao analytics pelo nome da rota (`ScreenReportingTests`); a abertura do banco: as transições, uma vez por processo, a espera do container e o link guardado (`AppLauncherTests`) |
 | Visual comum | `iOS/App/Tests/DesignSystem/SymbolTests.swift` | cada SF Symbol existe |
 | Arquitetura | `iOS/App/Tests/Architecture/` | as regras abaixo |
 | Fluxos | `iOS/App/UITests/` (`-scheme ReferenceAppUITests`) | o caminho principal, com `--uitests` |
