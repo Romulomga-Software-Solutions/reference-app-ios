@@ -2,6 +2,11 @@ import CoreKitSync
 import Foundation
 import SwiftData
 
+extension StoreSubject {
+    /// The banks list. The sync state and the outbox are the engine's (its `status` is followed apart).
+    static let banks = StoreSubject(BankRecord.self)
+}
+
 /// The banks: what the last sync left, in business models (`Bank`) on the way out; only this file and `BanksSync` see
 /// `BankRecord`.
 extension ReferenceAppStore {

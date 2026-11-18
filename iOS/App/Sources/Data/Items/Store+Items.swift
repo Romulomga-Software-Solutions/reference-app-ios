@@ -1,6 +1,11 @@
 import Foundation
 import SwiftData
 
+extension StoreSubject {
+    /// The items list: the items, and nothing else.
+    static let items = StoreSubject(ItemRecord.self)
+}
+
 /// The items: lookups, writes and the conversion, in business models (`Item`) on the way in and out; only this file
 /// sees both `Item` and `ItemRecord`. The analytics event goes only
 /// after the save worked.

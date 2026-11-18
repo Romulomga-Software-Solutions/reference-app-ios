@@ -49,10 +49,14 @@ o que fica fora da v1. -->
   publicado, nunca renomeie a classe sem migração.
 - **Leitura no fluxo sem a ViewModel:** a leitura passada a `store.values` captura só o store (`{ [store] in store.items() }`), para
   a ViewModel ir embora quando a tela sai.
+- **`for await` com closure final não compila:** `for await x in store.values(of: .items) { … } {` confunde o parser;
+  passe a leitura entre parênteses, `store.values(of: .items, { [store] in store.items() })`.
+- **Tipo novo lido por uma tela:** entra no `StoreSubject` do assunto, senão a tela não vê as gravações dele. O teste
+  do assunto no `ReferenceAppStoreTests` grava cada tipo listado e confere (decisão 29).
 - **Título da barra:** fica no nível de fora da tela (`.navigationTitle(...)` no body, não dentro de um `if`), senão o
   título grande nasce pequeno.
 - **Firebase:** só liga com `iOS/App/Resources/GoogleService-Info.plist` (fora do git), que o dono baixa do console;
-  sem ele, o motor do CoreKit fica desligado e o app roda normal. O app não depende do pacote do Firebase direto: só
+  sem ele, o motor do CoreKit fica desligado, o app roda normal e o Release pula o envio dos dSYMs com um aviso. O app não depende do pacote do Firebase direto: só
   do `CoreKitFirebase`.
 - **Prova de regra do teste de arquitetura:** com uma violação plantada, o `xcodebuild test -only-testing:…` às vezes
   trava depois de relatar a falha esperada. Rode com timeout, leia o log, encerre só esse `xcodebuild` e confira que o

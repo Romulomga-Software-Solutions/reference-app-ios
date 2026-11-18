@@ -155,11 +155,17 @@ Domain/Items/
 O app tem banco local (SwiftData, versionado desde o `SchemaV1`). A tela não usa `@Query`, não vê `@Model` e não
 guarda a lista "dela": lê o store, que entrega modelos de negócio (`Item`).
 
-- **O fluxo.** `store.values { leitura }` (no `ReferenceAppStore`, sobre o `AsyncStream.observing` do CoreKit) roda a
-  leitura da ViewModel agora e de novo a cada gravação, descartando repetidos. A leitura usa as buscas do store, que já
-  devolvem modelos de negócio (`store.items() -> [Item]`); a ViewModel monta um `State` ou um `…Row` só quando a tela
-  precisa de algo diferente do modelo (texto formatado, campos juntados). O store lê o
-  contador de gravações (`revision`) dentro do fluxo, para cada gravação contar; tela nenhuma lê `revision`.
+- **O fluxo.** `store.values(of: .items) { leitura }` (no `ReferenceAppStore`, sobre o `AsyncStream.observing` do
+  CoreKit) roda a leitura da ViewModel agora e de novo a cada gravação **do assunto**, descartando repetidos. A leitura
+  usa as buscas do store, que já devolvem modelos de negócio (`store.items() -> [Item]`); a ViewModel monta um `State`
+  ou um `…Row` só quando a tela precisa de algo diferente do modelo (texto formatado, campos juntados).
+- **O assunto de um fluxo** (decisão 29). Cada assunto declara os tipos `@Model` que a tela dele lê, ao lado das
+  escritas: `StoreSubject.items = StoreSubject(ItemRecord.self)` em `Store+Items.swift`. O `save()` olha o que o
+  `context` vai gravar (inserido, mudado, apagado) e sobe um contador por tipo; o fluxo lê só os contadores do seu
+  assunto. Quem grava não declara nada, então não há gravação esquecida; o risco que sobra é o assunto não listar um
+  tipo que a leitura usa, e o teste do store grava cada tipo listado e confere. A ViewModel nomeia o assunto, nunca o
+  `@Model`. `store.values { … }` sem assunto segue toda gravação (o contador `revision`): fica para leitura que cruza
+  assuntos, nunca para tela de lista. Tela nenhuma lê os contadores.
 - **A tela.** O `init` da ViewModel não lê nada, só guarda as dependências: o SwiftUI monta a ViewModel de novo a cada
   redesenho do pai e joga a nova fora, e uma leitura ali rodaria toda vez, dentro do `body` do pai (que passaria a
   observar o dado lido). O estado começa em "ainda não li" (`nil`, ou um caso `.notRead`), que a View desenha como
@@ -177,10 +183,10 @@ guarda a lista "dela": lê o store, que entrega modelos de negócio (`Item`).
   com o que foi digitado. Nada de aviso global guardado no store e mostrado pela raiz. Evento de analytics só depois
   de gravar.
 - **Organização de `Data/`:** na raiz, só pastas.
-  - `Store/`: o banco. `ReferenceAppStore.swift` (salvar e o fluxo `values`), `Schema.swift` (versões congeladas e o
+  - `Store/`: o banco. `ReferenceAppStore.swift` (salvar, o fluxo `values` e o `StoreSubject`), `Schema.swift` (versões congeladas e o
     `MigrationPlan`), `StoreFactory.swift` (onde o arquivo mora, abrir, conferir, em memória).
-  - Uma pasta por assunto com **um arquivo**, `Store+<Assunto>.swift`: as buscas, as escritas e a conversão
-    `<Nome>Record` ↔ modelo de negócio. Só ele vê os dois tipos. Divide-se quando passar de umas 300 linhas.
+  - Uma pasta por assunto com **um arquivo**, `Store+<Assunto>.swift`: o `StoreSubject` do assunto, as buscas, as
+    escritas e a conversão `<Nome>Record` ↔ modelo de negócio. Só ele vê os dois tipos. Divide-se quando passar de umas 300 linhas.
   - Dados de mentira (`--seed`, previews) não moram aqui: são o `seedSamples()` do `DependencyContainer+Preview.swift`,
     junto do container de mentira, em `#if DEBUG`.
   Tudo o que toca no `@Model` fica em `Data/`. Método que o mock dos testes sobrescreve fica declarado na classe (Swift não
@@ -488,11 +494,11 @@ app/src/main/kotlin/<pacote>/
 2. `ItemEditorViewModel.save()` confere a trava `isClosing` e a regra do domínio (`ItemTitle.isValid`), e chama
    `store.createItem(...)` (`Data/Items/Store+Items.swift`), que normaliza o título pelo `ItemTitle`, cria o
    `ItemRecord` e devolve o `Item`.
-3. `ReferenceAppStore.save()` grava e soma 1 em `revision`; se falhar, desfaz, registra o erro e devolve `false`; a
+3. `ReferenceAppStore.save()` grava e sobe o contador do `ItemRecord` (e o `revision`); se falhar, desfaz, registra o erro e devolve `false`; a
    ViewModel põe `notice = .saveFailed`, o toast aparece na folha e ela fica aberta com o texto.
 4. Gravou: o evento `item_created` vai para o analytics.
-5. A lista, aberta por baixo, segue `store.values`: a gravação roda de novo a leitura dela e a linha aparece. Ninguém
-   avisa a lista.
+5. A lista, aberta por baixo, segue `store.values(of: .items)`: a gravação de um item roda de novo a leitura dela e a
+   linha aparece (a de Bancos, aberta noutra aba, não relê). Ninguém avisa a lista.
 6. `save()` devolveu `true`: a folha fecha.
 7. Testes: `Store+ItemsTests` (normalização, evento só depois de gravar), `ReferenceAppStoreTests` (falha que desfaz e
    registra, o fluxo que leva a gravação), `ItemEditorViewModelTests` (trava, validação, folha aberta e aviso na
@@ -527,7 +533,7 @@ primeiro `SingleFlight` do esqueleto é o "Tentar de novo" de Feriados e Bancos 
 | Modelo de negócio | `Domain/<Assunto>/<Nome>.swift` (`struct`); se for guardado, o `@Model` `<Nome>Record` no `Schema` e a conversão em `Data/<Assunto>/` | `domain/<assunto>/` + `@Entity` em `data/` |
 | Regra que só calcula, ou repetida em duas telas | `Domain/<Assunto>/` + teste em `Tests/Domain/<Assunto>/` | `domain/` + JUnit |
 | Extensão de um tipo do sistema | junto de quem usa; de dois ou mais, na pasta que combina com ela | idem |
-| Escrita ou busca no banco | `Data/<Assunto>/Store+<Assunto>.swift`, recebendo e devolvendo modelos de negócio e dizendo se deu certo (declarada na classe se o mock a sobrescreve) | `data/<assunto>/` |
+| Escrita ou busca no banco | `Data/<Assunto>/Store+<Assunto>.swift`, recebendo e devolvendo modelos de negócio e dizendo se deu certo (declarada na classe se o mock a sobrescreve); `@Model` novo que a tela lê entra no `StoreSubject` do assunto, com o teste que grava cada tipo | `data/<assunto>/` |
 | Campo novo no banco | congela a versão atual (cópia dos modelos dentro dela), cria a seguinte + estágio no `MigrationPlan`, aponta `CurrentSchema` para ela e testa a migração em disco (`Tests/Data/Store/MigrationTests.swift`); nunca editar uma versão publicada | migração do Room |
 | Dados novos numa tela | campo novo no modelo de negócio (e no `@Model`, com nova versão do schema), lido pela ViewModel; `…Row` só se a tela precisar de outro formato | no `read` do `values` |
 | Assunto online (dado do servidor, em memória) | `Data/<Assunto>/<Assunto>Repository.swift` sobre `KeyedResource`/`PagedResource`, `SessionCache`, `sessionCaches.keep(...)` no container; `mapError: ServerFailure.map` (ver "Os três jeitos") | `data/<x>/`, `SnapshotCache`, `@IntoSet` |

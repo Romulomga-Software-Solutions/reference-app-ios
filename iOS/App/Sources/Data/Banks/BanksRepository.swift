@@ -28,7 +28,7 @@ final class BanksRepository {
 
     /// What `read` makes of the banks and the sync now, and again after every save and every change of the sync.
     func values<Value: Sendable & Equatable>(_ read: @escaping @MainActor (BanksRepository) -> Value) -> AsyncStream<Value> {
-        store.values { [self] in
+        store.values(of: .banks) { [self] in
             _ = engine.status
             return read(self)
         }

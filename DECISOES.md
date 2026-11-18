@@ -386,7 +386,8 @@ Uma auditoria por leitura (sem build) apontou bugs e custos do molde. Conferido 
   O `State(wrappedValue:)` avalia o `@autoclosure` a cada `init` da View e descarta a ViewModel nova; o custo é o
   `init` dela (o primeiro quadro lido do banco). Revisto na decisão 28: o `init` deixou de ler.
 - **Ficou de fora:** `.timedOut` continua `.offline` (para quem usa, "sem conexão" é a frase certa); o teste de
-  arquitetura continua em regex (pega deslizes, não prova); os limites de escala (`revision` global, `apply` na thread
+  arquitetura continua em regex (pega deslizes, não prova); os limites de escala (`revision` global, revisto na decisão
+  29; `apply` na thread
   principal, migração pesada no `init` do App) e o critério para quebrar o store por assunto ficam para quando um app
   chegar perto deles.
 - **Nos apps:** conferir em cada editor o que acontece com um id que sumiu; a fase de dSYM no `project.yml` de cada app
@@ -412,6 +413,29 @@ Uma auditoria por leitura (sem build) apontou bugs e custos do molde. Conferido 
 - **Nos apps:** toda ViewModel que lê no `init` (banco, cache, `untrackedSnapshot`) passa a ler só no `observe()`, com
   o caso "ainda não li" na tela; sai o `@autoclosure` das Views. No Homer, a leitura do `untrackedSnapshot` no `init`
   não criava observação, mas a regra é uma só.
+
+## 29. O fluxo de uma tela segue só o seu assunto (18/11)
+
+- **O problema:** um `revision` só, somado em todo `save()`, fazia cada fluxo aberto rodar a leitura de novo a cada
+  gravação de qualquer assunto. A tela não redesenhava (o fluxo descarta repetidos), mas a busca rodava. As raízes das
+  abas ficam vivas, então os fluxos delas seguem abertos fora da tela. **Medido antes da mudança** (300 bancos, 50
+  itens): cada item criado relia os 300 bancos (10 itens, 10 leituras de Bancos inúteis), e um sync de Bancos relia a
+  lista de itens.
+- **A escolha do dono (contador por tipo, automático):** o `save()` olha o que o `context` vai gravar
+  (`insertedModelsArray`, `changedModelsArray`, `deletedModelsArray`) e sobe um contador observável por tipo de
+  `@Model`. Cada assunto declara os tipos que a tela dele lê, ao lado das escritas (`StoreSubject.items` em
+  `Store+Items.swift`), e a ViewModel pede `store.values(of: .items) { … }`. Depois da mudança, o mesmo teste mede
+  zero leituras cruzadas (`aSaveWakesOnlyTheStreamsOfWhatItWrote`).
+- **Recusada:** o contador por assunto à mão (`save(touching: .items)`): uma gravação que esquece de dizer o assunto
+  deixa uma tela sem redesenhar, calada, o erro "não redesenha" já descartado (17/11).
+- **As proteções:** quem grava não declara nada, então não há gravação esquecida. O risco que sobra é um assunto não
+  listar um tipo que a leitura usa: o teste do store grava cada tipo listado (inserir, mudar, apagar) e confere que o
+  fluxo acorda, e que um tipo de fora (o estado do sync) não o acorda. O `values { … }` sem assunto continua seguindo
+  toda gravação (o `revision`): errar para o lado de reler demais, nunca de não redesenhar.
+- **Limite conhecido:** a apagada em lote (`context.delete(model:where:)`) não passa pelo `deletedModelsArray`; o app
+  apaga registro por registro. Quem usar a apagada em lote soma o contador à mão, com teste.
+- **Nos apps com SwiftData** (Recibo Já, Canetto): um `StoreSubject` por assunto, cada tela de lista com
+  `values(of:)` e o teste do assunto. O Homer não tem banco: cada assunto já tem o próprio cache.
 
 ## Pendências fora do ReferenceApp
 

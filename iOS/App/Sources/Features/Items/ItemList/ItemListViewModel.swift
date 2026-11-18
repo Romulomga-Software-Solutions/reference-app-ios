@@ -25,7 +25,7 @@ final class ItemListViewModel {
     /// a local database there is nothing to fetch first; a network subject asks its repository's idempotent load here.
     func observe() async {
         // The read holds the store, never this view model, so the view model goes when the screen does.
-        for await items in store.values({ [store] in store.items() }) {
+        for await items in store.values(of: .items, { [store] in store.items() }) {
             self.items = items
         }
     }
