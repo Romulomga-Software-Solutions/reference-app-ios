@@ -32,7 +32,8 @@ struct SessionCacheRegistrationTests {
             "Events/EventsRepository.swift": "final class EventsRepository: SessionCache {\n    func clear() { events.clear() }\n}\n",
             "Planted/PlantedStore.swift": "@MainActor\nfinal class PlantedStore {\n    func clear() { items.clear() }\n}\n",
             "Loose/LooseStore.swift": "final class LooseStore: SessionCache {\n    func clear() {}\n}\n",
-            "Split/SplitStore.swift": "final class SplitStore: SessionCache {\n}\n\nextension SplitStore {\n    func clear() {}\n}\n"
+            "Split/SplitStore.swift": "final class SplitStore: SessionCache {\n}\n\nextension SplitStore {\n    func clear() {}\n}\n",
+            "Types/TypesStore.swift": "final class TypesStore {\n    private let types: KeyedResource<Int, [String], ServerFailure>\n}\n"
         ]
         let container = """
         faq = sessionCaches.keep(FaqRepository(network: network))
@@ -45,8 +46,8 @@ struct SessionCacheRegistrationTests {
 
         let audit = try Self.audit(data: data, container: container)
 
-        #expect(audit.caches == ["EventsRepository", "FaqRepository", "LooseStore", "PlantedStore", "SplitStore"])
-        #expect(audit.notACache == ["PlantedStore"])
+        #expect(audit.caches == ["EventsRepository", "FaqRepository", "LooseStore", "PlantedStore", "SplitStore", "TypesStore"])
+        #expect(audit.notACache == ["PlantedStore", "TypesStore"])
         #expect(audit.notKept == ["LooseStore"])
     }
 
@@ -63,7 +64,8 @@ struct SessionCacheRegistrationTests {
         return texts
     }
 
-    /// Every cache of the session in `data` (path in `Data/` → source): a class with a `clear()`. A cache is a
+    /// Every cache of the session in `data` (path in `Data/` → source): a class with a `clear()` or holding a
+    /// `KeyedResource`/`PagedResource`. A cache is a
     /// `SessionCache` itself or through a protocol that refines it, and the container builds it only inside
     /// `sessionCaches.keep(`.
     private static func audit(
@@ -86,8 +88,11 @@ struct SessionCacheRegistrationTests {
                 let extensions = text.matches(of: try #require(try? Regex("extension\\s+\(name)\\b[^{]*\\{")))
                 let bodies = [match.range] + extensions.map(\.range)
 
+                // A cache clears itself, or holds one of CoreKit's blocks (a cache that forgot its `clear()` is still one).
                 guard bodies.contains(where: { range in
-                    block(in: text, openingAt: text.index(before: range.upperBound)).contains(/\bfunc\s+clear\(\)/)
+                    let body = block(in: text, openingAt: text.index(before: range.upperBound))
+
+                    return body.contains(/\bfunc\s+clear\(\)/) || body.contains(/\b(KeyedResource|PagedResource)</)
                 }) else { continue }
 
                 caches.insert(name)
