@@ -9,9 +9,10 @@ em cada app ao migrar ("Nos apps"); o Homer aparece como exemplo porque é o mai
 **Como o Claude Code fica configurado (ordem combinada):**
 
 1. Terminar a revisão aqui.
-2. `CLAUDE.md` global: os princípios e as regras de todos os apps, apontando o esqueleto como referência (não mais o
-   Homer).
-3. Skill `novo-app-ios` (`SKILL.md` e `modelo/`): o modelo passa a ser este esqueleto, e app novo nasce igual.
+2. `CLAUDE.md` global: só os princípios, apontando este repositório como a fonte do padrão (não mais o Homer). Desde
+   20/11/2026 o detalhe mora só aqui; o global não repete nomes de tipos, arquivos, flags nem lanes.
+3. Skill `novo-app-ios`: copia o último commit deste repositório (`git archive HEAD`) e não tem cópia própria; app
+   novo nasce igual.
 4. Cada app: `ARQUITETURA.md` igual ao do esqueleto, com o que ele tem a mais (rede, login, widget); `CLAUDE.md` só com
    as nuances dele (flags, armadilhas, decisões de produto).
 5. Migrar os apps existentes, um de cada vez, com o ok do dono, ponto de volta e suítes verdes (regra do global).
@@ -433,6 +434,8 @@ Uma auditoria por leitura (sem build) apontou bugs e custos do molde. Conferido 
   zero leituras cruzadas (`aSaveWakesOnlyTheStreamsOfWhatItWrote`).
 - **Recusada:** o contador por assunto à mão (`save(touching: .items)`): uma gravação que esquece de dizer o assunto
   deixa uma tela sem redesenhar, calada, o erro "não redesenha" já descartado (17/11).
+- **Tentado e descartado antes (17/11):** a ViewModel lendo o store em propriedades calculadas, sem fluxo. Não reduziu
+  código e criou erros de "não redesenha".
 - **As proteções:** quem grava não declara nada, então não há gravação esquecida. O risco que sobra é um assunto não
   listar um tipo que a leitura usa: o teste do store grava cada tipo listado (inserir, mudar, apagar) e confere que o
   fluxo acorda, e que um tipo de fora (o estado do sync) não o acorda. O `values { … }` sem assunto continua seguindo
@@ -515,8 +518,8 @@ Uma auditoria por leitura (sem build) apontou bugs e custos do molde. Conferido 
 
 ## Pendências fora do ReferenceApp
 
-- `CLAUDE.md` global, skill `novo-app-ios` (`SKILL.md` e `modelo/`) e os `ARQUITETURA.md`/`CLAUDE.md` de cada app:
-  reescrever a partir deste repositório, depois da revisão.
+- Os `ARQUITETURA.md`/`CLAUDE.md` de cada app: reescrever a partir deste repositório. Feito: o `CLAUDE.md` global
+  (enxugado em 20/11/2026) e a skill `novo-app-ios` (copia o último commit).
 - Cada app existente (iOS e Android juntos): os itens acima, com o ok do dono e suítes verdes a cada feature.
 - CoreKit-Android: paridade de deep link (`open(url)`, `holdLinks`, `opensOnSelectedTab`) e de `presentation`.
 - DSKit/DSKit-Android: `appName` morto no tema.

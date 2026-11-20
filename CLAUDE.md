@@ -3,8 +3,8 @@
 App de exemplo do padrão.
 
 - **Arquitetura: [`ARQUITETURA.md`](ARQUITETURA.md)** (camadas, pastas, DI, navegação, dados, testes, onde pôr uma
-  coisa nova). Segue a seção "Arquitetura de apps iOS e Android (padrão do reference-app)" do `CLAUDE.md` global.
-  Mudou a organização, atualize lá. Este arquivo fica só com o que é deste projeto.
+  coisa nova). É a fonte do padrão: o `CLAUDE.md` global aponta para cá.
+  Mudou a organização ou uma regra, atualize lá, no `DECISOES.md` e no teste de arquitetura. Este arquivo fica só com o que é deste projeto.
 - Esqueleto gerado pela skill `novo-app-ios` em 2026-11-17. Bundle ID `com.romulomga.referenceapp`, time `385J8EY5CD`.
 
 ## Decisões da entrevista (2026-11-17)

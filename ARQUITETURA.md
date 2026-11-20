@@ -1,9 +1,11 @@
 # Arquitetura do Reference App (iOS e Android)
 
 Como o app é organizado, onde mora cada tipo de regra e onde pôr uma coisa nova. **O ReferenceApp é o esqueleto de
-todos os apps:** o `CLAUDE.md` global, a skill `novo-app-ios` e cada app seguem o que está aqui; o que um app tem a
+todos os apps e a fonte do padrão:** o `CLAUDE.md` global aponta para cá, a skill `novo-app-ios` copia o último commit
+deste repositório (não tem cópia própria) e cada app segue o que está aqui; o que um app tem a
 mais (rede, login, widget) entra no `ARQUITETURA.md` dele, e as nuances (flags, armadilhas, decisões) no `CLAUDE.md`.
-Quem muda a organização atualiza este documento na mesma entrega. As decisões tomadas na revisão de 2026-11-17, com
+Quem muda a organização, ou uma regra, muda na mesma entrega o código, este documento, o `DECISOES.md` e o teste de
+arquitetura, com as suítes verdes. As decisões tomadas na revisão de 2026-11-17, com
 o porquê, o que foi descartado e o que conferir em cada app, estão em [`DECISOES.md`](DECISOES.md).
 
 > **Android:** o que vem marcado como **plano** ainda não existe. Quando o app Android nascer, este arquivo passa a
@@ -160,8 +162,8 @@ Domain/Items/
 
 ## Dados: o store é a fonte da verdade
 
-O app tem banco local (SwiftData, versionado desde o `SchemaV1`). A tela não usa `@Query`, não vê `@Model` e não
-guarda a lista "dela": lê o store, que entrega modelos de negócio (`Item`).
+O app tem banco local (SwiftData, versionado desde o `SchemaV1`). A tela não usa `@Query`, não vê `@Model` nem DTO e
+não guarda a lista "dela": lê o store, que entrega modelos de negócio (`Item`).
 
 - **O fluxo.** `store.values(of: .items) { leitura }` (no `ReferenceAppStore`, sobre o `AsyncStream.observing` do
   CoreKit) roda a leitura da ViewModel agora e de novo a cada gravação **do assunto**, descartando repetidos. A leitura
@@ -199,13 +201,16 @@ guarda a lista "dela": lê o store, que entrega modelos de negócio (`Item`).
     junto do container de mentira, em `#if DEBUG`.
   Tudo o que toca no `@Model` fica em `Data/`. Método que o mock dos testes sobrescreve fica declarado na classe (Swift não
   sobrescreve método de extensão).
-- **Protocolo só onde há troca real.** O store é a classe concreta: o mock dos testes é uma subclasse sobre um banco em
+- **Protocolo só onde há troca real**, nas duas plataformas: dublê em teste, mais de uma implementação, fronteira de
+  rede, SDK, aparelho, ajustes; o resto é a classe concreta, testada sobre os dublês em volta. O store é a classe concreta: o mock dos testes é uma subclasse sobre um banco em
   memória com falha injetável. O analytics é o `AnalyticsClient` do CoreKit (`Analytics.shared` no app, `RecordingAnalyticsClient` nos testes).
 - **Outro processo gravando** (widget, App Intent): escute também `.NSPersistentStoreRemoteChange` no store.
 - **Dado de servidor:** ver "Os três jeitos de um assunto", logo abaixo. O banco desta seção é o jeito offline.
 - **Android (plano):** o mesmo desenho em `Flow`: o Room entrega o fluxo, `values(read) =
   snapshot.map(read).distinctUntilChanged()`, a ViewModel monta `values(::read).onStart { load() }` com
-  `stateInScreen`.
+  `stateInScreen`, mais o `load` idempotente no `TrackAppearance` (a volta à tela). Nada de `LaunchedOnce` nem carga
+  em `LaunchedEffect` da tela.
+- **Sem sinal manual de "mudou"** (`NotificationCenter`, closure, contador à mão): a tela vê a gravação pelo fluxo.
 
 ## Os três jeitos de um assunto
 
@@ -231,7 +236,9 @@ campo, um app que coleta e envia depois).
 **O que é igual nos três:** a tela e a ViewModel. O `init` da ViewModel não lê nada (o estado começa em "ainda não
 li"), o `observe()` faz a carga idempotente (nada, `load(chave)` ou `syncIfStale()`) e depois `for await` no fluxo do
 repositório; a View tem só `.task { await viewModel.observe() }`. Puxar para atualizar e "Tentar de novo" chamam
-`refresh()`, e o "Tentar de novo" passa por `SingleFlight`. A falha que a tela vê é o `ServerFailure` do app
+`refresh()`, e o "Tentar de novo" passa por `SingleFlight`. Sair da tela corta a leitura, nunca a busca; voltar lê o
+guardado sem requisição e só pede de novo o que falhou. Tela que relê de propósito ao voltar (dado que muda fora do
+app) diz por quê, num comentário e no `CLAUDE.md` do app. A falha que a tela vê é o `ServerFailure` do app
 (`.offline`, `.server`, em `Domain/Server/`), nunca um `URLError`; quem converte o erro da rede nele é o
 `ServerFailure.map`, em `Data/Network/`. **Só `Data/` muda.**
 
@@ -242,11 +249,12 @@ repositório; a View tem só `.task { await viewModel.observe() }`. Puxar para a
   de `sessionCaches.keep(...)`.
 - O que o bloco garante (testado no CoreKit, não no app): uma busca por chave para quem pede junto, a busca sobrevive
   à tela, voltar não pede de novo, falha com nada na tela vira `.failed`, falha com dado na tela mantém o dado e devolve
-  o erro para um aviso, gravação e `clear()` descartam resposta velha.
+  o erro para um aviso, uma busca cancelada volta ao status anterior (não vira erro nem fica carregando), gravação e
+  `clear()` descartam resposta velha.
 - O `mapError` é o `ServerFailure.map`: **devolve `nil` para cancelamento**, inclusive o `NetworkClientError.requestCancelled`
   do CoreKitNetwork, senão uma requisição cancelada vira erro na tela.
-- Gravação num assunto online: servidor primeiro, depois `set` no cache; ação não repetível que estourou o tempo faz
-  `invalidate()` e relê, nunca remenda. Lista paginada: `PagedResource`.
+- Gravação num assunto online: servidor primeiro, depois `set` no cache; ação não repetível que estourou o tempo ou foi
+  cancelada no ar faz `invalidate()` e relê; nunca remenda o cache nem reenvia. Lista paginada: `PagedResource`.
 
 ### Meio a meio (Bancos): o sync completo
 
@@ -314,6 +322,16 @@ rede"). Previews, `--uitests` e o app que hospeda os testes usam o `SampleNetwor
 decodificação), e nada sai do aparelho. Os testes usam o `NetworkServingMock` (`Tests/Mocks/`): resposta ou erro por
 caminho e um portão para segurar uma requisição. `import CoreKitNetwork` só em `Data/` e `App/`.
 
+## Sessão (app com conta)
+
+O esqueleto não tem login; o app que tem segue isto, e o `ARQUITETURA.md` dele diz onde mora:
+
+- Todo 401 leva ao logout central, num lugar só da composição; nenhuma tela trata 401.
+- Um 401 que chega antes de a sessão ser restaurada não apaga a credencial guardada.
+- O fim de sessão limpa todos os caches (`sessionCaches.clear()`) e faz `reset()` dos motores de sync.
+- O teste de arquitetura do app ganha a regra de que uma View ou ViewModel não cita o gerenciador de sessão nem a
+  credencial.
+
 ## Telas e ViewModels
 
 - **Toda tela tem ViewModel**, mesmo a mais simples e a que a raiz mostra sem rota (`StoreRecoveryViewModel`: a
@@ -370,8 +388,8 @@ literais fora do `Symbol.swift`. Ícone novo entra no enum e no `all`.
   `live(modelContainer:settings:options:)` (sobre o banco já aberto) e `preview()`, e o `+Launch` escolhe (ver Composição). O `Destination.resolve` recebe o container e
   passa a cada ViewModel, pelo `init`, só o que ela usa; tela, store e serviço nunca veem o container (o teste de
   arquitetura só o deixa em `App/` e `Navigation/`). Sem singleton nem service locator.
-- **Android (plano):** Hilt, módulos em `di/`. Interface só onde há troca real (dublê em teste, mais de uma
-  implementação, fronteira de SDK, aparelho, relógio); o resto é `class X @Inject constructor(...)`.
+- **Android (plano):** Hilt, módulos em `di/`. Interface só onde há troca real (a mesma lista do iOS, em "Dados"); o
+  resto é `class X @Inject constructor(...)`.
 
 ## Navegação
 
@@ -449,7 +467,7 @@ guarda só a lista de eventos. Não há protocolo, classe nem espião de analyti
   `NoopAnalyticsClient()`) e chama `analytics.log(.itemCreated(hasNote:))`. Ninguém importa Firebase nem Mixpanel.
 - **Eventos:** a lista fechada `enum AppEvent` (`Services/Analytics/AppEvent.swift`), com o `log(_ event:)` que a
   envia. Parâmetros só contagens e chaves: nunca nome, texto digitado, endereço, coordenada nem nada que identifique
-  alguém. Evento só depois de gravar. Identidade de usuário (`identify` do Mixpanel) não existe no `AnalyticsClient`;
+  alguém, em evento, parâmetro, chave de crash (`setCrashKey`), trilha (`addBreadcrumb`) ou erro do Crashlytics. Evento só depois de gravar. Identidade de usuário (`identify` do Mixpanel) não existe no `AnalyticsClient`;
   se um app precisar, é decisão escrita no `CLAUDE.md` dele.
 - **Erros:** `analytics.recordError(error, context:)`; o CoreKit manda só o domínio e o código, nunca a mensagem.
 - **A chave dos Ajustes** ("Enviar estatísticas de uso e falhas"): `AppSettings.analyticsEnabled` guarda a escolha, e a
@@ -463,6 +481,11 @@ guarda só a lista de eventos. Não há protocolo, classe nem espião de analyti
   os dois num observador só.
 - **Testes:** o `RecordingAnalyticsClient` do CoreKitTesting (`events`, `screens`, `errors`, `collectionEnabled`); o
   mock do store recebe um e o expõe em `recorded`.
+
+## Projeto
+
+XcodeGen (`project.yml`; o `.xcodeproj` não se edita), Swift 6 com concorrência estrita (`complete`), iOS 17, String
+Catalog. Publicação por fastlane (lanes no `CLAUDE.md`).
 
 ## Mapa das pastas (iOS)
 
@@ -544,7 +567,7 @@ primeiro `SingleFlight` do esqueleto é o "Tentar de novo" de Feriados e Bancos 
 | Tela que a raiz mostra sem rota | `Features/<F>/` com ViewModel; uma função estática no `Destination` que a monta | `feature/<x>/` |
 | Folha ou cover | a `presentation` da rota; a tela chama `navigate(to:)` sem `type:` | a entrada |
 | Deep link | `init?(url:)` do `Destination` + teste em `Tests/Navigation/DestinationTests.swift`; o esquema em `CFBundleURLTypes` do `project.yml` | `navigation/` |
-| Subview de uma tela só | `private` no arquivo da View da tela | composable `private` no arquivo da tela |
+| Subview de uma tela só | `private` no arquivo da View da tela: um arquivo de View por tela, mesmo que fique grande | composable `private` no arquivo da tela |
 | View usada por duas telas | `DesignSystem/Components/<Nome>.swift`, recebendo valores e closures | `designsystem/components/` |
 | Ícone (SF Symbol) | um nome por significado em `DesignSystem/Symbol.swift` e em `Symbol.all` | `designsystem/` |
 | Aviso comum, modificador | `DesignSystem/` (`Notices.swift`), só se a extensão se justificar (ver Extensões); de todo app, no DSKit | `designsystem/` |
@@ -564,7 +587,7 @@ primeiro `SingleFlight` do esqueleto é o "Tentar de novo" de Feriados e Bancos 
 | Segundo plano | `BackgroundSync.register` no `startSync` (`+Server`) + as duas chaves no `project.yml` | `SyncWork` + Worker do app |
 | Serviço do sistema ou de terceiros | `Services/<Assunto>/`, com protocolo só se houver troca real (dublê em teste, SDK), ligado no `DependencyContainer` | `core/<assunto>/`, ligado em `di/` |
 | Dependência nova de uma tela | o `resolve` (ou o `screen` da rota da feature) passa ao `init` da ViewModel o que o container já tem; raiz nova entra no `init` do container e nas duas fábricas | `@Inject` no construtor da ViewModel |
-| Flag de launch de debug | `LaunchOptions`, lida só em `DependencyContainer+Launch.swift`, e anotada no `CLAUDE.md` do projeto | lida só em `di/` |
+| Flag de launch de debug | `LaunchOptions`, lida só em `DependencyContainer+Launch.swift`, e anotada no `CLAUDE.md` do projeto; app com onboarding ou bloqueio acrescenta `--skip-onboarding` e `--skip-lock` | lida só em `di/` |
 | Evento de analytics | um caso na lista fechada `AppEvent` (nunca dado que identifique alguém) | o mesmo catálogo |
 | Tela no analytics | nada: chega pelo `routeName` da rota | idem |
 | Outro serviço de analytics (Mixpanel…) | um motor a mais em `Analytics.start(engines:)` no `+Live`; se o CoreKit não tem o motor, ele entra no CoreKit | `CompositeAnalyticsSink` |
@@ -577,7 +600,7 @@ primeiro `SingleFlight` do esqueleto é o "Tentar de novo" de Feriados e Bancos 
 | Suíte | Onde | O que cobre |
 |---|---|---|
 | Domínio | `iOS/App/Tests/Domain/<Assunto>/` | as regras e o comportamento dos modelos de negócio |
-| Dados | `iOS/App/Tests/Data/Store/`, `Tests/Data/<Assunto>/` | gravar, desfazer e registrar na falha, o fluxo que leva cada gravação, as escritas e a conversão de cada assunto (ida e volta `Item` ↔ `ItemRecord`), a migração em disco, a fila em disco, o que cada repositório e `SyncSubject` fazem de seu (caminho, conversão, `apply` num save, 24 h, cancelamento que não é falha); as regras do cache e do motor são do CoreKit e não se repetem aqui |
+| Dados | `iOS/App/Tests/Data/Store/`, `Tests/Data/<Assunto>/` | gravar, desfazer e registrar na falha, o fluxo que leva cada gravação, as escritas e a conversão de cada assunto (ida e volta `Item` ↔ `ItemRecord`), a migração em disco, a fila em disco, o que cada repositório e `SyncSubject` fazem de seu (caminho, conversão, `apply` num save, 24 h, cancelamento que não é falha); as regras do cache, do motor e da sessão são do CoreKit e não se repetem aqui |
 | ViewModels | `iOS/App/Tests/Features/` (o caminho da tela) | o que é da tela: estado derivado, textos, validação, qual ação chama o quê, trava, falha que mantém a tela e avisa, a ViewModel solta ao sair |
 | Navegação | `iOS/App/Tests/Navigation/DestinationTests.swift` | as URLs que viram rota (e as que não), `tab` e `presentation` |
 | Composição | `iOS/App/Tests/App/` | as telas chegam ao analytics pelo nome da rota (`ScreenReportingTests`); a abertura do banco: as transições, uma vez por processo, a espera do container e o link guardado (`AppLauncherTests`) |
@@ -618,6 +641,8 @@ com arquivo e linha quando:
   `BackgroundSync`, `NetworkServing` ou `NetworkService` (ela recebe valores, `Loadable` e `SyncStatus`, e pede ao
   repositório);
 - aparece pasta `Views/`, `ViewModels/`, `Core/`, `Utils/`, `Helpers/` ou `Extensions/`;
+- uma classe de `Data/` com `clear()` não é `SessionCache`, ou o container a monta fora de `sessionCaches.keep(...)`
+  (`SessionCacheRegistrationTests`, que lê `Data/` e o container);
 - um ternário de dois literais é atribuído a uma propriedade, ou um literal entra numa tupla (o texto não chega ao
   catalog; ver "Textos e localização"). Essa regra atravessa linhas e lê o arquivo inteiro, fora do
   `ArchitectureCheck`.
