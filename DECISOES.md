@@ -70,7 +70,9 @@ Cada item cita o commit do ReferenceApp (`git show <hash>`).
   Airship) ficam no app. Pensado para o cenário do Homer: pilha de entrada (login, cadastro, senha) com as abas numa
   cover por cima, e 10 seções com o menu lateral do iPad.
 - **Nos apps:** trocar `TabCoordinators`, `DeepLinkStackPolicy`, `pendingDestination` e `route(url:)` por `Navigator`,
-  `holdLinks`, `SessionObserver(navigator:)` e `replacesStack` (a conversa).
+  `holdLinks`, `SessionObserver(navigator:)` e `replacesStack` (a conversa). Depois (CoreKit `3439464`) o
+  `SessionObserver` saiu do CoreKit: só o Homer o usava, e o app com login sobe a capa e zera as abas no próprio laço
+  da sessão (`App/SessionNavigation.swift` no Homer).
 - **CoreKit-Android:** já tem `NavigationState` + `Navigator`; falta paridade de `open(url)`/`holdLinks` (e da
   `presentation`, se couber).
 
@@ -118,7 +120,8 @@ Cada item cita o commit do ReferenceApp (`git show <hash>`).
   gaveta; cada coisa mora pelo que é.
 - **Nos apps:** já tem `DesignSystem/` e o enum `SFSymbol` (no `DomainKit`, com lint `no_sf_symbol_literal`). Decidir no
   porte: alinhar o nome (`Symbol` × `SFSymbol`) e o lugar (o Homer o tem num pacote por ser usado por mais de um
-  módulo); levar a regra do literal para o teste de arquitetura.
+  módulo); levar a regra do literal para o teste de arquitetura. **Feito no Homer** (19/11): `Symbol` em
+  `DesignSystem/` com nomes por significado e `SymbolTests`; o `DomainKit` já tinha entrado no app em 18/11.
 
 ## 14. Tudo no `Destination`, sem builder por feature
 
@@ -190,6 +193,8 @@ Cada item cita o commit do ReferenceApp (`git show <hash>`).
 - **Nos apps:** `HomerRules` (pacote) volta para dentro do app como `Domain/` (conferir antes se `DomainKit` ou
   `NetworkKit` o importam; o `DomainKit` do Homer já tem modelos de domínio e é um pacote por ser usado por vários
   módulos: decidir no porte); Android, `rules/` → `domain/`; telas que leem `@Model` passam a ler o modelo de negócio.
+  **Feito no Homer iOS** (18/11): o `DomainKit` e o `HomerRules` entraram no app, em `Domain/`; não há pacote local.
+  O Android do Homer ainda tem `:rules`.
 
 ## 18. Extensões precisam se justificar; sai o `Layout.swift`
 

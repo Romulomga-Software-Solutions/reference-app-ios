@@ -406,7 +406,7 @@ O `Navigator` do CoreKitNavigation tem a navegação inteira; o app só declara 
 - **Onde o `Navigator` mora: um só, no ponto mais alto que vive o app inteiro.** App sem login: `@State` da
   `MainTabView`, que é a raiz. **App com login: `@State` da raiz (a `RootView`), nunca da `MainTabView`.** A casca das
   abas nasce a cada login e some no logout: um `Navigator` nela não enxerga o link que chega antes do login, não é
-  zerado pelo `SessionObserver(navigator:)` e obriga um caminho à parte da raiz até ela (o antigo `pendingDestination`
+  zerado pelo laço da sessão da raiz e obriga um caminho à parte da raiz até ela (o antigo `pendingDestination`
   do Homer). A raiz passa `navigator.root` ao `NavigationHost` da entrada, põe o `Navigator` no ambiente
   (`.environment(navigator)`), e a `MainTabView`, as abas e as telas da capa o leem de lá. Tela que precisa trocar de
   aba (o editor do Homer abrindo o post publicado) lê o `Navigator` do ambiente; a ViewModel devolve a rota e não o
@@ -422,7 +422,9 @@ O `Navigator` do CoreKitNavigation tem a navegação inteira; o app só declara 
   `navigator.holdLinks(until: { sessão restaurada e sem tela de atualização })` segura os links das abas até poder
   abrir (eles esperam em `heldLink` e abrem sozinhos quando a condição muda); `discardHeldLink()` quando a sessão
   acaba. Se o app tem links que não são rota (Branch, página web, ferramenta com o id do usuário), a espera fica na
-  URL, uma só para todos os tipos (o `pendingURL` do Homer), e o `holdLinks` não entra; `SessionObserver(navigator:)` zera as abas (`reset()`) depois que a cover do logout fecha. Menu lateral do
+  URL, uma só para todos os tipos (o `pendingURL` do Homer), e o `holdLinks` não entra. O laço da sessão na raiz sobe a capa no login e zera as abas (`navigator.reset()`) depois
+  que a cover do logout fecha (no Homer, o `SessionNavigation`; o `SessionObserver` que o CoreKit tinha para isso saiu
+  em `3439464`, porque só o Homer o usava). Menu lateral do
   iPad: cada seção é uma "aba" do mesmo `Navigator`.
 - A tela navega pelo `Coordinator` da sua pilha, no ambiente (`@Environment(AppCoordinator.self)`); componente nunca
   lê coordinator nem navigator.
@@ -560,7 +562,7 @@ primeiro `SingleFlight` do esqueleto é o "Tentar de novo" de Feriados e Bancos 
 | Endereço da API, resposta de exemplo | `Data/Network/BrasilAPI.swift` (e o `SampleNetwork` em `#if DEBUG`) | `data/network/` |
 | Segundo plano | `BackgroundSync.register` no `startSync` (`+Server`) + as duas chaves no `project.yml` | `SyncWork` + Worker do app |
 | Serviço do sistema ou de terceiros | `Services/<Assunto>/`, com protocolo só se houver troca real (dublê em teste, SDK), ligado no `DependencyContainer` | `core/<assunto>/`, ligado em `di/` |
-| Dependência nova de uma tela | o builder passa ao `init` da ViewModel o que o container já tem; raiz nova entra no `init` do container e nas duas fábricas | `@Inject` no construtor da ViewModel |
+| Dependência nova de uma tela | o `resolve` (ou o `screen` da rota da feature) passa ao `init` da ViewModel o que o container já tem; raiz nova entra no `init` do container e nas duas fábricas | `@Inject` no construtor da ViewModel |
 | Flag de launch de debug | `LaunchOptions`, lida só em `DependencyContainer+Launch.swift`, e anotada no `CLAUDE.md` do projeto | lida só em `di/` |
 | Evento de analytics | um caso na lista fechada `AppEvent` (nunca dado que identifique alguém) | o mesmo catálogo |
 | Tela no analytics | nada: chega pelo `routeName` da rota | idem |
