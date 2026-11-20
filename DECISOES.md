@@ -238,8 +238,8 @@ Cada item cita o commit do ReferenceApp (`git show <hash>`).
 - **Descartado:** só renomear e dividir o arquivo no app (opção A): a chave do usuário ficava presa ao Firebase, e um
   app com Mixpanel teria de lembrar de desligá-lo à mão.
 - **Nos apps:** subir para o CoreKit 0.1.8 / CoreKit-Android 0.1.7; se o app tem a chave nos Ajustes ou um wrapper
-  de analytics próprio, trocar pelo do CoreKit; apps sem a chave (hoje nenhum app publicado a tem) ganham a chave ao
-  migrar, se o dono quiser.
+  de analytics próprio, trocar pelo do CoreKit; todo app tem a chave nos Ajustes
+  que desliga todos os motores de uma vez (decisão do dono, 20/11/2026): o app que ainda não a tem ganha ao migrar.
 
 ## 21. `Data/` só com pastas: `Store/`, um arquivo por assunto, `Settings/`
 
@@ -364,8 +364,8 @@ Cada item cita o commit do ReferenceApp (`git show <hash>`).
   repetido em duas telas em `DesignSystem/`; plural no catalog. Sem enum de strings escrito à mão.
 - **Descartado:** enum de strings para o app inteiro (afasta o texto da tela, sem garantia nova). Em aberto: strings
   tipadas geradas do catalog (Xcode 26), só se houver vários idiomas.
-- **Corrigir no global:** o `CLAUDE.md` global diz "Regras e textos na ViewModel" sem exceção, o que contradiz o
-  texto fixo na View que todos os apps usam.
+- **Global corrigido:** o `CLAUDE.md` global dizia "Regras e textos na ViewModel" sem exceção; hoje diz "Texto fixo é
+  literal na View".
 - **Nos apps:** usa `<Feature>Copy` (um enum de frases por feature). Decidir no porte se fica ou vira literal + catalog.
   O Homer já documenta a armadilha de que o `xcodebuild` não sincroniza o catalog.
 

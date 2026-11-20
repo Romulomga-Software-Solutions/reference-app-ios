@@ -70,7 +70,9 @@ o que fica fora da v1. -->
 - **String Catalog:** o `xcodebuild` da linha de comando não grava no `Localizable.xcstrings`; compile no Xcode (ou use
   o `StringCatalogEdit` do MCP do Xcode) e commite o arquivo.
 - **Cor do app:** o asset é `Accent` (não `AccentColor`); o `.tint` vem do `.dsTheme(.default)` na raiz.
-- **Publicação:** fastlane (`fastlane/`), com a chave da App Store Connect em `fastlane/.env` (fora do git).
+- **Publicação:** fastlane (`fastlane/`), com a chave da App Store Connect em `fastlane/.env` (fora do git). Lanes:
+  `status` e `groups` (só leitura), `build` (build = último do TestFlight + 1), `upload`, `beta` (build + upload) e
+  `release` (liga o build à versão e manda para revisão). Antes de `upload`, `beta` ou `release`, confirmar com o dono.
 
 ## Comandos
 

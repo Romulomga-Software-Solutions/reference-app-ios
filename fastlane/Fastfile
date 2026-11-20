@@ -1,12 +1,14 @@
 # Lanes do Reference App. A chave da App Store Connect fica em fastlane/.env (fora do git):
 #   APP_STORE_CONNECT_API_KEY_KEY_ID, APP_STORE_CONNECT_API_KEY_ISSUER_ID, APP_STORE_CONNECT_API_KEY_KEY_FILEPATH
-# Modelo completo (create_app, bundle_id, groups, create_groups, release): ~/MinhaMicroArea/fastlane/Fastfile.
+# Lanes que o app cria uma vez (create_app, bundle_id, create_groups): ~/MinhaMicroArea/fastlane/Fastfile.
 
 default_platform(:ios)
 
 APP_ID = "com.romulomga.referenceapp"
 PROJECT_DIR = File.expand_path("../iOS/App", __dir__)
+# APP_VERSION=1.0.1 fastlane beta; APP_BUILD=n escolhe o build que o `release` manda para revisão.
 APP_VERSION = ENV.fetch("APP_VERSION", "1.0.0")
+BUILD_NUMBER = ENV["APP_BUILD"]
 
 def api_key
   app_store_connect_api_key(
@@ -22,6 +24,25 @@ platform :ios do
     key = api_key
     build = latest_testflight_build_number(api_key: key, app_identifier: APP_ID, version: APP_VERSION, initial_build_number: 0)
     UI.message("Versão #{APP_VERSION}, último build no TestFlight: #{build}")
+  end
+
+  desc "Só leitura: grupos do TestFlight (interno ou externo), quantos testadores e quais builds cada um recebe"
+  lane :groups do
+    api_key
+    app = Spaceship::ConnectAPI::App.find(APP_ID)
+    UI.user_error!("O app #{APP_ID} ainda não existe na App Store Connect.") unless app
+
+    groups = app.get_beta_groups
+    UI.important("Nenhum grupo de teste ainda.") if groups.empty?
+
+    groups.each do |group|
+      kind = group.is_internal_group ? "interno" : "externo"
+      testers = Spaceship::ConnectAPI.get_beta_testers(filter: { betaGroups: group.id }, limit: 200).all_pages.flat_map(&:to_models)
+      builds = Spaceship::ConnectAPI.get_builds(filter: { betaGroups: group.id }, includes: "preReleaseVersion", limit: 10).to_models
+      build_text = builds.map { |b| "#{b.pre_release_version&.version} (#{b.version})" }.join(", ")
+
+      UI.message("#{group.name} [#{kind}] — #{testers.count} testador(es) — builds: #{build_text.empty? ? '∅' : build_text}")
+    end
   end
 
   desc "Build Release assinado (build = último do TestFlight + 1)"
@@ -49,5 +70,27 @@ platform :ios do
   lane :beta do
     build
     upload
+  end
+
+  desc "Liga o build do TestFlight (APP_BUILD) à versão editável (APP_VERSION) e manda para revisão"
+  lane :release do
+    UI.user_error!("Informe o build do TestFlight: APP_BUILD=n fastlane release") unless BUILD_NUMBER
+
+    deliver(
+      api_key: api_key,
+      app_identifier: APP_ID,
+      app_version: APP_VERSION,
+      build_number: BUILD_NUMBER,
+      skip_binary_upload: true,
+      skip_metadata: true,
+      skip_screenshots: true,
+      submit_for_review: true,
+      automatic_release: ENV.fetch("APP_AUTO_RELEASE", "false") == "true",
+      force: true,
+      run_precheck_before_submit: false,
+      submission_information: {
+        add_id_info_uses_idfa: false
+      }
+    )
   end
 end

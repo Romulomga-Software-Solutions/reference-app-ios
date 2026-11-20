@@ -366,8 +366,8 @@ literais fora do `Symbol.swift`. Ícone novo entra no enum e no `all`.
 ## DI
 
 - **iOS:** um container só, `DependencyContainer` (`App/DependencyContainer/`), raiz de composição. Nasce de poucas
-  raízes (o store, os ajustes, o analytics). Duas fábricas da mesma classe, `live(options:)` e
-  `preview()`, e o `+Launch` escolhe (ver Composição). O `Destination.resolve` recebe o container e
+  raízes (o store, os ajustes, o analytics). Duas fábricas da mesma classe,
+  `live(modelContainer:settings:options:)` (sobre o banco já aberto) e `preview()`, e o `+Launch` escolhe (ver Composição). O `Destination.resolve` recebe o container e
   passa a cada ViewModel, pelo `init`, só o que ela usa; tela, store e serviço nunca veem o container (o teste de
   arquitetura só o deixa em `App/` e `Navigation/`). Sem singleton nem service locator.
 - **Android (plano):** Hilt, módulos em `di/`. Interface só onde há troca real (dublê em teste, mais de uma
@@ -378,8 +378,9 @@ literais fora do `Symbol.swift`. Ícone novo entra no enum e no `all`.
 O `Navigator` do CoreKitNavigation tem a navegação inteira; o app só declara as rotas e as telas.
 
 - **`Destination`** (`Navigation/Destination.swift`) concentra tudo: todas as rotas do app num enum só (as abas são
-  casos dele), um `DeepLinkDestination`, e a montagem de cada tela no `resolve`. Não há builder por feature nem enum de
-  rotas por feature. Cada rota diz:
+  casos dele), um `DeepLinkDestination`, e a montagem de cada tela no `resolve`. Não há builder por feature; num app grande
+  (o Homer), cada feature tem o seu enum de rotas em `Navigation/<Feature>Navigation.swift`, com `screen(_:)`, e o
+  `Destination` tem um caso por feature. Cada rota diz:
   - **`tab`**: em qual aba ela mora (nil = a pilha de baixo, a do login num app com conta);
   - **`opensOnSelectedTab`** (padrão `false`): rota sem aba própria que abre na aba selecionada, e não na pilha de
     baixo: a tela que toda aba alcança (perfil, ajustes) num app com login, onde a pilha de baixo fica sob a capa;
