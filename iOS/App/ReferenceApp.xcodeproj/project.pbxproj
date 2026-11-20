@@ -51,6 +51,7 @@
 		6A44D1AA59AC41C63417EC49 /* StoreFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4DC09758B294732CDDC5A3A /* StoreFactory.swift */; };
 		6A50E0B01759E432E0E78384 /* ItemTitle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8226123E1C64EB718867C926 /* ItemTitle.swift */; };
 		712CE867D4AC57AABA15BF54 /* HolidaysRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 871AB6E53C380A7DA7F8EF8B /* HolidaysRepository.swift */; };
+		728AB828D19D442A9BBA7780 /* DomainKnowsNoOneTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0907FD6605F575DC973B6703 /* DomainKnowsNoOneTests.swift */; };
 		759215C74D80DED53D6762F1 /* BanksRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97FD4C8AA55DE5E587FA5A1F /* BanksRepository.swift */; };
 		7CF9D99479A20EAFE561370C /* AppEvent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E27CD907065460C259401DA /* AppEvent.swift */; };
 		7D332E5E77FD3CB2675BF7E2 /* BanksView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B5C20EDF179DE92534BCAC1 /* BanksView.swift */; };
@@ -109,6 +110,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		0907FD6605F575DC973B6703 /* DomainKnowsNoOneTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DomainKnowsNoOneTests.swift; sourceTree = "<group>"; };
 		09AFE5C6C2B952658B775649 /* Destination.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Destination.swift; sourceTree = "<group>"; };
 		0CCFA2682FE4CFAC1DD2B398 /* BanksRepositoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BanksRepositoryTests.swift; sourceTree = "<group>"; };
 		0DF1C49DBE2F0982D313B71E /* ReferenceAppUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = ReferenceAppUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -545,6 +547,7 @@
 			isa = PBXGroup;
 			children = (
 				92A3E9143DCA15E7ED81E4F2 /* ArchitectureTests.swift */,
+				0907FD6605F575DC973B6703 /* DomainKnowsNoOneTests.swift */,
 				1C8E2740AB09257016238EA5 /* SessionCacheRegistrationTests.swift */,
 			);
 			path = Architecture;
@@ -986,6 +989,7 @@
 				555CF9B3CCF9DF94A17EDD57 /* BanksSyncTests.swift in Sources */,
 				66A82EF26209142C71ED363B /* BanksViewModelTests.swift in Sources */,
 				389FF5F891712AE5F498487D /* DestinationTests.swift in Sources */,
+				728AB828D19D442A9BBA7780 /* DomainKnowsNoOneTests.swift in Sources */,
 				862AE5375EE546E339918E63 /* HolidaysRepositoryTests.swift in Sources */,
 				F44A9FB911DD4C7038AB29CA /* HolidaysViewModelTests.swift in Sources */,
 				46D523366E9DFCAAA91B10CC /* ItemEditorViewModelTests.swift in Sources */,

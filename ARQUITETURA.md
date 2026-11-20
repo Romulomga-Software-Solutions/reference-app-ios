@@ -329,8 +329,9 @@ O esqueleto não tem login; o app que tem segue isto, e o `ARQUITETURA.md` dele 
 - Todo 401 leva ao logout central, num lugar só da composição; nenhuma tela trata 401.
 - Um 401 que chega antes de a sessão ser restaurada não apaga a credencial guardada.
 - O fim de sessão limpa todos os caches (`sessionCaches.clear()`) e faz `reset()` dos motores de sync.
-- O teste de arquitetura do app ganha a regra de que uma View ou ViewModel não cita o gerenciador de sessão nem a
-  credencial.
+- A tela pode ler quem está logado, e as telas de entrada e saída chamam login e logout; a **credencial** (o token, o
+  Keychain) nunca chega a uma View ou ViewModel (decisão do dono, 20/11/2026): o que um link assinado precisa entra
+  pelo `init`, montado na navegação. O teste de arquitetura do app ganha essa regra.
 
 ## Telas e ViewModels
 
@@ -641,6 +642,8 @@ com arquivo e linha quando:
   `BackgroundSync`, `NetworkServing` ou `NetworkService` (ela recebe valores, `Loadable` e `SyncStatus`, e pede ao
   repositório);
 - aparece pasta `Views/`, `ViewModels/`, `Core/`, `Utils/`, `Helpers/` ou `Extensions/`;
+- um arquivo de `Domain/` cita um tipo que o app declara fora do `Domain/` (uma rota, um tipo de tela, um serviço,
+  um repositório), contando comentário, texto e `#if DEBUG` como fora (`DomainKnowsNoOneTests`);
 - uma classe de `Data/` com `clear()` não é `SessionCache`, ou o container a monta fora de `sessionCaches.keep(...)`
   (`SessionCacheRegistrationTests`, que lê `Data/` e o container);
 - um ternário de dois literais é atribuído a uma propriedade, ou um literal entra numa tupla (o texto não chega ao
