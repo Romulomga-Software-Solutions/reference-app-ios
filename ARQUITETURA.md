@@ -235,7 +235,9 @@ campo, um app que coleta e envia depois).
 
 **O que é igual nos três:** a tela e a ViewModel. O `init` da ViewModel não lê nada (o estado começa em "ainda não
 li"), o `observe()` faz a carga idempotente (nada, `load(chave)` ou `syncIfStale()`) e depois `for await` no fluxo do
-repositório; a View tem só `.task { await viewModel.observe() }`. Puxar para atualizar e "Tentar de novo" chamam
+repositório. A carga se pede **uma vez, antes do laço**, nunca a cada valor do fluxo: o bloco pede de novo quando o
+estado é `.failed`, então a própria falha vira um valor que pede de novo, e a tela aberta pergunta ao servidor sem
+parar (o histórico da Integração do Homer, 21/11); a View tem só `.task { await viewModel.observe() }`. Puxar para atualizar e "Tentar de novo" chamam
 `refresh()`, e o "Tentar de novo" passa por `SingleFlight`. Sair da tela corta a leitura, nunca a busca; voltar lê o
 guardado sem requisição e só pede de novo o que falhou. Tela que relê de propósito ao voltar (dado que muda fora do
 app) diz por quê, num comentário e no `CLAUDE.md` do app. A falha que a tela vê é o `ServerFailure` do app
@@ -332,6 +334,14 @@ O esqueleto não tem login; o app que tem segue isto, e o `ARQUITETURA.md` dele 
 - A tela pode ler quem está logado, e as telas de entrada e saída chamam login e logout; a **credencial** (o token, o
   Keychain) nunca chega a uma View ou ViewModel (decisão do dono, 20/11/2026): o que um link assinado precisa entra
   pelo `init`, montado na navegação. O teste de arquitetura do app ganha essa regra.
+- **Sessão expirada não aparece na tela** (decisão do dono, 21/11/2026), nem como estado de erro, nem como aviso, nem
+  numa leitura nem numa gravação: o logout central já leva à entrada, e a tela fica como estava (no esqueleto) até
+  sair. A falha do app ganha o caso (`ServerFailure.sessionExpired`), e o filtro mora **num ponto só**: o `mapError`
+  dos blocos de cache devolve `nil` para ela, como para o cancelamento, e o bloco volta o estado ao de antes em vez de
+  guardar a falha (no Homer, `DomainError.screenFailure`). As gravações, que não passam pelo bloco, ignoram o caso no
+  `catch`. Sem o ponto único, cada ViewModel teria de filtrar, e a quinta auditoria do Homer achou umas 15 que
+  desenhavam o erro por um instante antes do logout. O teste de arquitetura do app pega um bloco de cache com outro
+  `mapError`, e os testes das telas provam "sessão expirada: nada na tela" esperando o logout.
 
 ## Telas e ViewModels
 
@@ -396,7 +406,9 @@ Todo SF Symbol do app tem um nome **pelo significado**, não pela aparência (`S
 `Symbol.itemsTab`), num lugar só: trocar o ícone de "adicionar" é uma linha, e o mesmo significado usa o mesmo ícone
 em todo o app. `Symbol.all` lista todos para o `SymbolTests`, que confere que cada nome existe no sistema (um nome
 errado não quebra nada, só some da tela). O teste de arquitetura barra `systemImage: "…"` e `systemName: "…"`
-literais fora do `Symbol.swift`. Ícone novo entra no enum e no `all`.
+literais fora do `Symbol.swift`, e também um `Symbol` entregue como nome de imagem (`Image(Symbol.x)`,
+`image: Symbol.x`): ele pede ao catálogo de assets uma imagem que não existe e não desenha nada (o botão de tocar a
+mensagem de voz do Homer, 21/11); o certo é `Image(systemName: Symbol.x)`. Ícone novo entra no enum e no `all`.
 
 ## DI
 
@@ -685,7 +697,9 @@ com arquivo e linha quando:
 - alguém manda a identidade do usuário ao crash reporter ou à telemetria (`setUserID`, `SentrySDK.setUser`,
   `enduser.`); um `…Fixtures`/`…Mock` de `Sources/` aponta para `https://`;
 - um `retry…()`/`refresh…()` assíncrono de ViewModel roda fora de um `SingleFlight` (lê a função inteira), ou um teste
-  dorme ou conta `Task.yield()` (`ScreenFlightAndWaitTests`).
+  dorme ou conta `Task.yield()`, ou uma ViewModel pede `load…()` dentro do `for await` do fluxo
+  (`ScreenFlightAndWaitTests`);
+- um `Symbol` vai a `Image(_:)` ou a `image:` como nome de asset.
 
 Testes ao lado conferem que as regras enxergam as telas, plantam uma violação por regra (cada uma tem de voltar com o
 nome dela) e conferem que as formas permitidas passam. **Regra nova entra no teste junto com o texto daqui e com a sua

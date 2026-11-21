@@ -75,6 +75,55 @@ struct ScreenFlightAndWaitTests {
         return found.sorted()
     }
 
+    // MARK: - The opening asks, the flow never does
+
+    /// A view model asks its repository to load once, when the screen opens (before the `for await`), never on each
+    /// value of the flow: a cache block asks again on `.failed`, so a failure is a new value that asks again, and the
+    /// screen asks the server in a loop while it stays open (the Homer's integration history, 21/11).
+    @Test func noFlowAsksToLoadOnEveryValue() throws {
+        let found = try Self.loadInFlowViolations(in: Self.app.appending(path: "Sources"))
+
+        #expect(found.isEmpty, Comment(rawValue: "\n" + found.joined(separator: "\n")))
+    }
+
+    @Test func theFlowRuleCatchesALoadInsideTheLoop() throws {
+        let root = try Self.plant([
+            "Features/A/AViewModel.swift": "func observe() async {\n    for await home in repository.values({ $0.home }) {\n"
+                + "        state = home\n        repository.loadHistory()\n    }\n}\n",
+            "Features/Fine/FineViewModel.swift": "func observe() async {\n    repository.load(year)\n\n"
+                + "    for await holidays in repository.values({ $0.year(year) }) {\n        self.holidays = holidays\n    }\n}\n"
+        ])
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let found = try Self.loadInFlowViolations(in: root)
+
+        #expect(found == ["Features/A/AViewModel.swift:4: asks to load on every value of the flow"])
+    }
+
+    static func loadInFlowViolations(in root: URL) throws -> [String] {
+        var found: [String] = []
+
+        for path in try swiftPaths(in: root) where path.hasPrefix("Features/") && path.hasSuffix("ViewModel.swift") {
+            let text = ArchitectureTests.withoutDebugCode(try String(contentsOf: root.appending(path: path), encoding: .utf8))
+            let lines = text.components(separatedBy: "\n")
+
+            for (index, line) in lines.enumerated() where line.range(of: #"\bfor\s+await\b"#, options: .regularExpression) != nil {
+                var depth = braces(line)
+                var next = index + 1
+                while depth > 0, next < lines.count {
+                    let code = lines[next].replacingOccurrences(of: #"//.*"#, with: "", options: .regularExpression)
+                    if code.range(of: #"\.load\w*\("#, options: .regularExpression) != nil {
+                        found.append("\(path):\(next + 1): asks to load on every value of the flow")
+                    }
+                    depth += braces(lines[next])
+                    next += 1
+                }
+            }
+        }
+
+        return found.sorted()
+    }
+
     // MARK: - Tests wait, they never sleep
 
     /// A test waits for the condition (`eventually`, `waitUntil`, `holdsThroughout`) and holds a request with the

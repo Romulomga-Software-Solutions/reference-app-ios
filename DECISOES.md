@@ -531,12 +531,27 @@ Uma auditoria por leitura (sem build) apontou bugs e custos do molde. Conferido 
   - as duas telas ganharam o teste "dois toques" com portão;
   - o `NetworkServingMock` cancela como a rede;
   - as três esperas por `Task.yield()` viraram `waitUntil`/`holdsThroughout` (`Tests/Support/TestWaits.swift`).
-- **Ficaram só no Homer:** "sessão expirada não mostra nada" (o reference não tem login) e "abrir uma tela empurrada
+- **Ficou só no Homer:** "abrir uma tela empurrada
   lê do zero" (decisão do dono para o Homer; o reference reabre com o guardado, decisão 28).
 - **Pendente:** `waitUntil` e `holdsThroughout` moram nos testes do reference e do Homer. São candidatos ao
   CoreKitTesting, mas isso é API nova numa biblioteca comum e precisa do ok do dono.
 - **Nos apps:** rodar o teste de arquitetura e corrigir cada ponto. Homer: feito em 21/11. Os outros apps (ReciboJá,
   Canetto, MagicPick, Minha Micro Área), na próxima vez que alguém mexer neles.
+
+## 35. O que a sexta auditoria do Homer achou que vale para qualquer app (21/11)
+
+- **O achado:** a sexta auditoria do Homer achou três classes de erro que não são do Homer.
+  - **A sessão expirada:** umas 15 telas desenhavam o erro de leitura por um instante, até o logout levar à entrada. O filtro estava em poucas ViewModels, e quatro testes fixavam o erro.
+  - **A carga no laço:** a Integração pedia o histórico a cada valor do fluxo. Como o bloco pede de novo no `.failed`, a falha virava um laço de requisições com a tela aberta.
+  - **O ícone sem desenho:** o botão de tocar a mensagem de voz usava `Image(Symbol.play)` e não mostrava ícone.
+- **Mudou:**
+  - **Sessão expirada não aparece na tela**, com o filtro num ponto só, o `mapError` dos blocos de cache. Está em "Sessão (app com conta)". O reference não tem login, mas é a referência de quem tem: o dono pediu que o cenário esteja no texto (21/11).
+  - **A carga se pede uma vez, antes do `for await`.** Está em "Os três jeitos" e no `ScreenFlightAndWaitTests` (`noFlowAsksToLoadOnEveryValue`).
+  - **Um `Symbol` nunca vai a `Image(_:)` nem a `image:`.** Está em "Ícones" e no teste de arquitetura.
+  - As duas regras de código entram com violação plantada e forma permitida. Nenhuma tem ocorrência no reference hoje.
+- **Nos apps:**
+  - **Apps com login:** pôr o filtro no `mapError` e inverter os testes que fixam o erro de sessão. Homer: feito em 21/11 (`DomainError.screenFailure`).
+  - **Todos os apps:** levar as duas regras ao teste de arquitetura e corrigir o que aparecer. Homer: a do `Symbol` entrou em 21/11. A da carga no laço ainda não entrou, porque a Integração pede o histórico dentro do laço, travado em uma vez por aparição; a regra entra quando esse pedido sair do laço. Os outros apps, na próxima vez que alguém mexer neles.
 
 ## Pendências fora do ReferenceApp
 

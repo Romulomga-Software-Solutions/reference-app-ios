@@ -64,6 +64,8 @@ struct ArchitectureTests {
             "Domain/B/BRule.swift": ("let now = Date.now", "domain rule reaches beyond Foundation"),
             "Domain/C/CRule.swift": ("func save(in store: ReferenceAppStore) {}", "domain rule reaches beyond Foundation"),
             "Features/G/GView.swift": ("Label(\"Novo\", systemImage: \"plus\")", "SF Symbol named outside DesignSystem/Symbol.swift"),
+            "Features/G2/G2View.swift": ("Image(isOn ? Symbol.pause : Symbol.play)", "SF Symbol handed over as an asset name"),
+            "Features/G3/G3View.swift": ("Label(\"Tocar\", image: Symbol.play)", "SF Symbol handed over as an asset name"),
             "Data/Catch.swift": ("do { try run() } catch { }", "empty catch"),
             "Features/H/HViewModel.swift": ("import CoreKitNetwork", "network imported outside Data/ and App/"),
             "Navigation/Planted.swift": ("import CoreKitNetwork", "network imported outside Data/ and App/"),
@@ -110,6 +112,7 @@ struct ArchitectureTests {
                 + "case .tooShort: \"Segure por pelo menos 1 segundo.\"\n",
             "DesignSystem/Components/Picker.swift": "import PhotosUI\n",
             "Services/Location/LocationProvider.swift": "import CoreLocation\n",
+            "Features/S/SView.swift": "Image(systemName: isOn ? Symbol.pause : Symbol.play)\nImage(.logo)\ncase .image: Symbol.image\n",
         ])
 
         #expect(found.isEmpty, Comment(rawValue: "\n" + found.joined(separator: "\n")))
@@ -234,6 +237,13 @@ struct ArchitectureTests {
                 "SF Symbol named outside DesignSystem/Symbol.swift",
                 files: { $0 != "DesignSystem/Symbol.swift" },
                 forbidding: #"(systemImage|systemName):\s*""#
+            ),
+            // A `Symbol` is an SF Symbol's name: handed to `Image(_:)` or `image:` it asks the asset catalog for it and
+            // draws nothing (the Homer's voice message play button, 21/11).
+            ArchitectureRule(
+                "SF Symbol handed over as an asset name",
+                files: { _ in true },
+                forbidding: #"\bImage\((?!systemName:)[^)\n]*\bSymbol\.|[(,]\s*image:\s*Symbol\."#
             ),
             // The domain only computes: value in, value out. It imports Foundation alone and reaches no database, screen,
             // container, analytics, clock or defaults; the time comes in as a parameter.
