@@ -551,7 +551,7 @@ Uma auditoria por leitura (sem build) apontou bugs e custos do molde. Conferido 
   - As duas regras de código entram com violação plantada e forma permitida. Nenhuma tem ocorrência no reference hoje.
 - **Nos apps:**
   - **Apps com login:** pôr o filtro no `mapError` e inverter os testes que fixam o erro de sessão. Homer: feito em 21/11 (`DomainError.screenFailure`).
-  - **Todos os apps:** levar as duas regras ao teste de arquitetura e corrigir o que aparecer. Homer: a do `Symbol` entrou em 21/11. A da carga no laço ainda não entrou, porque a Integração pede o histórico dentro do laço, travado em uma vez por aparição; a regra entra quando esse pedido sair do laço. Os outros apps, na próxima vez que alguém mexer neles.
+  - **Todos os apps:** levar as duas regras ao teste de arquitetura e corrigir o que aparecer. Homer: as duas entraram em 21/11; para a da carga no laço, o histórico da Integração passou a ser pedido pelo repositório quando a configuração chega. Os outros apps, na próxima vez que alguém mexer neles.
 
 ## Pendências fora do ReferenceApp
 

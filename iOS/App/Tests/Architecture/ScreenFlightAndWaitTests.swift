@@ -91,7 +91,7 @@ struct ScreenFlightAndWaitTests {
             "Features/A/AViewModel.swift": "func observe() async {\n    for await home in repository.values({ $0.home }) {\n"
                 + "        state = home\n        repository.loadHistory()\n    }\n}\n",
             "Features/Fine/FineViewModel.swift": "func observe() async {\n    repository.load(year)\n\n"
-                + "    for await holidays in repository.values({ $0.year(year) }) {\n        self.holidays = holidays\n    }\n}\n"
+                + "    for await holidays in repository.values({ $0.year(year) }) {\n        state = .loaded(holidays)\n    }\n}\n"
         ])
         defer { try? FileManager.default.removeItem(at: root) }
 
@@ -112,7 +112,7 @@ struct ScreenFlightAndWaitTests {
                 var next = index + 1
                 while depth > 0, next < lines.count {
                     let code = lines[next].replacingOccurrences(of: #"//.*"#, with: "", options: .regularExpression)
-                    if code.range(of: #"\.load\w*\("#, options: .regularExpression) != nil {
+                    if code.range(of: #"\.load(?:[A-Z]\w*)?\("#, options: .regularExpression) != nil {
                         found.append("\(path):\(next + 1): asks to load on every value of the flow")
                     }
                     depth += braces(lines[next])
