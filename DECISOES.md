@@ -51,12 +51,12 @@ Cada item cita o commit do ReferenceApp (`git show <hash>`).
   `LocalizedStringResource`) + teste.
 - **Nos apps:** conferir telas sem ViewModel (`ForceUpdate` e outras).
 
-## 6. Toda ViewModel é montada em `Coordinator/` (`13cdc73`)
+## 6. Toda ViewModel é montada em `Navigation/` (`13cdc73`; a pasta se chamava `Coordinator/`, ver 16)
 
-- **Mudou:** a tela de recuperação passou a ser montada em `Coordinator/` (hoje `Destination.storeRecovery()`, ver
+- **Mudou:** a tela de recuperação passou a ser montada em `Navigation/` (hoje `Destination.storeRecovery()`, ver
   item 14; sem container, sem caso no enum). A regra "view builds a view model" virou "view model built outside
-  Coordinator/" (`XViewModel(` em qualquer lugar fora de `Coordinator/`; preview em `#if DEBUG` pode).
-- **Nos apps:** procurar ViewModels montadas fora de `Coordinator/` (`RootView`, cascas, folhas).
+  Navigation/" (`XViewModel(` em qualquer lugar fora de `Navigation/`; preview em `#if DEBUG` pode).
+- **Nos apps:** procurar ViewModels montadas fora de `Navigation/` (`RootView`, cascas, folhas).
 
 ## 7. `Navigator` do CoreKit 0.1.6 (`2158ca5`)
 
@@ -126,32 +126,32 @@ Cada item cita o commit do ReferenceApp (`git show <hash>`).
 
 ## 14. Tudo no `Destination`, sem builder por feature
 
-- **Mudou:** saíram `Coordinator/Navigation/` e os três `XFeatureBuilder` (enums vazios com funções de uma linha que
+- **Mudou:** saíram a subpasta de navegação de então (`Coordinator/Navigation/`) e os três `XFeatureBuilder` (enums vazios com funções de uma linha que
   só repassavam o container). O `Destination` é um enum plano (`items`, `settings`, `itemEditor(itemID:)`), e o
   `resolve` monta cada tela; a tela sem rota é `Destination.storeRecovery()`. Os previews chamam
   `Destination.resolve(...)` com o container de preview.
 - **Por quê:** decisão do dono: um lugar só para rotas e telas enquanto o app é pequeno.
 - **Quando crescer** (umas 30 rotas, ou o `resolve` ilegível): um enum de rotas por feature com `screen(_:)` em
-  `Coordinator/Navigation/<Feature>Navigation.swift`, um caso por feature no `Destination`. Sem tipo "builder" à
+  `Navigation/<Feature>Navigation.swift`, um caso por feature no `Destination`. Sem tipo "builder" à
   parte: a rota monta a tela. Está no `ARQUITETURA.md` (Navegação).
 - **Nos apps:** app pequeno, tudo no `Destination`; app grande (o Homer, com 10 seções), enum por feature com
   `screen(_:)` no lugar dos builders que existirem.
 
-## 15. A casca das abas mora em `Coordinator/`, sem genérico
+## 15. A casca das abas mora em `Navigation/`, sem genérico (a pasta se chamava `Coordinator/`, ver 16)
 
-- **Mudou:** `MainTabView` saiu de `Features/MainTab/` para `Coordinator/`, recebe `dependencies` e chama
+- **Mudou:** `MainTabView` saiu de `Features/MainTab/` para `Navigation/`, recebe `dependencies` e chama
   `Destination.resolve`; saíram o genérico `<Screen>` e a closure `screen` (item 3 e 4 ficam superados).
 - **Por quê:** a casca é navegação, não tela (sem ViewModel, sem regra); morando ao lado do `Destination`, pode ter o
-  container sem furar a regra "container só em `App/` e `Coordinator/`", e `Features/` fica só com telas.
+  container sem furar a regra "container só em `App/` e `Navigation/`", e `Features/` fica só com telas.
 - **Descartado:** o container no ambiente para a casca ler (service locator).
-- **Nos apps:** as cascas (abas, menu lateral do iPad, a da entrada num app com login) vão para `Coordinator/` e
+- **Nos apps:** as cascas (abas, menu lateral do iPad, a da entrada num app com login) vão para `Navigation/` e
   recebem o container; no Homer, `PadSidebarShell` e `PadListDetailHost` também.
 
 ## 16. `Coordinator/` vira `Navigation/`
 
 - **Mudou:** a pasta das rotas, da montagem das telas e da casca das abas se chama `Navigation/` (e `Tests/Navigation/`).
   As regras do teste de arquitetura passaram a dizer `Navigation/` (container só em `App/` e `Navigation/`; ViewModel
-  montada só em `Navigation/`). Nos itens anteriores deste arquivo, `Coordinator/` é o nome antigo da mesma pasta.
+  montada só em `Navigation/`). Os itens anteriores já dizem o nome novo; o antigo fica só no título, para a história.
 - **Por quê:** não há mais tipo "Coordinator" nosso ali (o `Coordinator` é do CoreKit; fica o `typealias
   AppCoordinator`); a pasta tem a navegação do app, e o gêmeo Android já usa `navigation/`. App grande divide em
   `Navigation/<Feature>Navigation.swift`, sem a palavra repetida.
