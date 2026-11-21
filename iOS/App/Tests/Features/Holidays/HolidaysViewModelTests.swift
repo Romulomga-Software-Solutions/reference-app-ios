@@ -90,4 +90,29 @@ struct HolidaysViewModelTests {
         #expect(viewModel.notice == .refreshFailed(.server))
         #expect(viewModel.holidays?.value?.isEmpty == false)
     }
+
+    /// Two taps on "Tentar de novo" while the read goes: the second is ignored, held by the network's gate (never a
+    /// delay), and the button reads `retrying.isRunning` meanwhile.
+    @Test func twoTapsOnRetryAskTheServerOnce() async {
+        answerEveryYear()
+        let repository = HolidaysRepository(network: network)
+        await repository.refresh(2026)
+        let viewModel = HolidaysViewModel(repository: repository, now: { now })
+        let asked = network.calls.count
+
+        network.hold()
+        let first = Task { await viewModel.retry() }
+        await waitUntil { network.waitingCount == 1 }
+
+        let second = Task { await viewModel.retry() }
+        #expect(await holdsThroughout(timeout: .milliseconds(200)) { network.waitingCount == 1 }, "the second tap asked nothing")
+        #expect(viewModel.retrying.isRunning)
+
+        network.release()
+        await first.value
+        await second.value
+
+        #expect(network.calls.count == asked + 1)
+        #expect(!viewModel.retrying.isRunning)
+    }
 }

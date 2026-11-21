@@ -70,6 +70,16 @@ struct ArchitectureTests {
             "Features/I/IViewModel.swift": ("private let engine: SyncEngine<BanksSync, ServerFailure>", "screen reaches the sync engine, a cache block or the network"),
             "Features/J/JView.swift": ("let cache = KeyedResource<Int, String, ServerFailure>(mapError: { _ in nil }) { _ in \"\" }", "screen reaches the sync engine, a cache block or the network"),
             "Features/K/KViewModel.swift": ("init(network: any NetworkServing) {}", "screen reaches the sync engine, a cache block or the network"),
+            "Features/L/LView.swift": ("@State private var toast: DSToastMessage?", "screen copies the notice into its own state"),
+            "DesignSystem/Components/Notice.swift": ("var notice: LocalizedStringResource?", "screen copies the notice into its own state"),
+            "Features/M/MView.swift": ("let player = AudioPlayer()", "view builds a store or a service"),
+            "Features/N/NView.swift": ("Text(count == 1 ? \"1 item\" : \"\\(count) itens\")", "plural with the number written by hand (the catalog's plural)"),
+            "Features/O/OViewModel.swift": ("title = String(localized: \"Itens: \") + name", "product text glued together (one catalog sentence with arguments)"),
+            "Features/P/PView.swift": ("Text(isEmpty ? \"Nenhum item\" : \"Itens\")", "view picks between two texts inside Text (LocalizedStringKey in the first branch)"),
+            "DesignSystem/Components/Picker.swift": ("import Photos", "DesignSystem/ calls a service of the system (Services/)"),
+            "DesignSystem/Location.swift": ("let manager = CLLocationManager()", "DesignSystem/ calls a service of the system (Services/)"),
+            "App/Crash.swift": ("Crashlytics.crashlytics().setUserID(user.id)", "user identity sent to the crash reporter or the telemetry"),
+            "Data/Items/ItemsFixtures.swift": ("let photo = URL(string: \"https://picsum.photos/200\")", "sample data points at the network in Release"),
         ]
 
         let found = try Self.check(Self.rules(models: ["ItemRecord"]), on: planted.mapValues { $0.code })
@@ -94,6 +104,12 @@ struct ArchitectureTests {
             "Features/B/BViewModel.swift": "import CoreKitSync\nprivate(set) var status: SyncStatus<ServerFailure>\nvar holidays: Loadable<[Holiday], ServerFailure>\n",
             "Data/Holidays/HolidaysRepository.swift": "import CoreKitNetwork\nprivate let resource: KeyedResource<Int, [Holiday], ServerFailure>\n",
             "App/DependencyContainer/DependencyContainer+Live.swift": "import CoreKitNetwork\nlet engine: SyncEngine<BanksSync, ServerFailure>\n",
+            "Features/L/LView.swift": ".dsToast(Bindable(viewModel).notice)\nlet player = AVPlayer(url: url)\nText(\"Segure por pelo menos 1 segundo.\")\n"
+                + "Text(isEmpty ? LocalizedStringKey(\"Nenhum item\") : \"Itens\")\n",
+            "Features/L/LViewModel.swift": "var notice: DSToastMessage?\nlet title: LocalizedStringResource = \"Itens: \\(name)\"\n"
+                + "case .tooShort: \"Segure por pelo menos 1 segundo.\"\n",
+            "DesignSystem/Components/Picker.swift": "import PhotosUI\n",
+            "Services/Location/LocationProvider.swift": "import CoreLocation\n",
         ])
 
         #expect(found.isEmpty, Comment(rawValue: "\n" + found.joined(separator: "\n")))
@@ -192,7 +208,20 @@ struct ArchitectureTests {
                 files: { !$0.hasPrefix("Navigation/") },
                 forbidding: #"\b[A-Z]\w*ViewModel\("#
             ),
-            ArchitectureRule("view builds a store or a service", files: isView, forbidding: #"\b[A-Z]\w*(Store|Service|Client|Repository|Mock)\("#),
+            // Players and recorders of the app's too; the system's `AVPlayer` may be a view's own state.
+            ArchitectureRule(
+                "view builds a store or a service",
+                files: isView,
+                forbidding: #"\b(?!AV)[A-Z]\w*(Store|Service|Client|Repository|Mock|Player|Recorder)\("#
+            ),
+            // The view model decides the whole toast (text, style, symbol) and its tests check it; the view only binds it
+            // (`.dsToast(Bindable(viewModel).notice)`). A component neither: it gets the notice through a `@Binding` or
+            // tells the screen through a closure.
+            ArchitectureRule(
+                "screen copies the notice into its own state",
+                files: { isView($0) || $0.hasPrefix("DesignSystem/") },
+                forbidding: #"@State\s+private\s+var\s+\w+\s*:\s*DSToastMessage\?|\bvar\s+(toast|notice)\s*:\s*LocalizedStringResource\?"#
+            ),
             // A component gets data and closures; navigation and dependencies stay with the screen that uses it.
             ArchitectureRule(
                 "component reads the coordinator or a dependency from the environment",
@@ -252,6 +281,48 @@ struct ArchitectureTests {
                 "screen reaches the sync engine, a cache block or the network",
                 files: { isView($0) || isViewModel($0) },
                 forbidding: #"\b(SyncEngine|KeyedResource|PagedResource|SessionCaches|Outbox|BackgroundSync|NetworkServing|NetworkService)\b"#
+            ),
+            // Texts ("Textos e localização"): a plural with the number is the catalog's, never a branch on 1 whose text
+            // says "1 …" (a fixed "1 segundo" is no branch); a product text is one catalog sentence with its parts as
+            // arguments, never a fragment ending in a space or a colon, or a `+` next to a localized text; and a
+            // ternary of two texts inside `Text` becomes a `String` the catalog never sees, so the first branch goes as
+            // `LocalizedStringKey("…")`. Line by line: a ternary over several lines escapes the last one.
+            ArchitectureRule(
+                "plural with the number written by hand (the catalog's plural)",
+                files: { _ in true },
+                forbidding: #"(^\s*[?:]|==\s*1\s*\?|\bcase\s+1\s*:|\btrue\)\s*:)[^"\n]*(Text\()?"(?:[^"\n]*[^\d.,"\n])?1\s+\p{L}"#
+            ),
+            ArchitectureRule(
+                "product text glued together (one catalog sentence with arguments)",
+                files: { _ in true },
+                forbidding: #"String\(localized:\s*"[^"\n]*[\s:]"\)|String\(localized:[^\n]*\)\s*\+|\+\s*String\(localized:"#
+            ),
+            ArchitectureRule(
+                "view picks between two texts inside Text (LocalizedStringKey in the first branch)",
+                files: isView,
+                forbidding: #"\bText\([^()"]*\?\s*"[^"]*\p{L}[^"]*"\s*:"#
+            ),
+            // `DesignSystem/` draws: the camera roll, the contacts, the location, the microphone and the notifications
+            // are `Services/`, reached by the screen's view model (`PhotosUI`'s picker is a view, and stays).
+            ArchitectureRule(
+                "DesignSystem/ calls a service of the system (Services/)",
+                files: { $0.hasPrefix("DesignSystem/") },
+                forbidding: #"^import (Photos|Contacts|CoreLocation|AVFoundation|UserNotifications|EventKit|CallKit|LocalAuthentication)\b"#
+                    + #"|\b(PHPhotoLibrary|CNContactStore|CLLocationManager|AVAudioSession|UNUserNotificationCenter|AVCaptureDevice)\b"#
+            ),
+            // The crash reporter and the telemetry never say who the user is: no user id on Crashlytics or Sentry, no
+            // `enduser.*` attribute on a span ("Analytics").
+            ArchitectureRule(
+                "user identity sent to the crash reporter or the telemetry",
+                files: { _ in true },
+                forbidding: #"\.setUserID\(|\bSentrySDK\.setUser\(|\bSentry\.User\(|"enduser\."#
+            ),
+            // Sample data a skeleton draws in Release (a `…Fixtures`/`…Mock` of `Sources/`) never points at the
+            // network: a placeholder photo is a local asset or `nil`.
+            ArchitectureRule(
+                "sample data points at the network in Release",
+                files: { $0.hasSuffix("Mock.swift") || $0.hasSuffix("Fixtures.swift") },
+                forbidding: #"URL\(string:\s*"https?://"#
             ),
             ArchitectureRule("Combine or ObservableObject", files: { _ in true }, forbidding: #"^import Combine\b|\bObservableObject\b|@Published\b"#),
             ArchitectureRule("empty catch", files: { _ in true }, forbidding: #"catch\s*\{\s*\}"#),

@@ -107,13 +107,16 @@ final class BanksViewModel {
     }
 
     func retry() async {
-        await retrying.run { await refresh() }
+        await refresh()
     }
 
-    /// Pull to refresh: a failure with the list on screen keeps it and says so once.
+    /// Pull to refresh (and the retry), in one flight: a second tap or pull while the sync goes is ignored, and a
+    /// failure with the list on screen keeps it and says so once.
     func refresh() async {
-        guard let failure = await repository.refresh(), values?.banks.isEmpty == false else { return }
+        await retrying.run {
+            guard let failure = await repository.refresh(), values?.banks.isEmpty == false else { return }
 
-        notice = .refreshFailed(failure)
+            notice = .refreshFailed(failure)
+        }
     }
 }

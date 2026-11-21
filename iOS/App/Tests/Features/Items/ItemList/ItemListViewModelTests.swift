@@ -63,7 +63,7 @@ struct ItemListViewModelTests {
             let viewModel = ItemListViewModel(store: store)
             weakViewModel = viewModel
             observing = Task { await viewModel.observe() }
-            await Task.yield()
+            await waitUntil { viewModel.items != nil }
         }
 
         observing?.cancel()

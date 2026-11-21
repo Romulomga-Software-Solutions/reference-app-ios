@@ -97,4 +97,26 @@ struct BanksViewModelTests {
 
         #expect(viewModel.notice == .refreshFailed(.server))
     }
+
+    /// Two taps on "Tentar de novo" while the sync goes: the second is ignored, held by the network's gate (never a
+    /// delay), and the button reads `retrying.isRunning` meanwhile.
+    @Test func twoTapsOnRetryAskTheServerOnce() async {
+        network.answer(BrasilAPI.banks, with: Self.banks)
+        let (viewModel, _) = make()
+
+        network.hold()
+        let first = Task { await viewModel.retry() }
+        await waitUntil { network.waitingCount == 1 }
+
+        let second = Task { await viewModel.retry() }
+        #expect(await holdsThroughout(timeout: .milliseconds(200)) { network.waitingCount == 1 }, "the second tap asked nothing")
+        #expect(viewModel.retrying.isRunning)
+
+        network.release()
+        await first.value
+        await second.value
+
+        #expect(network.calls == [BrasilAPI.banks])
+        #expect(!viewModel.retrying.isRunning)
+    }
 }

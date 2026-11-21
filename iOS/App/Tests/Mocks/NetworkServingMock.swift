@@ -62,6 +62,9 @@ final class NetworkServingMock: NetworkServing {
             if goesOn { continuation.resume() }
         }
 
+        // Cancelled while held, it fails as the real network does, so a test of leaving sees what the app sees.
+        if Task.isCancelled { throw NetworkClientError.requestCancelled }
+
         switch state.withLock({ $0.answers[path] }) {
         case .success(let json):
             return try JSONDecoder().decode(Response.self, from: Data(json.utf8))

@@ -57,8 +57,7 @@ struct ReferenceAppStoreTests {
         store.deleteItem(id: item.id)
         #expect(await eventually { reads.items == 3 })
 
-        await settle()
-        #expect(reads.items == 3, "the banks' save left the items alone")
+        #expect(await holdsThroughout(timeout: .milliseconds(200)) { reads.items == 3 }, "the banks' save left the items alone")
         #expect(reads.banks == 2, "the items' saves left the banks alone")
     }
 
@@ -85,9 +84,7 @@ struct ReferenceAppStoreTests {
 
         store.setSyncState(SyncState(syncedAt: .now), subject: "banks")
         try store.saveOrThrow()
-        await settle()
-        #expect(reads.banks == 4)
-        #expect(reads.items == 4)
+        #expect(await holdsThroughout(timeout: .milliseconds(200)) { reads.banks == 4 && reads.items == 4 })
     }
 
     /// A sync that brought nothing new writes nothing: the banks screen doesn't read again.
@@ -99,9 +96,7 @@ struct ReferenceAppStoreTests {
         #expect(await eventually { reads.banks == 2 })
 
         store.applyBanks(Self.banks(["1", "2"]), keeping: [], state: SyncState(syncedAt: .now), subject: "banks")
-        await settle()
-
-        #expect(reads.banks == 2)
+        #expect(await holdsThroughout(timeout: .milliseconds(200)) { reads.banks == 2 })
     }
 
     /// The default stream still follows every save, whatever it reads.
@@ -124,13 +119,6 @@ struct ReferenceAppStoreTests {
 
     private static func banks(_ ids: [String], name: String = "Banco") -> PullBatch<BankDTO> {
         PullBatch(records: ids.map { BankDTO(ispb: $0, code: nil, name: "\(name) \($0)", fullName: nil) }, cursor: nil, shape: .fullList)
-    }
-
-    /// Enough turns for a stream that was going to read again to have done it.
-    private func settle() async {
-        for _ in 0..<50 {
-            await Task.yield()
-        }
     }
 }
 

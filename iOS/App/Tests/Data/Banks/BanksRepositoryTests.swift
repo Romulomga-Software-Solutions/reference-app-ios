@@ -22,8 +22,7 @@ struct BanksRepositoryTests {
         try store.saveOrThrow()
 
         repository(now: now).syncIfStale()
-        for _ in 0..<20 { await Task.yield() }
-        #expect(network.calls.isEmpty)
+        #expect(await holdsThroughout(timeout: .milliseconds(200)) { network.calls.isEmpty })
 
         repository(now: now.addingTimeInterval(TimeInterval(BanksRepository.maxAge.components.seconds))).syncIfStale()
         #expect(await eventually { network.calls == [BrasilAPI.banks] })

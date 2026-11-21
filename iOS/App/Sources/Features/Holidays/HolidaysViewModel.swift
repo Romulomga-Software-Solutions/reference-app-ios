@@ -74,14 +74,17 @@ final class HolidaysViewModel {
     }
 
     func retry() async {
-        await retrying.run { await refresh() }
+        await refresh()
     }
 
-    /// Pull to refresh (and the retry): a failure with the list on screen keeps it and says so once.
+    /// Pull to refresh (and the retry), in one flight: a second tap or pull while the read goes is ignored, and a
+    /// failure with the list on screen keeps it and says so once.
     func refresh() async {
-        guard let failure = await repository.refresh(year), holidays?.value != nil else { return }
+        await retrying.run {
+            guard let failure = await repository.refresh(year), holidays?.value != nil else { return }
 
-        notice = .refreshFailed(failure)
+            notice = .refreshFailed(failure)
+        }
     }
 
     private func show(_ year: Int) {
