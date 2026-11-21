@@ -345,6 +345,14 @@ O esqueleto não tem login; o app que tem segue isto, e o `ARQUITETURA.md` dele 
   `observe()`. Montar uma ViewModel custa algumas atribuições, e por isso a View não finge preguiça com `@autoclosure`.
 - **Componente** (`DesignSystem/Components/`) recebe dados e closures: não lê coordinator, navigator nem dependência
   do ambiente, e não cita `@Model`.
+- **O aviso é da ViewModel inteiro** (texto, estilo, ícone), e os testes dela o conferem: a View só o liga
+  (`.dsToast(Bindable(viewModel).notice)`), nunca o copia para um `@State` seu; um componente recebe o aviso por
+  `@Binding` ou avisa a tela por closure.
+- **`DesignSystem/` só desenha:** Fototeca, contatos, localização, microfone e notificações são `Services/`,
+  alcançados pela ViewModel da tela (o seletor do `PhotosUI` é uma view e pode). A View também não monta player nem
+  gravador do app (`AudioPlayer(`), como não monta store nem serviço; o `AVPlayer` do sistema pode ser estado dela.
+- **Dado de mentira que vai ao Release** (o esqueleto que a tela desenha enquanto carrega, num `…Fixtures` ou `…Mock`
+  de `Sources/`) nunca aponta para a rede: foto de exemplo é asset local ou `nil`.
 
 ## Textos e localização
 
@@ -360,14 +368,22 @@ frase e não daria garantia que o catalog não dê (ele marca a frase nova e a q
    `LocalizedStringResource` (ou `DSToastMessage`, para aviso), testado ali. Sai do catalog do mesmo jeito.
 3. **Texto repetido em duas telas ou mais:** um lugar só em `DesignSystem/` (`DSToastMessage.saveFailed` em
    `Notices.swift`).
-4. **Plural e variação:** no catalog ("Vary by Plural"), nunca `if count == 1` no código.
-5. **Nunca** texto de produto montado por concatenação de `String` nem `String(format:)` fora do catalog.
+4. **Plural e variação:** no catalog ("Vary by Plural"), nunca `if count == 1` no código nem um ramo no 1 cujo texto
+   diz "1 …". Singular sem o número ("Excluir item" × "Excluir 3 itens") são duas frases de propósito, e um "1 segundo"
+   fixo não é ramo.
+5. **Nunca** texto de produto montado por concatenação de `String` nem `String(format:)` fora do catalog: é uma frase
+   do catalog com as partes como argumento (`"Você: \(linha)"`), nunca um pedaço que termina em espaço ou dois-pontos
+   nem um `+` ao lado de texto localizado.
 6. **Texto que o catalog não enxerga:** ternário de dois literais atribuído a uma propriedade
    (`notice = offline ? "…" : "…"`, que é opcional) e literal dentro de tupla (`("Negado", .bad)`) são traduzidos
    quando o app roda, mas o Xcode só leva ao catalog o primeiro ramo, e o próximo build no Xcode apaga do catalog o
    resto. O texto passa por uma constante com tipo (`let message: LocalizedStringResource = offline ? "…" : "…"`) ou
    por um `switch` só dele; ternário no `return` de uma função que devolve `LocalizedStringResource` também serve. O
    teste de arquitetura barra os dois formatos.
+7. **Ternário de dois textos dentro de `Text`** (`Text(vazio ? "Nenhum item" : "Itens")`) vira `String`, que o catalog
+   nunca vê: o primeiro ramo vai como `LocalizedStringKey("…")`.
+
+O teste de arquitetura barra 4, 5 e 7 linha a linha (um ternário em várias linhas escapa do 7).
 
 **Preencher o catalog:** o `xcodebuild` pela linha de comando não grava no `.xcstrings`; ele se atualiza quando o app
 compila no Xcode (ou pelo `StringCatalogEdit` do MCP do Xcode). Depois de mexer em texto, compile no Xcode e commite o
@@ -470,6 +486,10 @@ guarda só a lista de eventos. Não há protocolo, classe nem espião de analyti
   envia. Parâmetros só contagens e chaves: nunca nome, texto digitado, endereço, coordenada nem nada que identifique
   alguém, em evento, parâmetro, chave de crash (`setCrashKey`), trilha (`addBreadcrumb`) ou erro do Crashlytics. Evento só depois de gravar. Identidade de usuário (`identify` do Mixpanel) não existe no `AnalyticsClient`;
   se um app precisar, é decisão escrita no `CLAUDE.md` dele.
+- **Crash reporter e telemetria sem identidade:** nem o id do usuário (`setUserID` do Crashlytics, `SentrySDK.setUser`
+  do Sentry), nem atributo `enduser.*` num span, nem a foto ou o link dela numa trilha; um erro deixa de ligar a uma
+  pessoa, e esse é o custo aceito (Homer, 21/11). URL com dado pessoal (telefone, e-mail, código) não vai crua a span
+  nem trilha: passa pela máscara do app.
 - **Erros:** `analytics.recordError(error, context:)`; o CoreKit manda só o domínio e o código, nunca a mensagem.
 - **A chave dos Ajustes** ("Enviar estatísticas de uso e falhas"): `AppSettings.analyticsEnabled` guarda a escolha, e a
   `SettingsViewModel` chama `analytics.setCollectionEnabled(_:)`, que para ou retoma **todos** os motores (Firebase,
@@ -560,6 +580,13 @@ na ViewModel (depois de um salvar que deu certo, o segundo é ignorado; um que f
 primeiro `SingleFlight` do esqueleto é o "Tentar de novo" de Feriados e Bancos (`retrying` na ViewModel; o botão lê
 `viewModel.retrying.isRunning`).
 
+- **Todo `retry…()` e `refresh…()` assíncrono de ViewModel** roda no `SingleFlight` ou entrega a um que roda
+  (`retry()` chama `refresh()`, e o `refresh()` está no voo): o puxar para atualizar e o botão dividem a trava. O teste
+  de arquitetura procura pelo prefixo do nome, não só `retry()`.
+- **O teste "dois toques" segura o pedido no portão do dublê** (`network.hold()`, espera `waitingCount == 1`, segundo
+  toque, `release()`), nunca com um atraso: com atraso, o teste passa mesmo sem trava quando a máquina é lenta. E o
+  dublê cancela como a rede (`NetworkClientError.requestCancelled`), para o teste de sair ver o que o app vê.
+
 ## Onde pôr uma coisa nova
 
 | Coisa nova | iOS | Android (plano) |
@@ -610,7 +637,9 @@ primeiro `SingleFlight` do esqueleto é o "Tentar de novo" de Feriados e Bancos 
 | Fluxos | `iOS/App/UITests/` (`-scheme ReferenceAppUITests`) | o caminho principal, com `--uitests` |
 
 O teste da ViewModel não repete a regra do store nem a do pacote: para tirar um teste repetido, aponte o que cobre a
-regra e prove com uma mutação. Esperas pelo fluxo com `eventually` do CoreKitTesting. O mock do banco
+regra e prove com uma mutação. Esperas pelo fluxo com `eventually` do CoreKitTesting, ou `waitUntil` (que falha no
+lugar quando não chega) e `holdsThroughout` (para "isso não acontece") de `Tests/Support/TestWaits.swift`; nunca
+`Task.sleep`, `Thread.sleep` nem uma contagem de `Task.yield()`, que passam no Mac rápido e falham no CI. O mock do banco
 (`Tests/Mocks/ReferenceAppStoreMock.swift`) é o store real em memória com `failsSave`; o analytics nos testes é o
 `RecordingAnalyticsClient` do CoreKitTesting (eventos, erros, telas, a chave). Testes espelham as pastas de código, com o nome da tela ou da parte, nunca o
 da rodada.
@@ -648,7 +677,15 @@ com arquivo e linha quando:
   (`SessionCacheRegistrationTests`, que lê `Data/` e o container);
 - um ternário de dois literais é atribuído a uma propriedade, ou um literal entra numa tupla (o texto não chega ao
   catalog; ver "Textos e localização"). Essa regra atravessa linhas e lê o arquivo inteiro, fora do
-  `ArchitectureCheck`.
+  `ArchitectureCheck`;
+- um plural sai com o número escrito à mão, um texto de produto é colado, ou `Text` escolhe entre dois textos num
+  ternário (Textos 4, 5 e 7);
+- uma View ou um arquivo de `DesignSystem/` guarda um aviso num estado seu; `DesignSystem/` importa ou chama um
+  serviço do sistema; uma View monta player ou gravador do app;
+- alguém manda a identidade do usuário ao crash reporter ou à telemetria (`setUserID`, `SentrySDK.setUser`,
+  `enduser.`); um `…Fixtures`/`…Mock` de `Sources/` aponta para `https://`;
+- um `retry…()`/`refresh…()` assíncrono de ViewModel roda fora de um `SingleFlight` (lê a função inteira), ou um teste
+  dorme ou conta `Task.yield()` (`ScreenFlightAndWaitTests`).
 
 Testes ao lado conferem que as regras enxergam as telas, plantam uma violação por regra (cada uma tem de voltar com o
 nome dela) e conferem que as formas permitidas passam. **Regra nova entra no teste junto com o texto daqui e com a sua

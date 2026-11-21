@@ -516,6 +516,28 @@ Uma auditoria por leitura (sem build) apontou bugs e custos do molde. Conferido 
   segundos depois do fim do build) e conferir que nenhuma frase em uso saiu. Homer: feito (13 pontos em 12
   ViewModels).
 
+## 34. Regras que vieram das auditorias do Homer (21/11)
+
+- **O achado:** a quinta auditoria do Homer, que leu o app inteiro, achou classes de erro que valem para qualquer app
+  e que o reference não barrava. O "Tentar de novo" de quatro telas chamava `refresh()`/`retryHistory()` sem trava, e a
+  regra só olhava `retry()`. Plurais saíam com "1 …" num ramo, e textos eram colados com `+`. Componentes chamavam a
+  Fototeca e guardavam o aviso num `@State`, e a View montava player e gravador. Esqueletos do Release desenhavam fotos
+  de um site externo. O id e a foto do usuário iam ao Sentry e ao OpenTelemetry. E os testes de "dois toques" seguravam
+  o pedido com 50 ms.
+- **Mudou:** essas regras estão no texto (Telas, Textos 4, 5 e 7, Analytics, Toque duplo, Testes) e no teste de
+  arquitetura, cada uma com violação plantada e forma permitida. Também mudou o código do reference:
+  - o `refresh()` de Feriados e Bancos entrou no voo, e o `retry()` só o chama (antes o puxar para atualizar ia sem
+    trava);
+  - as duas telas ganharam o teste "dois toques" com portão;
+  - o `NetworkServingMock` cancela como a rede;
+  - as três esperas por `Task.yield()` viraram `waitUntil`/`holdsThroughout` (`Tests/Support/TestWaits.swift`).
+- **Ficaram só no Homer:** "sessão expirada não mostra nada" (o reference não tem login) e "abrir uma tela empurrada
+  lê do zero" (decisão do dono para o Homer; o reference reabre com o guardado, decisão 28).
+- **Pendente:** `waitUntil` e `holdsThroughout` moram nos testes do reference e do Homer. São candidatos ao
+  CoreKitTesting, mas isso é API nova numa biblioteca comum e precisa do ok do dono.
+- **Nos apps:** rodar o teste de arquitetura e corrigir cada ponto. Homer: feito em 21/11. Os outros apps (ReciboJá,
+  Canetto, MagicPick, Minha Micro Área), na próxima vez que alguém mexer neles.
+
 ## Pendências fora do ReferenceApp
 
 - Os `ARQUITETURA.md`/`CLAUDE.md` de cada app: reescrever a partir deste repositório. Feito: o `CLAUDE.md` global
