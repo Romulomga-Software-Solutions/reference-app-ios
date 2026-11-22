@@ -53,6 +53,7 @@ struct ArchitectureTests {
             "Features/D/DView.swift": ("let store = AppStore(context: context)", "view builds a store or a service"),
             "DesignSystem/Components/Planted.swift": ("@Environment(AppCoordinator.self) private var coordinator", "component reads the coordinator or a dependency from the environment"),
             "Features/D/DViewModel.swift": ("let dependencies: DependencyContainer", "the container reached outside App/ and Navigation/"),
+            "Navigation/MainTabView.swift": (".badge(dependencies.store.items().count)", "tab shell reads data (a badge is TabBadgesViewModel's)"),
             "Services/Settings/AppSettings.swift": ("let arguments = ProcessInfo.processInfo.arguments", "launch arguments read outside the composition root"),
             "App/PlantedView.swift": ("struct PlantedView: View {", "screen outside Features/"),
             "Features/E/EView.swift": (".onFirstAppear { }", "screen loads on onFirstAppear instead of .task"),
@@ -103,6 +104,7 @@ struct ArchitectureTests {
             "Data/Items/Store+Items.swift": "extension ItemRecord { var item: Item }\n",
             "Domain/Items/ItemTitle.swift": "import Foundation\nstatic func isValid(_ text: String, at date: Date) -> Bool { true }\n",
             "Navigation/Destination.swift": "PlantedView(viewModel: PlantedViewModel(store: store))\n",
+            "Navigation/MainTabView.swift": ".badge(badges.items)\nDestination.resolve(destination, dependencies: dependencies)\n",
             "Features/B/BViewModel.swift": "import CoreKitSync\nprivate(set) var status: SyncStatus<ServerFailure>\nvar holidays: Loadable<[Holiday], ServerFailure>\n",
             "Data/Holidays/HolidaysRepository.swift": "import CoreKitNetwork\nprivate let resource: KeyedResource<Int, [Holiday], ServerFailure>\n",
             "App/DependencyContainer/DependencyContainer+Live.swift": "import CoreKitNetwork\nlet engine: SyncEngine<BanksSync, ServerFailure>\n",
@@ -232,6 +234,13 @@ struct ArchitectureTests {
                 forbidding: #"@Environment\((Coordinator|AppCoordinator|TabNavigation|Navigator)\b|@Environment\([A-Z]\w*(Container|Store|Service|Settings|Clock|ViewModel)\b"#
             ),
             containerRule,
+            // The tab shell is navigation: a number on a tab is a rule, so it comes from `TabBadgesViewModel` (built by
+            // `Destination.tabBadges`), and the shell only draws it. The shell never reads the store or a stream.
+            ArchitectureRule(
+                "tab shell reads data (a badge is TabBadgesViewModel's)",
+                files: { $0 == "Navigation/MainTabView.swift" },
+                forbidding: #"\bdependencies\.\w+\.|\bstore\.|\.values\("#
+            ),
             // SF Symbols are named once, by meaning, in `DesignSystem/Symbol.swift` (checked to exist by `SymbolTests`).
             ArchitectureRule(
                 "SF Symbol named outside DesignSystem/Symbol.swift",

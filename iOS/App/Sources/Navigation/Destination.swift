@@ -91,6 +91,12 @@ enum Destination: DeepLinkDestination {
         }
     }
 
+    /// The numbers on the tabs: the shell holds this view model and draws what it counts (see `MainTabView`).
+    @MainActor
+    static func tabBadges(dependencies: DependencyContainer) -> TabBadgesViewModel {
+        TabBadgesViewModel(store: dependencies.store)
+    }
+
     /// While the store opens (`AppLauncher`): no route, no container yet.
     @MainActor
     static func storeOpening() -> some View {

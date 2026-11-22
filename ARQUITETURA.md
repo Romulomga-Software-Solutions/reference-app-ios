@@ -451,6 +451,12 @@ O `Navigator` do CoreKitNavigation tem a navegação inteira; o app só declara 
   abaixo) e um `NavigationTab` por aba dentro do `TabNavigationRoot(navigator)`, e cada aba pede as telas ao `Destination.resolve`. Sem genérico, sem closure,
   sem tipo intermediário entre a raiz e as abas. Por morar em `Navigation/`, pode ter o container. Cada aba ganha a sua pilha (`Coordinator`) na primeira vez que aparece; a casca não declara um
   coordinator por aba.
+- **Contador na aba** (o número vermelho): é regra, então é de uma ViewModel, a `TabBadgesViewModel`
+  (`Features/TabBadges/`), montada pelo `Destination.tabBadges(dependencies:)`. A casca a guarda em `@State`, segue o
+  fluxo dela num `.task { await badges.observe() }` e só desenha: `.badge(badges.items)` em cada `NavigationTab`. Zero
+  não mostra nada. A ViewModel segue só os assuntos que conta (`store.values(of:)`) e tem o teste dela; a casca nunca
+  lê o store nem um fluxo (o teste de arquitetura barra). Conte o que pede atenção (o que vence hoje, o que atrasou),
+  nunca o total de uma lista. No Android, a mesma ViewModel e um `BadgedBox` no item da barra de navegação.
 - **Onde o `Navigator` mora: um só, no ponto mais alto que vive o app inteiro.** App sem login: `@State` da
   `MainTabView`, que é a raiz. **App com login: `@State` da raiz (a `RootView`), nunca da `MainTabView`.** A casca das
   abas nasce a cada login e some no logout: um `Navigator` nela não enxerga o link que chega antes do login, não é
@@ -527,10 +533,11 @@ iOS/
 └── App/                            projeto XcodeGen (`project.yml`; o .xcodeproj é gerado)
     ├── Sources/App                 só a raiz: ReferenceAppApp, RootView e DependencyContainer/ (núcleo, +Live, +Server,
     │                               +Preview, +Launch); nenhuma tela além da RootView (o teste de arquitetura barra)
-    ├── Sources/Navigation          Destination (as rotas, o resolve que monta cada tela, storeRecovery()) e MainTabView (a
-    │                               casca das abas); só aqui se monta ViewModel. App grande: + Navigation/<Feature>Navigation
+    ├── Sources/Navigation          Destination (as rotas, o resolve que monta cada tela, storeRecovery(), tabBadges()) e
+    │                               MainTabView (a casca das abas, que só desenha os contadores); só aqui se monta
+    │                               ViewModel. App grande: + Navigation/<Feature>Navigation
     ├── Sources/Features            <Feature>/<Tela>View + <Tela>ViewModel (feature de uma tela: Holidays, Banks, Settings,
-    │                               StoreRecovery) ou <Feature>/<Tela>/ (duas ou mais: Items/ItemList, Items/ItemEditor);
+    │                               StoreRecovery; TabBadges só tem a ViewModel dos contadores) ou <Feature>/<Tela>/ (duas ou mais: Items/ItemList, Items/ItemEditor);
     │                               só telas, cada uma com ViewModel
     ├── Sources/Domain              <Assunto>/: modelos de negócio (Item, Holiday, Bank), regras (ItemTitle, BankSearch)
     │                               e o erro que a tela vê (Server/ServerFailure); só Foundation

@@ -141,7 +141,7 @@ Cada item cita o commit do ReferenceApp (`git show <hash>`).
 
 - **Mudou:** `MainTabView` saiu de `Features/MainTab/` para `Navigation/`, recebe `dependencies` e chama
   `Destination.resolve`; saíram o genérico `<Screen>` e a closure `screen` (item 3 e 4 ficam superados).
-- **Por quê:** a casca é navegação, não tela (sem ViewModel, sem regra); morando ao lado do `Destination`, pode ter o
+- **Por quê:** a casca é navegação, não tela (sem regra; o contador na aba vem de uma ViewModel, ver 36); morando ao lado do `Destination`, pode ter o
   container sem furar a regra "container só em `App/` e `Navigation/`", e `Features/` fica só com telas.
 - **Descartado:** o container no ambiente para a casca ler (service locator).
 - **Nos apps:** as cascas (abas, menu lateral do iPad, a da entrada num app com login) vão para `Navigation/` e
@@ -552,6 +552,21 @@ Uma auditoria por leitura (sem build) apontou bugs e custos do molde. Conferido 
 - **Nos apps:**
   - **Apps com login:** pôr o filtro no `mapError` e inverter os testes que fixam o erro de sessão. Homer: feito em 21/11 (`DomainError.screenFailure`).
   - **Todos os apps:** levar as duas regras ao teste de arquitetura e corrigir o que aparecer. Homer: as duas entraram em 21/11; para a da carga no laço, o histórico da Integração passou a ser pedido pelo repositório quando a configuração chega. Os outros apps, na próxima vez que alguém mexer neles.
+
+## 36. O contador na aba é de uma ViewModel; a casca só desenha (22/11)
+
+- **O achado:** o Minha Micro Área mostra contadores nas abas Hoje e Pendências (as casas para hoje, as pendências
+  atrasadas ou de hoje). A regra 15 dizia que a casca não tem ViewModel nem regra, e o esqueleto não tinha o caso.
+- **Mudou:** o contador é regra, então mora numa ViewModel, a `TabBadgesViewModel` (`Features/TabBadges/`), montada
+  pelo `Destination.tabBadges(dependencies:)`. A casca a guarda em `@State`, segue o fluxo dela num `.task` e só
+  desenha (`.badge(...)`). O esqueleto ganhou o exemplo (a aba Itens conta os itens) e o teste dela, e o teste de
+  arquitetura barra a casca que lê o store ou um fluxo.
+- **Por quê:** a regra de contar (o que entra, o que é zero) precisa de teste, e a casca não tem como ser testada;
+  numa ViewModel ela segue a forma de toda tela (o `init` não lê nada, o fluxo vem pelo assunto).
+- **Descartado:** a casca lendo o store direto (regra sem teste, e a casca deixaria de ser só navegação); uma exceção
+  só no Minha Micro Área (o próximo app com contador repetiria a discussão); tirar os contadores.
+- **Nos apps:** app com contador na aba leva a regra para a `TabBadgesViewModel`. Minha Micro Área: na migração para
+  o padrão (o `MainTabViewModel` de hoje vira ela). Os outros apps não têm contador.
 
 ## Pendências fora do ReferenceApp
 

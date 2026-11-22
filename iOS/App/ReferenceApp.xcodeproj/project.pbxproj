@@ -50,9 +50,11 @@
 		66F4EB534805360B2335290F /* BanksRepositoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CCFA2682FE4CFAC1DD2B398 /* BanksRepositoryTests.swift */; };
 		6A44D1AA59AC41C63417EC49 /* StoreFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4DC09758B294732CDDC5A3A /* StoreFactory.swift */; };
 		6A50E0B01759E432E0E78384 /* ItemTitle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8226123E1C64EB718867C926 /* ItemTitle.swift */; };
+		6A6DADAB854C11EDBE2392A8 /* TabBadgesViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C49C74FB97157EE9D93BD713 /* TabBadgesViewModelTests.swift */; };
 		712CE867D4AC57AABA15BF54 /* HolidaysRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 871AB6E53C380A7DA7F8EF8B /* HolidaysRepository.swift */; };
 		728AB828D19D442A9BBA7780 /* DomainKnowsNoOneTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0907FD6605F575DC973B6703 /* DomainKnowsNoOneTests.swift */; };
 		759215C74D80DED53D6762F1 /* BanksRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97FD4C8AA55DE5E587FA5A1F /* BanksRepository.swift */; };
+		76B022E809FBC231251774DC /* TabBadgesViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC459CE57B28D9EC87354D28 /* TabBadgesViewModel.swift */; };
 		7CF9D99479A20EAFE561370C /* AppEvent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E27CD907065460C259401DA /* AppEvent.swift */; };
 		7D332E5E77FD3CB2675BF7E2 /* BanksView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B5C20EDF179DE92534BCAC1 /* BanksView.swift */; };
 		7E14C9FD23B93B9C9110FEFB /* ReferenceAppStoreMock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 174E41F70FCC47E6937FEAB4 /* ReferenceAppStoreMock.swift */; };
@@ -171,8 +173,10 @@
 		B81783902DDFF64D7BE245C9 /* Store+BanksPerformanceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Store+BanksPerformanceTests.swift"; sourceTree = "<group>"; };
 		BE856A6DB8779AB6D4DBE725 /* StoreRecoveryViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreRecoveryViewModel.swift; sourceTree = "<group>"; };
 		C1289051D6EFD947DC6F4FD6 /* StoreRecoveryViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreRecoveryViewModelTests.swift; sourceTree = "<group>"; };
+		C49C74FB97157EE9D93BD713 /* TabBadgesViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TabBadgesViewModelTests.swift; sourceTree = "<group>"; };
 		C8CBBAB62C11088142F83E7D /* BanksSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BanksSync.swift; sourceTree = "<group>"; };
 		CB6F7EDF33B0EAED3B46D3DD /* StoreOpeningView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreOpeningView.swift; sourceTree = "<group>"; };
+		CC459CE57B28D9EC87354D28 /* TabBadgesViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TabBadgesViewModel.swift; sourceTree = "<group>"; };
 		CD1CEE7DE238921E25921AF1 /* DestinationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DestinationTests.swift; sourceTree = "<group>"; };
 		CEC69B8D061F68EC23F54E8F /* ReferenceApp.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = ReferenceApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		CFED89BBAAC47158388D53CF /* Store+Sync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Store+Sync.swift"; sourceTree = "<group>"; };
@@ -301,6 +305,14 @@
 				EFCEB5D94BB6489E0ACAA944 /* SettingsViewModelTests.swift */,
 			);
 			path = Settings;
+			sourceTree = "<group>";
+		};
+		18D1C6046590031E23BE9EB4 /* TabBadges */ = {
+			isa = PBXGroup;
+			children = (
+				C49C74FB97157EE9D93BD713 /* TabBadgesViewModelTests.swift */,
+			);
+			path = TabBadges;
 			sourceTree = "<group>";
 		};
 		260A688FA45A0C4A813C7530 /* Holidays */ = {
@@ -442,6 +454,7 @@
 				170161071BC502259F4B39C0 /* Settings */,
 				C6B630D10734E89A9C6B306F /* StoreOpening */,
 				1475ED8AD0FDF8C270375C53 /* StoreRecovery */,
+				18D1C6046590031E23BE9EB4 /* TabBadges */,
 			);
 			path = Features;
 			sourceTree = "<group>";
@@ -487,6 +500,14 @@
 				9CBD3766042FC93850441E8C /* ItemList */,
 			);
 			path = Items;
+			sourceTree = "<group>";
+		};
+		7FEA3AD8B4A8AB7E0385FDEA /* TabBadges */ = {
+			isa = PBXGroup;
+			children = (
+				CC459CE57B28D9EC87354D28 /* TabBadgesViewModel.swift */,
+			);
+			path = TabBadges;
 			sourceTree = "<group>";
 		};
 		84A0ED90E243FFF0BE7570D8 /* Holidays */ = {
@@ -706,6 +727,7 @@
 				38ED9381EA7EB2416E983A98 /* Settings */,
 				9E2CC07D31186C34BD180A5A /* StoreOpening */,
 				02D92915AF573BAEAE3AD3B7 /* StoreRecovery */,
+				7FEA3AD8B4A8AB7E0385FDEA /* TabBadges */,
 			);
 			path = Features;
 			sourceTree = "<group>";
@@ -978,6 +1000,7 @@
 				4B09B0A5C3CDFFC4CD42FA8C /* StoreRecoveryView.swift in Sources */,
 				87E4BD7A187A8A839A707913 /* StoreRecoveryViewModel.swift in Sources */,
 				4D5883B5D7D7CA483C909586 /* Symbol.swift in Sources */,
+				76B022E809FBC231251774DC /* TabBadgesViewModel.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1013,6 +1036,7 @@
 				5A646F5F137B4787847A5305 /* StoreOpeningViewModelTests.swift in Sources */,
 				C78777E09C5DE5AFBF7D94F6 /* StoreRecoveryViewModelTests.swift in Sources */,
 				05D50B817B8658F0F7ECD8E2 /* SymbolTests.swift in Sources */,
+				6A6DADAB854C11EDBE2392A8 /* TabBadgesViewModelTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
