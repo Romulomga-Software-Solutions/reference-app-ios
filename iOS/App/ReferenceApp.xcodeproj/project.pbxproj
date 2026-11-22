@@ -79,7 +79,6 @@
 		CFDB3576BE52A14D9F874E78 /* ItemEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6D2033D0789C5DD795B0A19 /* ItemEditorView.swift */; };
 		D37CF65CF8C2E6CEEC640F9C /* StoreOpeningView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB6F7EDF33B0EAED3B46D3DD /* StoreOpeningView.swift */; };
 		D41BBA2364A525EB77D6AA49 /* BrasilAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DBBCE33C14029F03AB037F4 /* BrasilAPI.swift */; };
-		D48918DA915B24A47305DF03 /* TestWaits.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B3E568D33C7AB7DEFF49B9D /* TestWaits.swift */; };
 		D6AFBCB48999ED89A346959E /* ScreenReportingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39186A79753ECD16ECDA363E /* ScreenReportingTests.swift */; };
 		D9CC36B67555D61641AB1831 /* ServerFailure+MapTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 941FD658BBEED5FBAA950EF4 /* ServerFailure+MapTests.swift */; };
 		DDEC504FCF0DC1AE691C4242 /* Holiday.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65EF18B0875FDEC8FFBE9639 /* Holiday.swift */; };
@@ -143,7 +142,6 @@
 		382D74C5D8A4682E8113CE79 /* Store+ItemsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Store+ItemsTests.swift"; sourceTree = "<group>"; };
 		39186A79753ECD16ECDA363E /* ScreenReportingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenReportingTests.swift; sourceTree = "<group>"; };
 		3A31482333C73BE70340CE46 /* Store+SyncTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Store+SyncTests.swift"; sourceTree = "<group>"; };
-		3B3E568D33C7AB7DEFF49B9D /* TestWaits.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestWaits.swift; sourceTree = "<group>"; };
 		4171C0A44D078A0066F6698F /* ItemListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemListView.swift; sourceTree = "<group>"; };
 		4A919CE1F0213AA804F6CEEA /* BankSearchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BankSearchTests.swift; sourceTree = "<group>"; };
 		4BBC139062C329FFBB04C787 /* DependencyContainer+Server.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DependencyContainer+Server.swift"; sourceTree = "<group>"; };
@@ -569,7 +567,6 @@
 				605E82F6BE20DBAC69B882C4 /* Features */,
 				0ED4E1943660149A502AB838 /* Mocks */,
 				6FD672BED7ABB4D95583A519 /* Navigation */,
-				F0E029C3D0D220DF8AE7BE69 /* Support */,
 			);
 			path = Tests;
 			sourceTree = "<group>";
@@ -728,14 +725,6 @@
 				31D89D9882634B7F71963676 /* Symbol.swift */,
 			);
 			path = DesignSystem;
-			sourceTree = "<group>";
-		};
-		F0E029C3D0D220DF8AE7BE69 /* Support */ = {
-			isa = PBXGroup;
-			children = (
-				3B3E568D33C7AB7DEFF49B9D /* TestWaits.swift */,
-			);
-			path = Support;
 			sourceTree = "<group>";
 		};
 		F25355A19627A32ADB52762C /* Banks */ = {
@@ -1024,7 +1013,6 @@
 				5A646F5F137B4787847A5305 /* StoreOpeningViewModelTests.swift in Sources */,
 				C78777E09C5DE5AFBF7D94F6 /* StoreRecoveryViewModelTests.swift in Sources */,
 				05D50B817B8658F0F7ECD8E2 /* SymbolTests.swift in Sources */,
-				D48918DA915B24A47305DF03 /* TestWaits.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1365,7 +1353,7 @@
 			repositoryURL = "https://github.com/Romulomga/CoreKit";
 			requirement = {
 				kind = upToNextMinorVersion;
-				minimumVersion = 0.1.17;
+				minimumVersion = 0.1.23;
 			};
 		};
 		1790C9D4B8D28089FC9BD083 /* XCRemoteSwiftPackageReference "DSKit" */ = {

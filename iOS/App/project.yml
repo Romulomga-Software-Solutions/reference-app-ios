@@ -13,7 +13,7 @@ packages:
     minorVersion: 1.0.50
   CoreKit:
     url: https://github.com/Romulomga/CoreKit
-    minorVersion: 0.1.17
+    minorVersion: 0.1.23
 
 schemes:
   ReferenceApp:

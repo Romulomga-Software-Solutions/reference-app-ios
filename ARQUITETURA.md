@@ -649,8 +649,8 @@ primeiro `SingleFlight` do esqueleto é o "Tentar de novo" de Feriados e Bancos 
 | Fluxos | `iOS/App/UITests/` (`-scheme ReferenceAppUITests`) | o caminho principal, com `--uitests` |
 
 O teste da ViewModel não repete a regra do store nem a do pacote: para tirar um teste repetido, aponte o que cobre a
-regra e prove com uma mutação. Esperas pelo fluxo com `eventually` do CoreKitTesting, ou `waitUntil` (que falha no
-lugar quando não chega) e `holdsThroughout` (para "isso não acontece") de `Tests/Support/TestWaits.swift`; nunca
+regra e prove com uma mutação. Esperas pelo fluxo com `eventually`, ou `waitUntil` (que falha no lugar quando não chega)
+e `holdsThroughout` (para "isso não acontece"), os três do CoreKitTesting; nunca
 `Task.sleep`, `Thread.sleep` nem uma contagem de `Task.yield()`, que passam no Mac rápido e falham no CI. O mock do banco
 (`Tests/Mocks/ReferenceAppStoreMock.swift`) é o store real em memória com `failsSave`; o analytics nos testes é o
 `RecordingAnalyticsClient` do CoreKitTesting (eventos, erros, telas, a chave). Testes espelham as pastas de código, com o nome da tela ou da parte, nunca o

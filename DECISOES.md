@@ -530,11 +530,11 @@ Uma auditoria por leitura (sem build) apontou bugs e custos do molde. Conferido 
     trava);
   - as duas telas ganharam o teste "dois toques" com portão;
   - o `NetworkServingMock` cancela como a rede;
-  - as três esperas por `Task.yield()` viraram `waitUntil`/`holdsThroughout` (`Tests/Support/TestWaits.swift`).
+  - as três esperas por `Task.yield()` viraram `waitUntil`/`holdsThroughout`.
 - **Ficou só no Homer:** "abrir uma tela empurrada
   lê do zero" (decisão do dono para o Homer; o reference reabre com o guardado, decisão 28).
-- **Pendente:** `waitUntil` e `holdsThroughout` moram nos testes do reference e do Homer. São candidatos ao
-  CoreKitTesting, mas isso é API nova numa biblioteca comum e precisa do ok do dono.
+- **Feito (21/11, ok do dono):** `waitUntil` e `holdsThroughout`, que moravam copiados nos testes do reference e do
+  Homer, entraram no CoreKitTesting 0.1.23; os dois apps apagaram a cópia.
 - **Nos apps:** rodar o teste de arquitetura e corrigir cada ponto. Homer: feito em 21/11. Os outros apps (ReciboJá,
   Canetto, MagicPick, Minha Micro Área), na próxima vez que alguém mexer neles.
 
