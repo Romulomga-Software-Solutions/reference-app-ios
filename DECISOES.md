@@ -565,14 +565,14 @@ Uma auditoria por leitura (sem build) apontou bugs e custos do molde. Conferido 
   numa ViewModel ela segue a forma de toda tela (o `init` não lê nada, o fluxo vem pelo assunto).
 - **Descartado:** a casca lendo o store direto (regra sem teste, e a casca deixaria de ser só navegação); uma exceção
   só no Minha Micro Área (o próximo app com contador repetiria a discussão); tirar os contadores.
-- **Nos apps:** app com contador na aba leva a regra para a `TabBadgesViewModel`. Minha Micro Área: na migração para
-  o padrão (o `MainTabViewModel` de hoje vira ela). Os outros apps não têm contador.
+- **Nos apps:** app com contador na aba leva a regra para a `TabBadgesViewModel`. Minha Micro Área: feito na migração
+  para o padrão (22/11; o `MainTabViewModel` virou ela). Os outros apps não têm contador.
 
 ## Pendências fora do ReferenceApp
 
 - Os `ARQUITETURA.md`/`CLAUDE.md` de cada app: reescrever a partir deste repositório. Feito: o `CLAUDE.md` global
   (enxugado em 20/11/2026) e a skill `novo-app-ios` (copia o último commit).
-- Cada app existente (iOS e Android juntos): os itens acima, com o ok do dono e suítes verdes a cada feature.
+- Cada app existente (iOS e Android juntos): os itens acima, com o ok do dono e suítes verdes a cada feature. Minha Micro Área: migrado em 22/11/2026 (o que ficou pendente está no `ARQUITETURA.md` dele).
 - CoreKit-Android: paridade de deep link (`open(url)`, `holdLinks`, `opensOnSelectedTab`) e de `presentation`.
 - DSKit/DSKit-Android: `appName` morto no tema.
 - ~~String Catalog vazio~~: preenchido por um build no Xcode em 17/11 (39 textos). Texto novo pede um build no Xcode
