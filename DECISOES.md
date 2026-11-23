@@ -536,7 +536,7 @@ Uma auditoria por leitura (sem build) apontou bugs e custos do molde. Conferido 
 - **Feito (21/11, ok do dono):** `waitUntil` e `holdsThroughout`, que moravam copiados nos testes do reference e do
   Homer, entraram no CoreKitTesting 0.1.23; os dois apps apagaram a cópia.
 - **Nos apps:** rodar o teste de arquitetura e corrigir cada ponto. Homer: feito em 21/11. Os outros apps (ReciboJá,
-  Canetto, MagicPick, Minha Micro Área), na próxima vez que alguém mexer neles.
+  Canetto, MagicPick), na próxima vez que alguém mexer neles. Minha Micro Área: feito na migração de 22/11.
 
 ## 35. O que a sexta auditoria do Homer achou que vale para qualquer app (21/11)
 
