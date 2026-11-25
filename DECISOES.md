@@ -590,7 +590,7 @@ Uma auditoria por leitura (sem build) apontou bugs e custos do molde. Conferido 
   os plugins no CoreKit-Android desde já (decisão do dono: `build-logic/` em cada app, como o NiA).
 - **Nos apps:** Homer, ReciboJá, Canetto e Pertim trocam o `ktlint.gradle` e os blocos repetidos pelos plugins, com o
   grafo de dependências, o manifesto mesclado e o `BuildConfig` iguais antes e depois. O DSKit-Android troca o
-  `buildSrc` pelo catálogo só com o ok do dono (mudança na lib).
+  `buildSrc` pelo catálogo só com o ok do dono (mudança na lib): feito na 0.1.16.
 
 ## 38. Capturas de tela com Roborazzi (25/11)
 
@@ -598,12 +598,13 @@ Uma auditoria por leitura (sem build) apontou bugs e custos do molde. Conferido 
   com fonte grande e tema escuro que uma captura pega antes; a regra de captura do DSKit-Android para no componente, e
   a tela composta não tinha nada.
 - **Mudou:** o plugin `referenceapp.roborazzi` (Roborazzi 1.76.0, o mesmo do DSKit-Android) e o ajudante
-  `support/Screenshots.kt`, cópia mínima do do DSKit (que não é publicado). Toda `XScreen` de `feature/` tem uma
-  `XScreenScreenshotTest` no espelho, com um `@Test` por estado de exemplo (`XSamples`), cada um em claro, escuro e
-  fonte a 200 %, com o ATF falhando em erro em cada modo. No esqueleto: 7 telas, 22 estados, 66 PNG em
-  `app/screenshots/` (meia escala, 1,2 MB). Gravar e conferir no Mac (`recordRoborazziDebug`/`verifyRoborazziDebug`);
-  o `testDebugUnitTest` comum não compara pixel, mas roda o ATF. A regra "tela sem captura" entrou no
-  `ArchitectureTest`, com a lista `PENDING_SCREENSHOTS` que só diminui (vazia no esqueleto).
+  `support/Screenshots.kt`, cópia mínima do do DSKit (que não era publicado; desde o DSKit-Android 0.1.16 o app usa o
+  módulo `screenshot-testing`, com `DSScreenshotTest` e `captureDSScreen`, e a cópia saiu). Toda `XScreen` de `feature/`
+  tem uma `XScreenScreenshotTest` no espelho, com um `@Test` por estado de exemplo (`XSamples`), cada um em claro,
+  escuro e fonte a 200 %, com o ATF falhando em erro em cada modo. No esqueleto: 7 telas, 22 estados, 66 PNG em
+  `app/screenshots/` (meia escala, 1,2 MB). Gravar e conferir no Mac (`recordRoborazziDebug`/`verifyRoborazziDebug`); o
+  `testDebugUnitTest` comum não compara pixel, mas roda o ATF. A regra "tela sem captura" entrou no `ArchitectureTest`,
+  com a lista `PENDING_SCREENSHOTS` que só diminui (vazia no esqueleto).
 - **O que as capturas acharam no esqueleto:** o ATF não achou erro nas sete telas (o controle positivo, um alvo de
   12 dp sem rótulo, falha como deve). As imagens acharam três coisas que o ATF não vê:
   - a tela de abertura desenhava o indicador do DSKit na cor primária sobre o fundo primário, e ele sumia; agora usa
@@ -611,7 +612,8 @@ Uma auditoria por leitura (sem build) apontou bugs e custos do molde. Conferido 
   - a linha de estado de Bancos dizia "Atualizado 3 hours ago" num aparelho em inglês (o `DateUtils` segue a língua
     do aparelho, e o app é só pt-BR); agora o `RelativeDateTimeFormatter` do ICU fixo em pt-BR diz "há 3 horas";
   - com fonte a 200 %, o título "Feriados de 2026" vira "Feriados de 2…" e perde o ano (o título da barra do
-    DSKit-Android tem uma linha só). Não corrigido: é decisão de desenho, nas duas plataformas (pendência abaixo).
+    DSKit-Android tinha uma linha só). Corrigido no DSKit-Android 0.1.16: com a fonte aumentada, o título quebra em
+    até duas linhas e a barra cresce (as quatro capturas `HolidaysScreen_*_font200` mostram o ano).
 - **Descartado:** gravar no CI do Linux como o NiA (sem CI, e o Linux desenha a fonte diferente do Mac, a mesma razão
   do DSKit); o Paparazzi (o DSKit e o NiA usam Roborazzi); capturar telefone, dobrável e tablet como o NiA (os apps são
   de telefone); os modos da direita para a esquerda e alto contraste do DSKit (o app é só pt-BR; o alto contraste é do
@@ -719,22 +721,8 @@ Uma auditoria por leitura (sem build) apontou bugs e custos do molde. Conferido 
 - Os `ARQUITETURA.md`/`CLAUDE.md` de cada app: reescrever a partir deste repositório. Feito: o `CLAUDE.md` global
   (enxugado em 20/11/2026) e a skill `novo-app-ios` (copia o último commit).
 - Cada app existente (iOS e Android juntos): os itens acima, com o ok do dono e suítes verdes a cada feature. Minha Micro Área: migrado em 22/11/2026 (o que ficou pendente está no `ARQUITETURA.md` dele).
-- CoreKit-Android: paridade de deep link (`open(url)`, `holdLinks`, `opensOnSelectedTab`) e de `presentation`. No
-  esqueleto Android, o `MainActivity` guarda o link até as abas existirem, à mão.
-- CoreKit-Android: sem gêmeo do `NavigationDiagnostics`; o esqueleto Android relata as telas na casca
-  (`MainTabs`, pelo nome da chave em `ScreenNames`).
-- CoreKit-Android: o `NetworkMonitor` não tem variante "sem rede" para o `offline` de debug; o esqueleto embrulha o do
-  aparelho (`LaunchNetworkMonitor`, em `di/`).
 - DSKit-Android: os textos dos componentes vêm em inglês por padrão; o esqueleto os traduz em
   `res/values/dskit_strings.xml` (conferido pelo `DSKitStringsTest`).
-- DSKit-Android: o `DSIcons` não tem calendário, banco, engrenagem nem seta; o esqueleto os desenha em
-  `designsystem/AppIcons`.
-- DSKit-Android: o ajudante de captura (`ScreenshotSupport.kt`) mora nas fontes de teste do `components` e não é
-  publicado; o esqueleto copia o mínimo em `support/Screenshots.kt`. Publicar um `dskit:screenshot-testing` (o
-  `core:screenshot-testing` do NiA) pede o ok do dono.
-- DSKit-Android: o título da barra (`DSTopAppBar`) tem uma linha só, e com fonte a 200 % "Feriados de 2026" perde o
-  ano (`app/screenshots/HolidaysScreen_holidays_font200.png`). Decidir com o dono: o título quebra em duas linhas, ou
-  o ano sai do título para a tela (nas duas plataformas).
 - DSKit/DSKit-Android: `appName` morto no tema.
 - ~~String Catalog vazio~~: preenchido por um build no Xcode em 17/11 (39 textos). Texto novo pede um build no Xcode
   antes do commit (armadilha no `CLAUDE.md`).

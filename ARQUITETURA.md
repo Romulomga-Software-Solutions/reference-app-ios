@@ -429,8 +429,8 @@ mensagem de voz do Homer, 21/11); o certo é `Image(systemName: Symbol.x)`. Íco
   passa a cada ViewModel, pelo `init`, só o que ela usa; tela, store e serviço nunca veem o container (o teste de
   arquitetura só o deixa em `App/` e `Navigation/`). Sem singleton nem service locator.
 - **Android:** Hilt pelo KSP, aplicado pelo convention plugin `referenceapp.hilt`; os `@Module` moram em `di/` (o
-  teste de arquitetura barra o resto): `AppModule` (escopo do processo, relógio, ajustes, analytics, o único que lê o
-  `BuildConfig`), `DataModule` (banco, rede, repositórios, sync) e `LaunchOptions` (as flags de debug, lidas da intent
+  teste de arquitetura barra o resto): `AppModule` (escopo do processo, relógio, ajustes, analytics, a caixa dos links
+  de fora, o único que lê o `BuildConfig`), `DataModule` (banco, rede, repositórios, sync) e `LaunchOptions` (as flags de debug, lidas da intent
   só ali). Interface só onde há troca real (a mesma lista do iOS, em "Dados"); o resto é
   `class X @Inject constructor(...)`. A ViewModel recebe pelo construtor o que usa; a que precisa de um argumento da
   chave usa `@AssistedInject` com a fábrica (`hiltViewModel<XViewModel, XViewModel.Factory> { it.create(key.id) }`).
@@ -509,11 +509,17 @@ O `Navigator` do CoreKitNavigation tem a navegação inteira; o app só declara 
     de arquitetura barra os dois). É o par `feature:x:api`/`feature:x:impl` do NiA num pacote só; os módulos só
     entram com gatilho medido (decisão 41).
   - `app/TopLevelDestination` é o `enum` das abas (a chave da raiz, o rótulo, o ícone); `app/MainTabs` é a casca
-    (o `DSNavigationScaffold` do DSKit-Android, os contadores da `TabBadgesViewModel`, o relato das telas ao
-    analytics pelo nome da chave, `ScreenNames`). `app/AppRoot` escolhe entre abertura, abas e recuperação.
-  - **Deep link:** o `MainActivity` guarda o `dataString` da intent até as abas existirem, e a casca o abre na aba
-    dele (`ItemLinks.keyFor`). O `open(url)`/`holdLinks` do iOS ainda não tem gêmeo no CoreKit-Android (pendência no
-    `DECISOES.md`).
+    (o `DSNavigationScaffold` do DSKit-Android, os contadores da `TabBadgesViewModel`, a tela à vista relatada pelo
+    `ReportVisibleRoute(navigator) { screenName(it) }` do CoreKit-Android, com o nome de `ScreenNames`, e os links
+    pelo `ReceiveDeepLinks`). O `AppStartup` liga o `NavigationDiagnostics.observe { analytics.screen(it) }` uma vez
+    na abertura, como o `reportScreens(to:)` do iOS. `app/AppRoot` escolhe entre abertura, abas e recuperação.
+  - **Deep link:** a caixa é o `DeepLinkInbox` do CoreKit-Android, uma por app (`AppModule.links()`, com o parser de
+    cada assunto: `ItemLinks.keyFor`). A `MainActivity` entrega o `dataString` da intent (`if (savedInstanceState ==
+    null)` no `onCreate`, e sempre no `onNewIntent`); o link espera na caixa enquanto o banco abre, e a casca o abre
+    uma vez com `ReceiveDeepLinks(links) { navigator.open(it) }`. Onde ele cai é da chave, que implementa
+    `NavigableKey` (`tab`, `replacesStack`, `presentation`, `opensOnSelectedTab`): a `ItemEditorKey` vai à aba Itens,
+    sobre a raiz. Um app com sessão segura a caixa com `holdLinks(until = …)` e a esvazia no logout
+    (`discardHeldLink()`).
 
 ## Analytics (Firebase, e o que mais o app usar)
 
@@ -634,8 +640,8 @@ Android/
 │       │   └── di/                 módulos do Hilt e LaunchOptions (as flags de debug)
 │       ├── main/res/values/        strings.xml (só pt-BR), os textos do DSKit em pt-BR (dskit_strings.xml)
 │       ├── release/generated/baselineProfiles/   o perfil gerado no aparelho (baseline-prof.txt, startup-prof.txt), no git
-│       └── test/kotlin/<pacote>/   espelha main: app/, feature/, data/, domain/; mais support/ (só dublês e o ajudante
-│                                   de captura) e architecture/ (ArchitectureTest, BuildFilesTest)
+│       └── test/kotlin/<pacote>/   espelha main: app/, feature/, data/, domain/; mais support/ (só dublês) e
+│                                   architecture/ (ArchitectureTest, BuildFilesTest)
 └── benchmarks/                     com.android.test contra o :app: baselineprofile/ (um gerador da abertura e um por
                                     aba), startup/ (StartupBenchmark), tabs/ (TabSwitchBenchmark)
 ```
@@ -687,7 +693,7 @@ primeiro `SingleFlight` do esqueleto é o "Tentar de novo" de Feriados e Bancos 
 | Caminho novo que precisa ser rápido | — | um gerador em `benchmarks/.../baselineprofile/` (e uma medição, se for para comparar), e regerar o perfil no aparelho |
 | Tela que a raiz mostra sem rota | `Features/<F>/` com ViewModel; uma função estática no `Destination` que a monta | `feature/<x>/` |
 | Folha ou cover | a `presentation` da rota; a tela chama `navigate(to:)` sem `type:` | a entrada |
-| Deep link | `init?(url:)` do `Destination` + teste em `Tests/Navigation/DestinationTests.swift`; o esquema em `CFBundleURLTypes` do `project.yml` | `navigation/` |
+| Deep link | `init?(url:)` do `Destination` + teste em `Tests/Navigation/DestinationTests.swift`; o esquema em `CFBundleURLTypes` do `project.yml` | `ItemLinks` em `navigation/`, a chave como `NavigableKey` (`tab`, `replacesStack`) e o parser na caixa do `AppModule`; teste em `app/DeepLinksTest.kt` |
 | Subview de uma tela só | `private` no arquivo da View da tela: um arquivo de View por tela, mesmo que fique grande | composable `private` no arquivo da tela |
 | View usada por duas telas | `DesignSystem/Components/<Nome>.swift`, recebendo valores e closures | `designsystem/` (o esqueleto ainda não tem uma), recebendo valores e callbacks |
 | Ícone (SF Symbol) | um nome por significado em `DesignSystem/Symbol.swift` e em `Symbol.all` | um nome por significado em `designsystem/AppIcons.kt` (do `DSIcons`, ou o caminho do Material Symbols desenhado ali) |
@@ -710,7 +716,7 @@ primeiro `SingleFlight` do esqueleto é o "Tentar de novo" de Feriados e Bancos 
 | Dependência nova de uma tela | o `resolve` (ou o `screen` da rota da feature) passa ao `init` da ViewModel o que o container já tem; raiz nova entra no `init` do container e nas duas fábricas | `@Inject` no construtor da ViewModel |
 | Flag de launch de debug | `LaunchOptions`, lida só em `DependencyContainer+Launch.swift`, e anotada no `CLAUDE.md` do projeto; app com onboarding ou bloqueio acrescenta `--skip-onboarding` e `--skip-lock` | extra da intent em `di/LaunchOptions.kt`, ignorado fora do debug, e anotado no `CLAUDE.md` |
 | Evento de analytics | um caso na lista fechada `AppEvent` (nunca dado que identifique alguém) | um caso em `core/analytics/AppEvent.kt` |
-| Tela no analytics | nada: chega pelo `routeName` da rota | o nome da chave em `app/ScreenNames.kt` (a casca relata; o `ScreenNamesTest` confere que toda chave tem nome) |
+| Tela no analytics | nada: chega pelo `routeName` da rota | o nome da chave em `app/ScreenNames.kt` (a casca relata pelo `ReportVisibleRoute`; o `ScreenNamesTest` confere que toda chave tem nome) |
 | Outro serviço de analytics (Mixpanel…) | um motor a mais em `Analytics.start(engines:)` no `+Live`; se o CoreKit não tem o motor, ele entra no CoreKit | `CompositeAnalyticsSink` |
 | Teste de ViewModel | o mesmo caminho da tela, em `Tests/Features/` (`<Tela>ViewModelTests.swift`); ajuda de um teste só fica `private` nele, e `Mocks/` guarda só dublês | `test/.../feature/<x>/<tela>/<Tela>ViewModelTest.kt`, com o `MainDispatcherRule` do `corekit-testing` |
 | Dublê de teste | `Tests/Mocks/` | `test/.../support/`: `Fake…` (responde o que o teste manda) ou `Memory…` (guarda estado, como os DAOs em memória); nunca biblioteca de mock |
@@ -736,7 +742,7 @@ primeiro `SingleFlight` do esqueleto é o "Tentar de novo" de Feriados e Bancos 
 | Suíte | Onde | O que cobre |
 |---|---|---|
 | Domínio, dados, ViewModels | `domain/`, `data/`, `feature/` (o caminho do código) | o mesmo que no iOS. O Room roda em memória pelo Robolectric (`TestDatabase`) ou atrás de um DAO em memória (`MemoryItemDao`) |
-| Composição | `app/` | os nomes das telas no analytics (`ScreenNamesTest`), os textos do DSKit em pt-BR (`DSKitStringsTest`) |
+| Composição | `app/` | os nomes das telas no analytics (`ScreenNamesTest`), o caminho de um link até a aba (`DeepLinksTest`), os textos do DSKit em pt-BR (`DSKitStringsTest`) |
 | Capturas | `feature/<x>/<Tela>ScreenshotTest.kt` | cada estado de exemplo de cada tela em claro, escuro e fonte a 200 % (`app/screenshots/`), com o Accessibility Test Framework falhando em erro (alvo de toque, contraste, rótulo) |
 | Arquitetura | `architecture/` | `ArchitectureTest` (o código) e `BuildFilesTest` (os `*.gradle.kts` e o perfil), as regras abaixo |
 | Desempenho | `Android/benchmarks/` (num aparelho, sob demanda) | os geradores do perfil e as medições; nunca na suíte de unidade |
@@ -746,9 +752,10 @@ primeiro `SingleFlight` do esqueleto é o "Tentar de novo" de Feriados e Bancos 
   toques. O teste usa a classe real (repositório, ViewModel) com os dublês na fronteira (rede, banco, aparelho), e
   não uma interface por repositório (decisão 40). `MainDispatcherRule` e `RecordingAnalyticsSink` vêm do
   `corekit-testing`. Nada de `Thread.sleep`: espera-se pela condição ou move-se o relógio virtual.
-- **Capturas** (decisão 38). O ajudante é `support/Screenshots.kt` (`ScreenshotTest` e `screenshot(nome) { … }`),
-  cópia mínima do do DSKit-Android, que não é publicado: Robolectric com renderização nativa numa tela de telefone
-  (360 × 800 dp), o `AppTheme` em volta, o relógio do Compose parado (indicador que gira e cursor que pisca não
+- **Capturas** (decisão 38). O ajudante é o `screenshot-testing` do DSKit-Android (`testImplementation`, posto pelo
+  plugin `referenceapp.roborazzi`): a classe estende `DSScreenshotTest` e cada estado é um
+  `captureDSScreen("<Tela>_<estado>", theme = { AppTheme(it) }) { … }`. Robolectric com renderização nativa numa tela
+  de telefone (360 × 800 dp), o `AppTheme` em volta, o relógio do Compose parado (indicador que gira e cursor que pisca não
   mudam a imagem) e meia escala nos PNG. Toda `XScreen` de `feature/` tem a sua `XScreenScreenshotTest` no espelho
   (ou está em `PENDING_SCREENSHOTS`, que só diminui). Gravar e conferir **no Mac**:
   `./gradlew :app:recordRoborazziDebug` e `./gradlew :app:verifyRoborazziDebug` (o Linux desenha a fonte diferente).
