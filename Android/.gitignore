@@ -1,0 +1,10 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.kotlin/
+captures/
+*.jks
+# O google-services.json vem do console do Firebase e fica fora do git (o GoogleService-Info.plist do iOS também).
+app/google-services.json

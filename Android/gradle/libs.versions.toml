@@ -1,0 +1,99 @@
+[versions]
+# AGP e Kotlin iguais aos do DSKit-Android e do CoreKit-Android: o includeBuild vira um build só, e o AGP não aceita duas
+# versões. O build-logic usa estas mesmas.
+agp = "9.4.1"
+kotlin = "2.4.0"
+ksp = "2.3.13"
+hilt = "2.60.1"
+androidxHilt = "1.4.0"
+room = "2.8.5"
+composeBom = "2026.09.00"
+activityCompose = "1.13.0"
+coreKtx = "1.19.1"
+lifecycle = "2.11.0"
+navigation3 = "1.2.1"
+serialization = "1.12.0"
+coroutines = "1.11.0"
+okhttp = "5.5.1"
+work = "2.11.0"
+googleServices = "4.5.0"
+crashlyticsPlugin = "3.0.6"
+ktlint = "1.8.0"
+junit = "4.13.2"
+robolectric = "4.17"
+androidxTestCore = "1.7.0"
+# As versões do Android do projeto, lidas pelos convention plugins.
+compileSdk = "37"
+targetSdk = "37"
+minSdk = "26"
+java = "21"
+dskit = "0.1.15"
+corekit = "0.1.17"
+
+[libraries]
+androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
+androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
+androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
+androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
+androidx-lifecycle-viewmodel-navigation3 = { module = "androidx.lifecycle:lifecycle-viewmodel-navigation3", version.ref = "lifecycle" }
+androidx-navigation3-runtime = { module = "androidx.navigation3:navigation3-runtime", version.ref = "navigation3" }
+androidx-navigation3-ui = { module = "androidx.navigation3:navigation3-ui", version.ref = "navigation3" }
+androidx-work-runtime = { module = "androidx.work:work-runtime", version.ref = "work" }
+compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
+compose-ui = { module = "androidx.compose.ui:ui" }
+compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling" }
+compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
+compose-material3 = { module = "androidx.compose.material3:material3" }
+hilt-android = { module = "com.google.dagger:hilt-android", version.ref = "hilt" }
+hilt-compiler = { module = "com.google.dagger:hilt-android-compiler", version.ref = "hilt" }
+androidx-hilt-lifecycle-viewmodel-compose = { module = "androidx.hilt:hilt-lifecycle-viewmodel-compose", version.ref = "androidxHilt" }
+room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
+room-ktx = { module = "androidx.room:room-ktx", version.ref = "room" }
+room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
+kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
+kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
+kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
+okhttp-bom = { module = "com.squareup.okhttp3:okhttp-bom", version.ref = "okhttp" }
+okhttp = { module = "com.squareup.okhttp3:okhttp" }
+okhttp-mockwebserver = { module = "com.squareup.okhttp3:mockwebserver3" }
+junit = { module = "junit:junit", version.ref = "junit" }
+robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
+androidx-test-core = { module = "androidx.test:core", version.ref = "androidxTestCore" }
+ktlint-cli = { module = "com.pinterest.ktlint:ktlint-cli", version.ref = "ktlint" }
+# Resolvidos pelo includeBuild("DSKit-Android"): vale a tag do submódulo, não a versão escrita aqui.
+dskit-components = { module = "com.github.Romulomga.DSKit-Android:components", version.ref = "dskit" }
+dskit-seed = { module = "com.github.Romulomga.DSKit-Android:seed", version.ref = "dskit" }
+dskit-lint = { module = "com.github.Romulomga.DSKit-Android:lint", version.ref = "dskit" }
+# Resolvidos pelo includeBuild("CoreKit-Android"), do mesmo jeito.
+corekit-core = { module = "com.github.Romulomga.CoreKit-Android:core", version.ref = "corekit" }
+corekit-compose = { module = "com.github.Romulomga.CoreKit-Android:compose", version.ref = "corekit" }
+corekit-database = { module = "com.github.Romulomga.CoreKit-Android:database", version.ref = "corekit" }
+corekit-network = { module = "com.github.Romulomga.CoreKit-Android:network", version.ref = "corekit" }
+corekit-sync = { module = "com.github.Romulomga.CoreKit-Android:sync", version.ref = "corekit" }
+corekit-firebase = { module = "com.github.Romulomga.CoreKit-Android:firebase", version.ref = "corekit" }
+corekit-testing = { module = "com.github.Romulomga.CoreKit-Android:testing", version.ref = "corekit" }
+# O que o build-logic compila contra (os plugins de verdade entram pelo build raiz).
+android-gradlePlugin = { module = "com.android.tools.build:gradle", version.ref = "agp" }
+kotlin-gradlePlugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
+compose-gradlePlugin = { module = "org.jetbrains.kotlin:compose-compiler-gradle-plugin", version.ref = "kotlin" }
+ksp-gradlePlugin = { module = "com.google.devtools.ksp:com.google.devtools.ksp.gradle.plugin", version.ref = "ksp" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+android-library = { id = "com.android.library", version.ref = "agp" }
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
+hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
+room = { id = "androidx.room", version.ref = "room" }
+google-services = { id = "com.google.gms.google-services", version.ref = "googleServices" }
+firebase-crashlytics = { id = "com.google.firebase.crashlytics", version.ref = "crashlyticsPlugin" }
+# Os convention plugins do app (build-logic/convention). A etapa B acrescenta `.roborazzi` e `.baselineprofile`.
+referenceapp-android-application = { id = "referenceapp.android.application" }
+referenceapp-android-library = { id = "referenceapp.android.library" }
+referenceapp-jvm-library = { id = "referenceapp.jvm.library" }
+referenceapp-compose = { id = "referenceapp.compose" }
+referenceapp-hilt = { id = "referenceapp.hilt" }
+referenceapp-ktlint = { id = "referenceapp.ktlint" }
+referenceapp-lint = { id = "referenceapp.lint" }

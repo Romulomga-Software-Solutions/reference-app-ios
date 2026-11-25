@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!--
+        O CoreKit-Android 0.1.17 declara minSdk 30 (o do Homer), e o padrão é 26 (o do DSKit-Android). Os módulos abaixo
+        não usam API acima da 26 (conferido na tag); a lacuna é do CoreKit, que deve descer para 26.
+    -->
+    <uses-sdk tools:overrideLibrary="io.github.romulomga.corekit.compose, io.github.romulomga.corekit.database, io.github.romulomga.corekit.network, io.github.romulomga.corekit.sync, io.github.romulomga.corekit.firebase" />
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <application
+        android:name=".app.ReferenceApplication"
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.ReferenceApp">
+
+        <activity
+            android:name=".app.MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

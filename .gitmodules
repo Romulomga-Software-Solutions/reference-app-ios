@@ -1,0 +1,6 @@
+[submodule "Android/CoreKit-Android"]
+	path = Android/CoreKit-Android
+	url = https://github.com/Romulomga/CoreKit-Android.git
+[submodule "Android/DSKit-Android"]
+	path = Android/DSKit-Android
+	url = https://github.com/Romulomga/DSKit-Android.git
