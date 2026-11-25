@@ -1,6 +1,10 @@
 package com.romulomga.referenceapp.feature.banks
 
-import android.text.format.DateUtils
+import android.icu.text.RelativeDateTimeFormatter
+import android.icu.text.RelativeDateTimeFormatter.AbsoluteUnit
+import android.icu.text.RelativeDateTimeFormatter.Direction
+import android.icu.text.RelativeDateTimeFormatter.RelativeUnit
+import android.icu.util.ULocale
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -34,6 +38,7 @@ import io.github.romulomga.dskit.DSScreen
 import io.github.romulomga.dskit.DSSpacing
 import io.github.romulomga.dskit.DSTextField
 import io.github.romulomga.dskit.DSTheme
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -150,16 +155,27 @@ private fun BankRow(bank: Bank) {
 @Composable
 private fun statusText(line: BanksStatusLine): String = when (line) {
     BanksStatusLine.Syncing -> stringResource(R.string.banks_status_syncing)
-
     is BanksStatusLine.Offline -> stringResource(R.string.banks_status_offline, line.day.format(DAY))
-
     is BanksStatusLine.ServerFailed -> stringResource(R.string.banks_status_server, line.day.format(DAY))
-
-    is BanksStatusLine.Updated -> stringResource(
-        R.string.banks_status_updated,
-        DateUtils.getRelativeTimeSpanString(line.syncedAt.toEpochMilli(), line.now.toEpochMilli(), DateUtils.MINUTE_IN_MILLIS).toString()
-    )
+    is BanksStatusLine.Updated -> stringResource(R.string.banks_status_updated, relative(line.syncedAt, line.now))
 }
+
+/**
+ * "há 3 horas", em português em qualquer aparelho: o `DateUtils` seguia a língua do aparelho e escrevia "Atualizado 3
+ * hours ago" num app que é só pt-BR (o `RelativeDateTimeFormatter` do iOS fala a língua do app). Resolução de minuto.
+ */
+private fun relative(syncedAt: Instant, now: Instant): String {
+    val minutes = Duration.between(syncedAt, now).toMinutes()
+
+    return when {
+        minutes < 1 -> RELATIVE.format(Direction.PLAIN, AbsoluteUnit.NOW)
+        minutes < 60 -> RELATIVE.format(minutes.toDouble(), Direction.LAST, RelativeUnit.MINUTES)
+        minutes < 24 * 60 -> RELATIVE.format((minutes / 60).toDouble(), Direction.LAST, RelativeUnit.HOURS)
+        else -> RELATIVE.format((minutes / (24 * 60)).toDouble(), Direction.LAST, RelativeUnit.DAYS)
+    }
+}
+
+private val RELATIVE: RelativeDateTimeFormatter = RelativeDateTimeFormatter.getInstance(ULocale.forLanguageTag("pt-BR"))
 
 /** "15/11", como o iOS (`day().month(.twoDigits)`). */
 private val DAY: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM")
