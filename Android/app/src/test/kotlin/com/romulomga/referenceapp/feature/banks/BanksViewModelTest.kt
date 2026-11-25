@@ -112,4 +112,22 @@ class BanksViewModelTest {
 
         assertEquals(1, api.bankCalls)
     }
+
+    @Test
+    fun comingBackAfterTheFirstOpeningFailedAsksAgain() = runTest {
+        api.offline = true
+
+        val viewModel = BanksViewModel(repository(), clock)
+
+        collecting(viewModel.state)
+        api.offline = false
+        viewModel.onAppear()
+
+        assertEquals(2, api.bankCalls)
+        assertTrue(viewModel.state.value.content is BanksContent.Banks)
+
+        viewModel.onAppear()
+
+        assertEquals(2, api.bankCalls)
+    }
 }

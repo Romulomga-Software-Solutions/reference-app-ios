@@ -24,6 +24,7 @@ import com.romulomga.referenceapp.designsystem.NoticeEffect
 import com.romulomga.referenceapp.designsystem.message
 import com.romulomga.referenceapp.domain.banks.Bank
 import com.romulomga.referenceapp.domain.server.ServerFailure
+import io.github.romulomga.corekit.compose.effects.TrackAppearance
 import io.github.romulomga.dskit.DSEmptyState
 import io.github.romulomga.dskit.DSErrorState
 import io.github.romulomga.dskit.DSListItem
@@ -44,6 +45,8 @@ fun BanksRoute(viewModel: BanksViewModel) {
     val snackbar = remember { SnackbarHostState() }
 
     NoticeEffect(state.notice, snackbar, viewModel::noticeShown)
+
+    TrackAppearance { viewModel.onAppear() }
 
     BanksScreen(
         state = state,

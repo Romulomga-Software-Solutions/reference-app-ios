@@ -103,12 +103,25 @@ class HolidaysViewModelTest {
     }
 
     @Test
-    fun comingBackToTheScreenAsksOnlyWhatFailed() = runTest {
-        val viewModel = viewModel()
-        val screen = collecting(viewModel.state)
+    fun comingBackAfterAFailureAsksAgain() = runTest {
+        api.offline = true
 
-        screen.cancel()
+        val viewModel = viewModel()
+
         collecting(viewModel.state)
+        api.offline = false
+        viewModel.onAppear()
+
+        assertEquals(listOf(2026, 2026), api.holidayCalls)
+        assertTrue(viewModel.state.value.content is HolidaysContent.Holidays)
+    }
+
+    @Test
+    fun comingBackToALoadedYearAsksNothing() = runTest {
+        val viewModel = viewModel()
+
+        collecting(viewModel.state)
+        viewModel.onAppear()
 
         assertEquals(listOf(2026), api.holidayCalls)
     }

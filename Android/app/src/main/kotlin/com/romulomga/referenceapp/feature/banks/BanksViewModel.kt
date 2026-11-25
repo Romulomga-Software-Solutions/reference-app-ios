@@ -83,6 +83,9 @@ class BanksViewModel @Inject constructor(private val repository: BanksRepository
         .onStart { repository.syncIfStale() }
         .stateInScreen(viewModelScope, BanksUiState())
 
+    /** Cada volta à tela (`TrackAppearance`): um sync só se a cópia passou de um dia, ou se nunca veio. */
+    fun onAppear() = repository.syncIfStale()
+
     fun search(query: String) {
         search.value = query
     }

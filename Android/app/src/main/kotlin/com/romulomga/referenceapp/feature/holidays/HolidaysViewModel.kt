@@ -70,6 +70,12 @@ class HolidaysViewModel @Inject constructor(private val repository: HolidaysRepo
         HolidaysUiState(year = year, content = content(holidays), isRetrying = retrying, notice = notice)
     }.onStart { repository.load(year.value) }.stateInScreen(viewModelScope, HolidaysUiState(year.value))
 
+    /**
+     * Cada volta à tela (`TrackAppearance`): a carga idempotente do ano, que só pede de novo o que falhou. A volta antes
+     * de o estado parar de coletar (5 s) não passa pelo `onStart`.
+     */
+    fun onAppear() = repository.load(year.value)
+
     fun showPreviousYear() = show(year.value - 1)
 
     fun showNextYear() = show(year.value + 1)
