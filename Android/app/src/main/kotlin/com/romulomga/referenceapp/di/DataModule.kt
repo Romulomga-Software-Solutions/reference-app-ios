@@ -26,6 +26,7 @@ import io.github.romulomga.corekit.cache.SessionCaches
 import io.github.romulomga.corekit.network.AndroidNetworkMonitor
 import io.github.romulomga.corekit.network.ConnectivityInterceptor
 import io.github.romulomga.corekit.network.NetworkMonitor
+import io.github.romulomga.corekit.network.offlineWhen
 import io.github.romulomga.corekit.sync.SyncEngine
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
@@ -51,11 +52,14 @@ object DataModule {
     @Provides
     fun storeFiles(@ApplicationContext context: Context): StoreFiles = StoreFiles(context.getDatabasePath(AppDatabase.NAME))
 
-    /** O `--offline` (debug) troca a rede do aparelho por "sem rede": as buscas e o sync veem o mesmo. */
+    /**
+     * O `offline` (debug) troca a rede do aparelho por "sem rede": as buscas e o sync veem o mesmo. A flag é lida a cada
+     * pergunta, porque o monitor nasce na injeção, antes de a `MainActivity` ler a intent.
+     */
     @Provides
     @Singleton
     fun networkMonitor(@ApplicationContext context: Context, options: LaunchOptions): NetworkMonitor =
-        LaunchNetworkMonitor(AndroidNetworkMonitor(context), options)
+        AndroidNetworkMonitor(context).offlineWhen { options.offline }
 
     @Provides
     @Singleton

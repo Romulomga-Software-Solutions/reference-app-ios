@@ -2,11 +2,8 @@ package com.romulomga.referenceapp.di
 
 import android.content.Intent
 import com.romulomga.referenceapp.BuildConfig
-import io.github.romulomga.corekit.network.NetworkMonitor
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
 
 /**
  * Os argumentos de depuração (as flags de launch do iOS), lidos uma vez dos extras da intent de abertura e só aqui:
@@ -47,11 +44,4 @@ class LaunchOptions @Inject constructor() {
 
         const val SLOW_STORE_OPEN_MILLIS = 3_000L
     }
-}
-
-/** A rede do aparelho, ou nenhuma com o `offline`. */
-class LaunchNetworkMonitor(private val device: NetworkMonitor, private val options: LaunchOptions) : NetworkMonitor {
-    override fun isOnline(): Boolean = !options.offline && device.isOnline()
-
-    override val isOnlineUpdates: Flow<Boolean> = device.isOnlineUpdates.map { it && !options.offline }
 }
