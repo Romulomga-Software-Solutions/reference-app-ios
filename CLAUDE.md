@@ -13,6 +13,20 @@ App de exemplo do padrão.
 base e o que muda, arquitetura e bibliotecas, monetização, backend e dados, permissões e segundo plano, distribuição,
 o que fica fora da v1. -->
 
+## Esqueleto Android: decisões da entrevista (2026-11-25)
+
+- **Escopo:** gêmeo completo do esqueleto iOS, em `Android/`: Itens offline (Room), Feriados online, Bancos meio a meio
+  (sync do CoreKit-Android com WorkManager), Ajustes com a chave de estatísticas, tela de recuperação do banco e
+  analytics pelo CoreKit-Android com Firebase de exemplo.
+- **minSdk 26** (o do DSKit-Android); cada app sobe o seu se precisar.
+- **Módulos:** `:app` com pacotes (`app/`, `feature/`, `domain/`, `data/`, `designsystem/`, `core/`, `di/`) e o
+  `:benchmarks` à parte. Módulos por feature só com gatilho medido (proposta NiA, item 14).
+- **Itens da proposta Now in Android que nascem no esqueleto:** 1 (convention plugins em `build-logic/`, por app),
+  2 (catálogo de versões), 3 (Roborazzi), 4 (baseline profile e `:benchmarks`), 5 (dublês à mão, sem mock),
+  6 (estado de tela por `stateInScreen`), 7 (`Navigator` do CoreKit-Android), 8 (Hilt pelo plugin), 9 (Android Lint
+  com avisos como erro). **Sem CI por enquanto** (o dono ainda não tem): as tarefas rodam locais.
+- CoreKit-Android e DSKit-Android entram como submódulos numa tag, por `includeBuild`, como no Homer.
+
 ## Flags de launch (Debug, lidas só em `App/DependencyContainer/DependencyContainer+Launch.swift`)
 
 - `--uitests`: container de preview (banco em memória, ajustes limpos, sem analytics).
