@@ -103,8 +103,9 @@ Extras da intent de abertura, ignorados fora do debug:
   rodou com as mesmas entradas, não é sinal de que pulou a comparação.
 - **Android, variantes do baseline profile:** `nonMinifiedRelease` e `benchmarkRelease` têm o pacote
   `com.romulomga.referenceapp.benchmark` (o convention plugin põe o sufixo no `finalizeDsl`, depois do plugin do
-  androidx criar os tipos copiando o release). Com o `google-services.json` em `Android/app/`, o plugin do Google
-  falha nessas variantes até o pacote `.benchmark` entrar no projeto do Firebase. Aparelho de teste: instale só os
+  androidx criar os tipos copiando o release). Com o `google-services.json` em `Android/app/`, o plugin do Google deve
+  falhar nessas variantes até o pacote `.benchmark` entrar no projeto do Firebase (não conferido: o esqueleto roda sem
+  o arquivo). Aparelho de teste: instale só os
   pacotes `com.romulomga.referenceapp*` e desinstale no fim.
 - **Android, perfil:** o `baseline-prof.txt` do git é o que vai à loja (`automaticGenerationDuringBuild = false`).
   Mudou uma aba ou a abertura: regenere no aparelho e commite o arquivo; o `BuildFilesTest` falha se uma aba ficar

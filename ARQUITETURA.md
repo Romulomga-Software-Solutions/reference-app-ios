@@ -208,10 +208,11 @@ não guarda a lista "dela": lê o store, que entrega modelos de negócio (`Item`
   memória com falha injetável. O analytics é o `AnalyticsClient` do CoreKit (`Analytics.shared` no app, `RecordingAnalyticsClient` nos testes).
 - **Outro processo gravando** (widget, App Intent): escute também `.NSPersistentStoreRemoteChange` no store.
 - **Dado de servidor:** ver "Os três jeitos de um assunto", logo abaixo. O banco desta seção é o jeito offline.
-- **Android:** o mesmo desenho em `Flow`: o Room entrega o fluxo, `values(read) =
-  snapshot.map(read).distinctUntilChanged()`, a ViewModel monta `values(::read).onStart { load() }` com
-  `stateInScreen`, mais o `load` idempotente no `TrackAppearance` (a volta à tela). Nada de `LaunchedOnce` nem carga
-  em `LaunchedEffect` da tela.
+- **Android:** o mesmo desenho em `Flow`: o DAO do Room entrega o fluxo (`observeAll()`), o repositório o converte
+  para o modelo de negócio (`ItemsRepository.items`, com `distinctUntilChanged`), e a ViewModel o combina com o que é
+  dela (aviso, trava) por `stateInScreen`. Num assunto com carga, a carga idempotente vai no `onStart` do fluxo e na
+  volta à tela (`TrackAppearance { viewModel.onAppear() }`). Nada de `LaunchedOnce` nem carga em `LaunchedEffect` da
+  tela. Diferença de plataforma: o Room já avisa a cada gravação da tabela, então não há o `StoreSubject` do iOS.
 - **Sem sinal manual de "mudou"** (`NotificationCenter`, closure, contador à mão): a tela vê a gravação pelo fluxo.
 
 ## Os três jeitos de um assunto
@@ -688,10 +689,10 @@ primeiro `SingleFlight` do esqueleto é o "Tentar de novo" de Feriados e Bancos 
 | Folha ou cover | a `presentation` da rota; a tela chama `navigate(to:)` sem `type:` | a entrada |
 | Deep link | `init?(url:)` do `Destination` + teste em `Tests/Navigation/DestinationTests.swift`; o esquema em `CFBundleURLTypes` do `project.yml` | `navigation/` |
 | Subview de uma tela só | `private` no arquivo da View da tela: um arquivo de View por tela, mesmo que fique grande | composable `private` no arquivo da tela |
-| View usada por duas telas | `DesignSystem/Components/<Nome>.swift`, recebendo valores e closures | `designsystem/components/` |
-| Ícone (SF Symbol) | um nome por significado em `DesignSystem/Symbol.swift` e em `Symbol.all` | `designsystem/` |
-| Aviso comum, modificador | `DesignSystem/` (`Notices.swift`), só se a extensão se justificar (ver Extensões); de todo app, no DSKit | `designsystem/` |
-| Aviso de uma tela | `notice` na ViewModel + `.dsToast($viewModel.notice)` na View | `StateFlow` da ViewModel |
+| View usada por duas telas | `DesignSystem/Components/<Nome>.swift`, recebendo valores e closures | `designsystem/` (o esqueleto ainda não tem uma), recebendo valores e callbacks |
+| Ícone (SF Symbol) | um nome por significado em `DesignSystem/Symbol.swift` e em `Symbol.all` | um nome por significado em `designsystem/AppIcons.kt` (do `DSIcons`, ou o caminho do Material Symbols desenhado ali) |
+| Aviso comum, modificador | `DesignSystem/` (`Notices.swift`), só se a extensão se justificar (ver Extensões); de todo app, no DSKit | `designsystem/Notice.kt` (`Notices`) |
+| Aviso de uma tela | `notice` na ViewModel + `.dsToast($viewModel.notice)` na View | `notice` no `XUiState` + `NoticeEffect(state.notice, snackbar, viewModel::noticeShown)` na `XRoute` |
 | Texto fixo | literal na View; o catalog traduz | `strings.xml` |
 | Texto que depende de decisão | `LocalizedStringResource` na ViewModel, testado ali | `StringRes` na ViewModel |
 | Plural | "Vary by Plural" no catalog | `plurals` |
@@ -700,16 +701,16 @@ primeiro `SingleFlight` do esqueleto é o "Tentar de novo" de Feriados e Bancos 
 | Extensão de um tipo do sistema | junto de quem usa; de dois ou mais, na pasta que combina com ela | idem |
 | Escrita ou busca no banco | `Data/<Assunto>/Store+<Assunto>.swift`, recebendo e devolvendo modelos de negócio e dizendo se deu certo (declarada na classe se o mock a sobrescreve); `@Model` novo que a tela lê entra no `StoreSubject` do assunto, com o teste que grava cada tipo | `data/<assunto>/` |
 | Campo novo no banco | congela a versão atual (cópia dos modelos dentro dela), cria a seguinte + estágio no `MigrationPlan`, aponta `CurrentSchema` para ela e testa a migração em disco (`Tests/Data/Store/MigrationTests.swift`); nunca editar uma versão publicada. Um estágio `.custom` que transforma dados exige antes a abertura do banco fora do `init` do `App`, medida num aparelho lento com um banco grande (decisão 31) | migração do Room |
-| Dados novos numa tela | campo novo no modelo de negócio (e no `@Model`, com nova versão do schema), lido pela ViewModel; `…Row` só se a tela precisar de outro formato | no `read` do `values` |
+| Dados novos numa tela | campo novo no modelo de negócio (e no `@Model`, com nova versão do schema), lido pela ViewModel; `…Row` só se a tela precisar de outro formato | campo no modelo de negócio e na `@Entity` (com migração do Room), convertido no repositório |
 | Assunto online (dado do servidor, em memória) | `Data/<Assunto>/<Assunto>Repository.swift` sobre `KeyedResource`/`PagedResource`, `SessionCache`, `sessionCaches.keep(...)` no container; `mapError: ServerFailure.map` (ver "Os três jeitos") | `data/<x>/`, `SnapshotCache`, `@IntoSet` |
 | Assunto meio a meio (servidor + banco) | `@Model` no schema; `Data/<Assunto>/Store+<Assunto>.swift` (leituras e o `apply` num save), `<Assunto>Sync.swift` (`SyncSubject`) e `<Assunto>Repository.swift` (banco + `SyncStatus` para a tela); o `SyncEngine` no container; gravação local com `queue(_:)` no mesmo save e `pushPending()` | `data/<x>/` + módulo `sync`, Worker do app |
 | Endereço da API, resposta de exemplo | `Data/Network/BrasilAPI.swift` (e o `SampleNetwork` em `#if DEBUG`) | `data/network/` |
 | Segundo plano | `BackgroundSync.register` no `startSync` (`+Server`) + as duas chaves no `project.yml` | `SyncWork` + Worker do app |
 | Serviço do sistema ou de terceiros | `Services/<Assunto>/`, com protocolo só se houver troca real (dublê em teste, SDK), ligado no `DependencyContainer` | `core/<assunto>/`, ligado em `di/` |
 | Dependência nova de uma tela | o `resolve` (ou o `screen` da rota da feature) passa ao `init` da ViewModel o que o container já tem; raiz nova entra no `init` do container e nas duas fábricas | `@Inject` no construtor da ViewModel |
-| Flag de launch de debug | `LaunchOptions`, lida só em `DependencyContainer+Launch.swift`, e anotada no `CLAUDE.md` do projeto; app com onboarding ou bloqueio acrescenta `--skip-onboarding` e `--skip-lock` | lida só em `di/` |
-| Evento de analytics | um caso na lista fechada `AppEvent` (nunca dado que identifique alguém) | o mesmo catálogo |
-| Tela no analytics | nada: chega pelo `routeName` da rota | idem |
+| Flag de launch de debug | `LaunchOptions`, lida só em `DependencyContainer+Launch.swift`, e anotada no `CLAUDE.md` do projeto; app com onboarding ou bloqueio acrescenta `--skip-onboarding` e `--skip-lock` | extra da intent em `di/LaunchOptions.kt`, ignorado fora do debug, e anotado no `CLAUDE.md` |
+| Evento de analytics | um caso na lista fechada `AppEvent` (nunca dado que identifique alguém) | um caso em `core/analytics/AppEvent.kt` |
+| Tela no analytics | nada: chega pelo `routeName` da rota | o nome da chave em `app/ScreenNames.kt` (a casca relata; o `ScreenNamesTest` confere que toda chave tem nome) |
 | Outro serviço de analytics (Mixpanel…) | um motor a mais em `Analytics.start(engines:)` no `+Live`; se o CoreKit não tem o motor, ele entra no CoreKit | `CompositeAnalyticsSink` |
 | Teste de ViewModel | o mesmo caminho da tela, em `Tests/Features/` (`<Tela>ViewModelTests.swift`); ajuda de um teste só fica `private` nele, e `Mocks/` guarda só dublês | `test/.../feature/<x>/<tela>/<Tela>ViewModelTest.kt`, com o `MainDispatcherRule` do `corekit-testing` |
 | Dublê de teste | `Tests/Mocks/` | `test/.../support/`: `Fake…` (responde o que o teste manda) ou `Memory…` (guarda estado, como os DAOs em memória); nunca biblioteca de mock |

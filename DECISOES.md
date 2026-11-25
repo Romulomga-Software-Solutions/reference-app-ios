@@ -636,7 +636,8 @@ Uma auditoria por leitura (sem build) apontou bugs e custos do molde. Conferido 
   Medições: `StartupBenchmark` (abertura a frio em `None`, `Partial(Disable)`, `Partial(Require)` e `Full`) e
   `TabSwitchBenchmark` (`FrameTimingMetric` na primeira troca para cada aba, num processo novo). O perfil gerado fica
   no git em `app/src/release/generated/baselineProfiles/` (`baseline-prof.txt` com 23.779 regras, 1.082 do pacote do
-  app; `startup-prof.txt` com 16.269), e o APK de release leva `assets/dexopt/baseline.prof`. A regra "versão de loja
+  app; `startup-prof.txt` com 16.269), e o APK de release leva `assets/dexopt/baseline.prof` (9.437 bytes antes, só o
+  das bibliotecas; 11.984 depois). A regra "versão de loja
   sem perfil" entrou no `BuildFilesTest`.
 - **Medido** no Moto G15 do dono (Android 15, API 35, build `VVTAS35.51-158-2`), 25/11/2026, 10 iterações por modo,
   variante `benchmarkRelease`, com rede real e banco vazio:
@@ -644,8 +645,8 @@ Uma auditoria por leitura (sem build) apontou bugs e custos do molde. Conferido 
   | Abertura a frio (TTID, ms) | mínimo | mediana | máximo |
   |---|---|---|---|
   | `None` (sem compilação) | 818 | 843 | 861 |
-  | `Partial(Disable)` (só os perfis das bibliotecas) | 787 | 811 | 821 |
-  | `Partial(Require)` (com o perfil do app, o que a loja instala) | 602 | **624** | 807 |
+  | `Partial(Disable)` (sem perfil, compilado por uma volta de aquecimento) | 787 | 811 | 821 |
+  | `Partial(Require)` (com o perfil: o do app e o das bibliotecas, o que a loja instala) | 602 | **624** | 807 |
   | `Full` (tudo compilado) | 674 | 692 | 722 |
 
   | Troca de aba (Feriados, Bancos, Ajustes, Itens), quadros | P50 | P90 | P95 | P99 |
@@ -655,7 +656,9 @@ Uma auditoria por leitura (sem build) apontou bugs e custos do molde. Conferido 
   | atraso do quadro, sem perfil, ms | −2,5 | 7,6 | 36,8 | 128,6 |
   | atraso do quadro, com perfil, ms | −4,0 | 3,2 | 6,0 | 42,0 |
 
-  Leitura: o perfil tira cerca de 26 % da abertura (843 → 624 ms na mediana) e fica abaixo do `Full`, porque o
+  Leitura: o perfil tira cerca de 26 % da abertura (843 → 624 ms na mediana). É o ganho do perfil inteiro, o gerado
+  aqui mais o das bibliotecas (o Compose traz o seu), que vão juntos no `baseline.prof`; o ganho só do gerado não foi
+  medido (seria rodar o `Require` sem os dois arquivos). O perfil fica abaixo do `Full`, porque o
   startup profile ordena o DEX e o `Full` carrega mais código compilado. Na troca de aba, os quadros lentos caem de
   verdade (P95 de 36,8 ms para 6,0 ms de atraso; P99 de 128,6 para 42,0). O TTFD não foi medido: o app não chama
   `reportFullyDrawn`. Os números são do esqueleto (pequeno); o ganho num app de verdade se mede nele.
