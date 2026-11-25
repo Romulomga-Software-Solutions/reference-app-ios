@@ -65,14 +65,20 @@ private suspend fun Call.body(): String = suspendCancellableCoroutine { continua
                 continuation.resumeWithException(e)
             }
 
+            // A leitura do corpo também falha (a conexão caiu no meio): sem o `try`, a continuação nunca voltaria e a
+            // busca ficaria pendurada, com o "Tentar de novo" esperando por ela.
             override fun onResponse(call: Call, response: Response) {
-                response.use {
-                    if (it.isSuccessful) {
-                        continuation.resumeWith(Result.success(it.body.string()))
-                    } else {
-                        continuation.resumeWithException(ServerResponseException(it.code))
-                    }
+                val body = try {
+                    response.use { if (it.isSuccessful) it.body.string() else throw ServerResponseException(it.code) }
+                } catch (error: IOException) {
+                    continuation.resumeWithException(error)
+                    return
+                } catch (error: ServerResponseException) {
+                    continuation.resumeWithException(error)
+                    return
                 }
+
+                continuation.resumeWith(Result.success(body))
             }
         }
     )

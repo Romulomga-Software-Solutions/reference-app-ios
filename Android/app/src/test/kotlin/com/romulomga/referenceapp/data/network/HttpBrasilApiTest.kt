@@ -1,11 +1,14 @@
 package com.romulomga.referenceapp.data.network
 
+import java.io.IOException
 import kotlinx.coroutines.test.runTest
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
+import mockwebserver3.SocketEffect
 import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
@@ -49,6 +52,24 @@ class HttpBrasilApiTest {
             fail("expected the server's failure")
         } catch (error: ServerResponseException) {
             assertEquals(503, error.code)
+        }
+    }
+
+    /** A conexão cai no meio do corpo: a busca termina com a falha, nunca fica pendurada. */
+    @Test
+    fun aBodyCutInTheMiddleFails() = runTest {
+        server.enqueue(
+            MockResponse.Builder()
+                .body("[" + "{\"ispb\":\"1\",\"name\":\"X\"},".repeat(2_000) + "]")
+                .onResponseBody(SocketEffect.ShutdownConnection)
+                .build()
+        )
+
+        try {
+            api.banks()
+            fail("expected the cut body to fail")
+        } catch (error: IOException) {
+            assertNotNull(error)
         }
     }
 }
