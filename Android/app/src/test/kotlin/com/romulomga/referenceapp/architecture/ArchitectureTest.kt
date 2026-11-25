@@ -20,7 +20,8 @@ class ArchitectureTest {
     fun theSourcesFollowTheArchitecture() {
         assertTrue("o caminho das fontes está errado", SOURCES.resolve("app/MainActivity.kt").isFile)
 
-        val found = ArchitectureCheck.violations(SOURCES, rules(), forbiddenFolders = FORBIDDEN_FOLDERS) + spanningViolations(SOURCES)
+        val found = ArchitectureCheck.violations(SOURCES, rules(), forbiddenFolders = FORBIDDEN_FOLDERS) + spanningViolations(SOURCES) +
+            screensWithoutScreenshot(SOURCES, TESTS)
 
         assertEquals("\n" + found.joinToString("\n"), emptyList<String>(), found)
     }
@@ -47,6 +48,7 @@ class ArchitectureTest {
         assertTrue(files.count { it.startsWith("domain/") } >= 4)
         assertTrue(files.count { it.startsWith("designsystem/") } >= 3)
         assertTrue(ArchitectureCheck.entityTypeNames(SOURCES).size >= 4)
+        assertTrue(kotlinFiles(TESTS).count { it.endsWith("ScreenScreenshotTest.kt") } >= 7)
     }
 
     @Test
@@ -175,6 +177,34 @@ class ArchitectureTest {
         )
 
         assertEquals(listOf("data/y/YRepository.kt: session cache not in the SessionCaches set (@Binds @IntoSet in di/)"), found)
+    }
+
+    @Test
+    fun aScreenWithoutAScreenshotIsSeen() {
+        val found = planting(
+            { root -> screensWithoutScreenshot(root.resolve("main"), root.resolve("test"), pending = setOf("ZScreen")) },
+            mapOf(
+                "main/feature/x/XScreen.kt" to "@Composable\nfun XScreen(state: XUiState) {}",
+                "test/feature/x/XScreenScreenshotTest.kt" to "class XScreenScreenshotTest : ScreenshotTest()",
+                "main/feature/y/YScreen.kt" to "@Composable\nfun YRoute(viewModel: YViewModel) {}\n\n@Composable\nfun YScreen() {}",
+                "main/feature/z/ZScreen.kt" to "@Composable\nfun ZScreen() {}"
+            )
+        )
+
+        assertEquals(listOf("feature/y/YScreen.kt:5: screen without a screenshot test (YScreenScreenshotTest)"), found)
+    }
+
+    /** A lista de pendentes só diminui: uma tela que ganhou captura, ou que sumiu, sai dela. */
+    @Test
+    fun thePendingScreenshotsAreStillPending() {
+        val screens = screenNames(SOURCES)
+
+        for (name in PENDING_SCREENSHOTS) {
+            val path = screens[name]
+
+            assertTrue("$name is in PENDING_SCREENSHOTS but no feature/ declares it", path != null)
+            assertTrue("$name has its screenshot test: take it out of PENDING_SCREENSHOTS", !hasScreenshotTest(TESTS, path!!, name))
+        }
     }
 
     companion object {
@@ -480,7 +510,36 @@ class ArchitectureTest {
             Planted("test sleeps (wait for the condition or move the virtual clock)", "data/XTest.kt", "Thread.sleep(300)")
         )
 
+        /**
+         * As telas que ainda não têm `XScreenScreenshotTest`. Só diminui (o `thePendingScreenshotsAreStillPending`
+         * confere): tela nova nasce com a captura.
+         */
+        val PENDING_SCREENSHOTS: Set<String> = emptySet()
+
         // As regras que atravessam linhas, cada uma com a sua violação plantada acima.
+
+        private val SCREEN_FUNCTION = Regex("""^(?:internal\s+)?fun (\w+Screen)\(""")
+
+        /** Toda `fun XScreen(` de `feature/` → o arquivo onde mora e a linha. */
+        private fun screenDeclarations(sources: File): List<Triple<String, String, Int>> = kotlinFiles(sources)
+            .filter { it.startsWith("feature/") }
+            .flatMap { path ->
+                sources.resolve(path).readLines().withIndex().mapNotNull { (index, line) ->
+                    SCREEN_FUNCTION.find(line)?.let { Triple(it.groupValues[1], path, index + 1) }
+                }
+            }
+
+        private fun screenNames(sources: File): Map<String, String> = screenDeclarations(sources).associate { (name, path) -> name to path }
+
+        /** O espelho: `feature/items/list/ItemListScreen.kt` → `feature/items/list/ItemListScreenScreenshotTest.kt` nos testes. */
+        private fun hasScreenshotTest(tests: File, screenPath: String, name: String): Boolean =
+            tests.resolve(screenPath.substringBeforeLast('/') + "/${name}ScreenshotTest.kt").isFile
+
+        /** Toda tela de `feature/` tem captura (claro, escuro, fonte a 200 %, com o ATF), ou está em [PENDING_SCREENSHOTS]. */
+        fun screensWithoutScreenshot(sources: File, tests: File, pending: Set<String> = PENDING_SCREENSHOTS): List<String> =
+            screenDeclarations(sources)
+                .filter { (name, path) -> name !in pending && !hasScreenshotTest(tests, path, name) }
+                .map { (name, path, line) -> "$path:$line: screen without a screenshot test (${name}ScreenshotTest)" }
 
         fun spanningViolations(root: File): List<String> =
             screensWithoutViewModel(root) + viewModelsWithoutRoute(root) + retriesOutsideAFlight(root) + loadsInsideTheFlow(root) +
