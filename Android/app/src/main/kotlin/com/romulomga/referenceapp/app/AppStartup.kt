@@ -6,6 +6,7 @@ import com.romulomga.referenceapp.data.banks.BanksEngine
 import com.romulomga.referenceapp.data.store.StoreLauncher
 import com.romulomga.referenceapp.di.LaunchOptions
 import com.romulomga.referenceapp.di.SampleData
+import dagger.Lazy
 import io.github.romulomga.corekit.analytics.AnalyticsSink
 import io.github.romulomga.corekit.network.NetworkMonitor
 import io.github.romulomga.corekit.sync.SyncWork
@@ -21,7 +22,8 @@ import kotlinx.coroutines.launch
 class AppStartup @Inject constructor(
     private val analytics: AnalyticsSink,
     private val launcher: StoreLauncher,
-    private val engine: BanksEngine,
+    // Preguiçoso: o motor lê o estado do sync no banco ao nascer, e um banco que não abre não pode derrubar o processo.
+    private val engine: Lazy<BanksEngine>,
     private val monitor: NetworkMonitor,
     private val options: LaunchOptions,
     private val sampleData: SampleData,
@@ -35,7 +37,7 @@ class AppStartup @Inject constructor(
         SyncWork.enqueuePeriodic(context, BanksSyncWorker::class.java, BanksSyncWorker.NAME)
 
         // Os bancos sincronizam de novo toda vez que a rede volta; abrir e puxar a tela são da tela.
-        scope.launch { if (launcher.ready()) engine.follow(monitor.isOnlineUpdates) }
+        scope.launch { if (launcher.ready()) engine.get().follow(monitor.isOnlineUpdates) }
     }
 
     /** A `MainActivity`, com as flags já lidas: só a primeira chamada abre o banco. */
