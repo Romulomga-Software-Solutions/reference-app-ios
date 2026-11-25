@@ -2,6 +2,7 @@ package com.romulomga.referenceapp.buildlogic
 
 import com.android.build.api.dsl.ApplicationExtension
 import com.android.build.api.dsl.LibraryExtension
+import com.android.build.api.dsl.TestExtension
 import org.gradle.api.JavaVersion
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.configure
@@ -46,6 +47,26 @@ internal fun Project.configureLibrary(extension: LibraryExtension) {
 
         testOptions {
             unitTests.isIncludeAndroidResources = true
+        }
+    }
+
+    configureKotlin()
+}
+
+/** O módulo de teste (`com.android.test`, o `:benchmarks`): roda num aparelho, sem teste de unidade. */
+internal fun Project.configureTest(extension: TestExtension) {
+    extension.apply {
+        compileSdk = libs.intVersion("compileSdk")
+
+        defaultConfig {
+            minSdk = libs.intVersion("minSdk")
+            targetSdk = libs.intVersion("targetSdk")
+            testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        }
+
+        compileOptions {
+            sourceCompatibility = javaVersion()
+            targetCompatibility = javaVersion()
         }
     }
 

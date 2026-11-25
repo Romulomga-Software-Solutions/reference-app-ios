@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.referenceapp.ktlint)
     alias(libs.plugins.referenceapp.lint)
     alias(libs.plugins.referenceapp.roborazzi)
+    alias(libs.plugins.referenceapp.baselineprofile)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.room)
 }
@@ -50,6 +51,9 @@ room {
 }
 
 dependencies {
+    // Os geradores do perfil (abertura e cada aba) moram no `:benchmarks`.
+    baselineProfile(project(":benchmarks"))
+
     implementation(libs.dskit.components)
     implementation(libs.dskit.seed)
     lintChecks(libs.dskit.lint)

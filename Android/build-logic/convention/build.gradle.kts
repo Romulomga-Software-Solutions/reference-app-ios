@@ -14,6 +14,7 @@ dependencies {
     compileOnly(libs.compose.gradlePlugin)
     compileOnly(libs.ksp.gradlePlugin)
     compileOnly(libs.roborazzi.gradlePlugin)
+    compileOnly(libs.baselineprofile.gradlePlugin)
 }
 
 tasks {
@@ -33,6 +34,11 @@ gradlePlugin {
         register("androidLibrary") {
             id = libs.plugins.referenceapp.android.library.get().pluginId
             implementationClass = "AndroidLibraryConventionPlugin"
+        }
+
+        register("androidTest") {
+            id = libs.plugins.referenceapp.android.test.get().pluginId
+            implementationClass = "AndroidTestConventionPlugin"
         }
 
         register("jvmLibrary") {
@@ -63,6 +69,11 @@ gradlePlugin {
         register("roborazzi") {
             id = libs.plugins.referenceapp.roborazzi.get().pluginId
             implementationClass = "RoborazziConventionPlugin"
+        }
+
+        register("baselineprofile") {
+            id = libs.plugins.referenceapp.baselineprofile.get().pluginId
+            implementationClass = "BaselineProfileConventionPlugin"
         }
     }
 }
