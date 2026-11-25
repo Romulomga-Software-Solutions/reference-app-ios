@@ -29,8 +29,7 @@ class StartupBenchmark {
     fun startupWithoutCompilation() = startup(CompilationMode.None())
 
     @Test
-    fun startupWarmupOnly() =
-        startup(CompilationMode.Partial(baselineProfileMode = BaselineProfileMode.Disable, warmupIterations = 1))
+    fun startupWarmupOnly() = startup(CompilationMode.Partial(baselineProfileMode = BaselineProfileMode.Disable, warmupIterations = 1))
 
     @Test
     fun startupWithProfile() = startup(CompilationMode.Partial(baselineProfileMode = BaselineProfileMode.Require))
