@@ -1377,7 +1377,7 @@
 			repositoryURL = "https://github.com/Romulomga/CoreKit";
 			requirement = {
 				kind = upToNextMinorVersion;
-				minimumVersion = 0.1.23;
+				minimumVersion = 0.1.25;
 			};
 		};
 		1790C9D4B8D28089FC9BD083 /* XCRemoteSwiftPackageReference "DSKit" */ = {

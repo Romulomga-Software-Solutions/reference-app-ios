@@ -19,7 +19,7 @@ extension DependencyContainer {
     /// never gets here: the root shows the recovery screen and nothing is created in its place (CoreKit never deletes
     /// the file).
     static func live(modelContainer: ModelContainer, settings: AppSettings, options: LaunchOptions) -> DependencyContainer {
-        let monitor: any NetworkMonitoring = options.offline ? OfflineMonitor() : NetworkMonitor()
+        let monitor: any NetworkMonitoring = options.offline ? OfflineNetworkMonitor() : NetworkMonitor()
         monitor.start()
 
         let container = DependencyContainer(

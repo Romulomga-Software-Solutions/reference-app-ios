@@ -39,18 +39,3 @@ enum Connectivity {
         return stream
     }
 }
-
-/// `--offline`: no network, ever, for the requests and for the sync.
-struct OfflineMonitor: NetworkMonitoring {
-    var isConnected: Bool { false }
-
-    var connectionType: ConnectionType { .unknown }
-
-    func start() {}
-
-    func stop() {}
-
-    func requireConnection() throws {
-        throw NetworkMonitorError.notConnected
-    }
-}

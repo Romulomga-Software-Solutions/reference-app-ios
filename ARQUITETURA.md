@@ -81,7 +81,7 @@ App/
 └── DependencyContainer/
     ├── DependencyContainer.swift          o núcleo: as raízes e o init que as liga, sem ligar nada
     ├── DependencyContainer+Live.swift     o app de verdade
-    ├── DependencyContainer+Server.swift   o lado do servidor: startSync, Connectivity, OfflineMonitor
+    ├── DependencyContainer+Server.swift   o lado do servidor: startSync, Connectivity
     ├── DependencyContainer+Preview.swift  o app de mentira, idêntico no formato (#if DEBUG)
     └── DependencyContainer+Launch.swift   LaunchOptions, AppLauncher e AppLaunch
 ```
@@ -118,7 +118,7 @@ RootView
   (`live(modelContainer:settings:options:)`). Banco que não abre nem chega aqui: nada é apagado nem recriado. É o único lugar que liga SDK e
   recurso real do aparelho. Com assunto de rede, monta também o monitor e o `NetworkService` e chama `startSync`.
 - **`+Server`**: o que os assuntos online e meio a meio pedem além do `init`: `startSync` (o motor segue a rede),
-  `registerBackgroundSync` (o segundo plano, chamado pelo `AppLauncher` antes de o banco abrir), `Connectivity` (o monitor como fluxo) e o `OfflineMonitor` do `--offline`. App só
+  `registerBackgroundSync` (o segundo plano, chamado pelo `AppLauncher` antes de o banco abrir), `Connectivity` (o monitor como fluxo) e o `OfflineNetworkMonitor` do CoreKit no `--offline`. App só
   offline apaga o arquivo.
 - **`+Preview`**: a mesma classe, com banco em memória, ajustes num domínio separado e limpo (`"preview"`),
   `NoopAnalyticsClient()` e, se pedido, dados de exemplo. Serve aos `#Preview`, ao `--uitests` e ao app hospedando
