@@ -13,7 +13,6 @@ import com.romulomga.referenceapp.data.store.StoreLauncher
 import com.romulomga.referenceapp.designsystem.AppTheme
 import com.romulomga.referenceapp.di.LaunchOptions
 import dagger.hilt.android.AndroidEntryPoint
-import io.github.romulomga.corekit.analytics.AnalyticsSink
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -23,8 +22,6 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var startup: AppStartup
 
     @Inject lateinit var launcher: StoreLauncher
-
-    @Inject lateinit var analytics: AnalyticsSink
 
     /** O deep link a abrir, guardado até as abas existirem (o banco pode estar abrindo). */
     private var link by mutableStateOf<String?>(null)
@@ -43,7 +40,7 @@ class MainActivity : ComponentActivity() {
             val launch by launcher.state.collectAsStateWithLifecycle()
 
             AppTheme {
-                AppRoot(launch = launch, analytics = analytics, link = link, onLinkConsumed = { link = null })
+                AppRoot(launch = launch, link = link, onLinkConsumed = { link = null })
             }
         }
     }
