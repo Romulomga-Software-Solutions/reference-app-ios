@@ -7,9 +7,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * O build segue a proposta Now in Android (itens 1 e 2): a configuração mora nos convention plugins de
- * `build-logic/convention`, e toda versão no `gradle/libs.versions.toml`. Lê os `*.gradle.kts` do projeto (os
- * submódulos e as pastas geradas ficam de fora: são de outro repositório).
+ * O build segue a proposta Now in Android (itens 1, 2 e 4): a configuração mora nos convention plugins de
+ * `build-logic/convention`, toda versão no `gradle/libs.versions.toml`, e a versão de loja leva o baseline profile
+ * gerado. Lê os `*.gradle.kts` do projeto (os submódulos e as pastas geradas ficam de fora: são de outro repositório).
  */
 class BuildFilesTest {
     @Test
@@ -61,6 +61,48 @@ class BuildFilesTest {
         )
     }
 
+    @Test
+    fun theStoreBuildHasItsProfile() {
+        assertTrue("as abas não foram lidas", tabs(ROOT).size >= 4)
+
+        val found = profileViolations(ROOT)
+
+        assertEquals("\n" + found.joinToString("\n"), emptyList<String>(), found)
+    }
+
+    @Test
+    fun aStoreBuildWithoutAProfileIsSeen() {
+        val missing = planting(PROFILE_PROJECT, ::profileViolations)
+        val foreign = planting(PROFILE_PROJECT + (PROFILE to "HSPLandroidx/compose/runtime/Composer;->start()V"), ::profileViolations)
+
+        assertEquals(listOf("$PROFILE: store build without a baseline profile (./gradlew :app:generateReleaseBaselineProfile)"), missing)
+        assertEquals(listOf("$PROFILE: the baseline profile has no rule of the app (Lcom/romulomga/referenceapp/)"), foreign)
+    }
+
+    @Test
+    fun aTabWithoutAGeneratorIsSeen() {
+        val found = planting(
+            PROFILE_PROJECT + mapOf(
+                PROFILE to APP_RULE,
+                TABS to
+                    "enum class TopLevelDestination {\n    ITEMS(ItemListKey, R.string.tab_items, { x }),\n    NEW_TAB(NewKey, R.string.x, { x });\n}"
+            ),
+            ::profileViolations
+        )
+
+        assertEquals(listOf("$TABS:3: tab without a baseline profile generator (NewTabBaselineProfile in benchmarks/)"), found)
+    }
+
+    @Test
+    fun aStartupWithoutItsGeneratorIsSeen() {
+        val found = planting(
+            PROFILE_PROJECT + mapOf(PROFILE to APP_RULE, "$GENERATORS/StartupBaselineProfile.kt" to "rule.collect(PACKAGE) { openApp() }"),
+            ::profileViolations
+        )
+
+        assertEquals(listOf("benchmarks/: no startup profile generator (includeInStartupProfile = true)"), found)
+    }
+
     /** O que o padrão escreve passa: o plugin pelo catálogo, a configuração que é só do app. */
     @Test
     fun theAllowedFormsPass() {
@@ -94,6 +136,62 @@ class BuildFilesTest {
         private const val SETTING = "build setting outside the convention plugins"
 
         private const val VERSION = "version outside the catalog"
+
+        /** O perfil que o plugin `androidx.baselineprofile` gera para o release, e que vai ao git. */
+        const val PROFILE = "app/src/release/generated/baselineProfiles/baseline-prof.txt"
+
+        const val TABS = "app/src/main/kotlin/com/romulomga/referenceapp/app/TopLevelDestination.kt"
+
+        private const val GENERATORS = "benchmarks/src/main/kotlin/com/romulomga/referenceapp/benchmarks/baselineprofile"
+
+        private const val APP_RULE = "HSPLcom/romulomga/referenceapp/app/MainActivity;->onCreate(Landroid/os/Bundle;)V"
+
+        /** Um projeto que cumpre a regra, sem o perfil: cada teste planta o que muda. */
+        private val PROFILE_PROJECT = mapOf(
+            TABS to "enum class TopLevelDestination {\n    ITEMS(ItemListKey, R.string.tab_items, { x });\n}",
+            "$GENERATORS/StartupBaselineProfile.kt" to "rule.collect(PACKAGE, includeInStartupProfile = true) { openApp() }",
+            "$GENERATORS/ItemsBaselineProfile.kt" to "rule.collect(PACKAGE) { openApp() }"
+        )
+
+        /** As entradas do `TopLevelDestination` (`ITEMS(`), com a linha. */
+        fun tabs(root: File): List<Pair<String, Int>> = root.resolve(TABS).readLines().withIndex().mapNotNull { (index, line) ->
+            Regex("""^\s+([A-Z][A-Z_]*)\(""").find(line)?.let { it.groupValues[1] to index + 1 }
+        }
+
+        /**
+         * A versão de loja leva o perfil: o arquivo existe e tem regras do pacote do app; o `:benchmarks` tem o gerador da
+         * abertura (que também faz o startup profile) e um por aba (`ITEMS` → `ItemsBaselineProfile`).
+         */
+        fun profileViolations(root: File): List<String> {
+            val found = mutableListOf<String>()
+            val profile = root.resolve(PROFILE)
+
+            if (!profile.isFile) {
+                found += "$PROFILE: store build without a baseline profile (./gradlew :app:generateReleaseBaselineProfile)"
+            } else if (profile.readLines().none { it.contains("Lcom/romulomga/referenceapp/") }) {
+                found += "$PROFILE: the baseline profile has no rule of the app (Lcom/romulomga/referenceapp/)"
+            }
+
+            val generators = root.resolve("benchmarks/src").walkTopDown().filter {
+                it.isFile && it.name.endsWith("BaselineProfile.kt")
+            }.toList()
+
+            if (generators.none { it.readText().contains("includeInStartupProfile = true") }) {
+                found += "benchmarks/: no startup profile generator (includeInStartupProfile = true)"
+            }
+
+            for ((tab, line) in tabs(root)) {
+                val name =
+                    tab.lowercase().split('_').joinToString("") { word -> word.replaceFirstChar(Char::uppercase) } + "BaselineProfile"
+
+                if (generators.none { it.name == "$name.kt" }) {
+                    found +=
+                        "$TABS:$line: tab without a baseline profile generator ($name in benchmarks/)"
+                }
+            }
+
+            return found
+        }
 
         /** O que é do plugin: SDKs, Java, Kotlin e script aplicado de fora. O `build-logic` é o plugin, e fica de fora. */
         private val SETTING_PATTERN =
@@ -133,13 +231,13 @@ class BuildFilesTest {
             return found.sorted()
         }
 
-        private fun planting(files: Map<String, String>): List<String> {
+        private fun planting(files: Map<String, String>, check: (File) -> List<String> = ::violations): List<String> {
             val root = Files.createTempDirectory("BuildFilesProbe").toFile()
 
             try {
                 files.forEach { (path, text) -> root.resolve(path).apply { parentFile.mkdirs() }.writeText(text) }
 
-                return violations(root)
+                return check(root)
             } finally {
                 root.deleteRecursively()
             }
