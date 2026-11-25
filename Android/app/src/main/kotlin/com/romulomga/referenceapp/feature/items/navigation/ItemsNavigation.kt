@@ -50,11 +50,10 @@ object ItemLinks {
 
         val id = uri.path.orEmpty().trim('/')
 
-        return when {
-            id == NEW -> ItemEditorKey()
-            runCatching { UUID.fromString(id) }.isSuccess -> ItemEditorKey(id)
-            else -> null
-        }
+        if (id == NEW) return ItemEditorKey()
+
+        // O id no formato que o banco grava (minúsculas): o iOS escreve o UUID em maiúsculas.
+        return runCatching { UUID.fromString(id) }.getOrNull()?.let { ItemEditorKey(it.toString()) }
     }
 
     const val SCHEME = "referenceapp"

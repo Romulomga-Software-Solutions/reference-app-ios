@@ -10,7 +10,8 @@ class ItemLinksTest {
     fun anItemLinkOpensItsEditor() {
         val id = "0F8FAD5B-D9CB-469F-A165-70867728950E"
 
-        assertEquals(ItemEditorKey(id), ItemLinks.keyFor("referenceapp://item/$id"))
+        // O iOS escreve o UUID em maiúsculas; o banco grava em minúsculas.
+        assertEquals(ItemEditorKey(id.lowercase()), ItemLinks.keyFor("referenceapp://item/$id"))
         assertEquals(ItemEditorKey(), ItemLinks.keyFor("referenceapp://item/new"))
     }
 
