@@ -40,9 +40,18 @@ android {
         buildConfig = true
     }
 
-    // O app é só pt-BR, com os textos em `res/values`: sem o filtro, as bibliotecas trocavam de língua com o aparelho.
+    // O app é só pt-BR e os textos dele moram em `res/values`. Ficam no APK o padrão e o pt-BR de cada biblioteca, e a
+    // tela fixa a língua em pt-BR (`useAppLocale`), então cada uma lê o próprio `values-pt-rBR`.
     androidResources {
         localeFilters += "pt-rBR"
+    }
+
+    // Sem o corte por língua do App Bundle: com ele, a Play só entrega a um aparelho em inglês o padrão em inglês, e o
+    // pt-BR que a tela fixa não estaria instalado.
+    bundle {
+        language {
+            enableSplit = false
+        }
     }
 }
 

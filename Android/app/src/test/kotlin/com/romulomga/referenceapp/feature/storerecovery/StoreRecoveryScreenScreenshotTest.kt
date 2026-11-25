@@ -1,11 +1,11 @@
 package com.romulomga.referenceapp.feature.storerecovery
 
+import com.romulomga.referenceapp.designsystem.AppScreenshotTest
 import com.romulomga.referenceapp.designsystem.AppTheme
-import io.github.romulomga.dskit.DSScreenshotTest
 import io.github.romulomga.dskit.captureDSScreen
 import org.junit.Test
 
-class StoreRecoveryScreenScreenshotTest : DSScreenshotTest() {
+class StoreRecoveryScreenScreenshotTest : AppScreenshotTest() {
     @Test
     fun unchecked() = captureDSScreen("StoreRecoveryScreen_unchecked", theme = { AppTheme(it) }) {
         StoreRecoveryScreen(StoreRecoverySamples.unchecked, onCheckAgain = {})

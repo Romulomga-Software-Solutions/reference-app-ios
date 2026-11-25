@@ -716,13 +716,35 @@ Uma auditoria por leitura (sem build) apontou bugs e custos do molde. Conferido 
   `:sample` do DSKit-Android já é o catálogo).
 - **Nos apps:** nada a fazer além de não adotar; quem quiser um destes abre uma decisão nova aqui.
 
+## 43. Android: a tela fixa a língua em pt-BR, sem copiar os textos das bibliotecas (25/11)
+
+- **Problema:** o app é só pt-BR, mas o padrão (`values/`) do DSKit-Android e do Material 3 é inglês. Num aparelho em
+  inglês, o Android lia "Close" e "Try again" no meio do app. O esqueleto e o Homer copiavam os textos do DSKit para o
+  `res/values/dskit_strings.xml`, conferidos por um `DSKitStringsTest`, e o Material 3 e o Airship continuavam em
+  inglês.
+- **Decisão (dono, 25/11):** toda `Activity` chama `useAppLocale()` (`core/locale/AppLocale.kt`) no
+  `attachBaseContext`. É um `applyOverrideConfiguration` com só a língua. Cada biblioteca passa a ler o próprio
+  `values-pt-rBR`, e o `LocalConfiguration` do Compose fica em pt-BR. A cópia e o `DSKitStringsTest` saíram. O teste
+  de arquitetura pega a `Activity` sem a chamada, e o `AppLocaleTest` lê o DSKit num aparelho em inglês.
+- **App Bundle sem corte por língua** (`bundle.language.enableSplit = false`): com o corte, a Play não instalaria o
+  pt-BR num aparelho em inglês. O lint (`AppBundleLocaleChanges`) acusa quando falta.
+- **Testes em pt-BR:** o `robolectric.properties` tem `qualifiers=pt-rBR`, e as capturas estendem o
+  `AppScreenshotTest`, que soma `+pt-rBR` ao `@Config` do DSKit. Uma captura que estende o `DSScreenshotTest` direto é
+  pega pelo teste de arquitetura.
+- **Descartado:**
+  - manter a cópia: ela precisa de um teste a cada tag e não cobre o Material 3;
+  - a API de língua por app (`LocaleManager`/`AppCompatDelegate`): só vale do Android 13 em diante sem AppCompat, e
+    mostra uma escolha de língua nos Ajustes do sistema que o app não tem;
+  - trocar o padrão do DSKit para pt-BR: o DSKit serve apps em outras línguas.
+- **iOS:** nada a fazer, porque o sistema já escolhe a língua das bibliotecas pela do app.
+- **Nos apps:** Homer Android, feito em 25/11. Um app Android só pt-BR que copia textos de biblioteca troca a cópia
+  por isto.
+
 ## Pendências fora do ReferenceApp
 
 - Os `ARQUITETURA.md`/`CLAUDE.md` de cada app: reescrever a partir deste repositório. Feito: o `CLAUDE.md` global
   (enxugado em 20/11/2026) e a skill `novo-app-ios` (copia o último commit).
 - Cada app existente (iOS e Android juntos): os itens acima, com o ok do dono e suítes verdes a cada feature. Minha Micro Área: migrado em 22/11/2026 (o que ficou pendente está no `ARQUITETURA.md` dele).
-- DSKit-Android: os textos dos componentes vêm em inglês por padrão; o esqueleto os traduz em
-  `res/values/dskit_strings.xml` (conferido pelo `DSKitStringsTest`).
 - DSKit/DSKit-Android: `appName` morto no tema.
 - ~~String Catalog vazio~~: preenchido por um build no Xcode em 17/11 (39 textos). Texto novo pede um build no Xcode
   antes do commit (armadilha no `CLAUDE.md`).

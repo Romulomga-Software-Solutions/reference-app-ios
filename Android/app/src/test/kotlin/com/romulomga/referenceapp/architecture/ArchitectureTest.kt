@@ -180,6 +180,22 @@ class ArchitectureTest {
     }
 
     @Test
+    fun anActivityWithoutTheAppLocaleIsSeen() {
+        val found = planting(
+            ::activitiesWithoutAppLocale,
+            mapOf(
+                "app/XActivity.kt" to "@AndroidEntryPoint\nclass XActivity : ComponentActivity() {\n}",
+                "app/YActivity.kt" to "class YActivity : ComponentActivity() {\n" +
+                    "    override fun attachBaseContext(newBase: Context) {\n" +
+                    "        super.attachBaseContext(newBase)\n        useAppLocale()\n    }\n}",
+                "feature/z/ZScreen.kt" to "fun ZScreen() {}"
+            )
+        )
+
+        assertEquals(listOf("app/XActivity.kt: activity without useAppLocale() in attachBaseContext"), found)
+    }
+
+    @Test
     fun aScreenWithoutAScreenshotIsSeen() {
         val found = planting(
             { root -> screensWithoutScreenshot(root.resolve("main"), root.resolve("test"), pending = setOf("ZScreen")) },
@@ -408,6 +424,11 @@ class ArchitectureTest {
                 "test sleeps (wait for the condition or move the virtual clock)",
                 files = { !it.startsWith("architecture/") },
                 forbidding = """\bThread\.sleep\(|\bSystemClock\.sleep\("""
+            ),
+            ArchitectureRule(
+                "screenshot test extends DSScreenshotTest (extend AppScreenshotTest, which keeps the app's language)",
+                files = { !it.startsWith("architecture/") && it != "designsystem/AppScreenshotTest.kt" },
+                forbidding = """:\s*DSScreenshotTest\(\)"""
             )
         )
 
@@ -512,7 +533,12 @@ class ArchitectureTest {
             ),
             Planted("sample data points at the network", "feature/x/XScreen.kt", "val photo = \"https://example.com/a.jpg\""),
             Planted("mock library in a test (write a double in support/)", "feature/x/XViewModelTest.kt", "import io.mockk.mockk"),
-            Planted("test sleeps (wait for the condition or move the virtual clock)", "data/XTest.kt", "Thread.sleep(300)")
+            Planted("test sleeps (wait for the condition or move the virtual clock)", "data/XTest.kt", "Thread.sleep(300)"),
+            Planted(
+                "screenshot test extends DSScreenshotTest (extend AppScreenshotTest, which keeps the app's language)",
+                "feature/x/XScreenScreenshotTest.kt",
+                "class XScreenScreenshotTest : DSScreenshotTest() {"
+            )
         )
 
         /**
@@ -548,7 +574,7 @@ class ArchitectureTest {
 
         fun spanningViolations(root: File): List<String> =
             screensWithoutViewModel(root) + viewModelsWithoutRoute(root) + retriesOutsideAFlight(root) + loadsInsideTheFlow(root) +
-                unregisteredSessionCaches(root)
+                unregisteredSessionCaches(root) + activitiesWithoutAppLocale(root)
 
         /** Toda tela tem ViewModel: `feature/**/XScreen.kt` tem `XViewModel.kt` na mesma pasta. */
         fun screensWithoutViewModel(root: File): List<String> = kotlinFiles(root)
@@ -636,6 +662,17 @@ class ArchitectureTest {
                 }
             }.sorted()
         }
+
+        /**
+         * Toda `Activity` fixa a língua em pt-BR no `attachBaseContext` (`useAppLocale`): sem isso, num aparelho fora do
+         * português, os textos do DSKit e do Material 3 saem em inglês.
+         */
+        fun activitiesWithoutAppLocale(root: File): List<String> = kotlinFiles(root).filter { path ->
+            val lines = root.resolve(path).readLines()
+
+            lines.any { Regex("""\bclass\s+\w+\s*:\s*\w*Activity\(\)""").containsMatchIn(it) } &&
+                lines.none { it.substringBefore("//").contains("useAppLocale()") }
+        }.map { "$it: activity without useAppLocale() in attachBaseContext" }
 
         fun kotlinFiles(root: File): List<String> = root.walkTopDown()
             .filter { it.isFile && it.extension == "kt" }

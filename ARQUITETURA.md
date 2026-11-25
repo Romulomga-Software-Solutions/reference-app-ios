@@ -411,6 +411,13 @@ compila no Xcode (ou pelo `StringCatalogEdit` do MCP do Xcode). Depois de mexer 
 `.xcstrings`. Strings tipadas geradas do catalog (`Text(.chave)`, Xcode 26) só se o app tiver vários idiomas e
 tradutores de fora: o custo é escrever cada chave no catalog antes de usar.
 
+**Android: a língua da tela é fixa em pt-BR.** O `res/values/` do app é pt-BR, mas o padrão das bibliotecas (DSKit,
+Material 3) é inglês, e num aparelho em inglês o Android leria o padrão delas no meio do app. Toda `Activity` chama
+`useAppLocale()` (`core/locale/AppLocale.kt`) no `attachBaseContext`, depois do `super`: a tela passa a ler o
+`values-pt-rBR` de cada biblioteca, e o `LocalConfiguration` do Compose (datas e números do DSKit) também. O
+`localeFilters` (`pt-rBR`) tira do APK as outras línguas. Nada de copiar os textos de uma biblioteca para o app. O
+teste de arquitetura pega a `Activity` que esquece; o `AppLocaleTest` lê o DSKit num aparelho em inglês.
+
 ## Ícones: `DesignSystem/Symbol.swift`
 
 Todo SF Symbol do app tem um nome **pelo significado**, não pela aparência (`Symbol.add`, `Symbol.retry`,
@@ -638,7 +645,7 @@ Android/
 │       │   ├── designsystem/       AppTheme, AppIcons, Notice (avisos comuns); só o que se justifica
 │       │   ├── core/<assunto>/     sistema e terceiros: settings/ (AppSettings), analytics/ (AppEvent), coroutines/
 │       │   └── di/                 módulos do Hilt e LaunchOptions (as flags de debug)
-│       ├── main/res/values/        strings.xml (só pt-BR), os textos do DSKit em pt-BR (dskit_strings.xml)
+│       ├── main/res/values/        strings.xml (só pt-BR)
 │       ├── release/generated/baselineProfiles/   o perfil gerado no aparelho (baseline-prof.txt, startup-prof.txt), no git
 │       └── test/kotlin/<pacote>/   espelha main: app/, feature/, data/, domain/; mais support/ (só dublês) e
 │                                   architecture/ (ArchitectureTest, BuildFilesTest)
@@ -742,8 +749,8 @@ primeiro `SingleFlight` do esqueleto é o "Tentar de novo" de Feriados e Bancos 
 | Suíte | Onde | O que cobre |
 |---|---|---|
 | Domínio, dados, ViewModels | `domain/`, `data/`, `feature/` (o caminho do código) | o mesmo que no iOS. O Room roda em memória pelo Robolectric (`TestDatabase`) ou atrás de um DAO em memória (`MemoryItemDao`) |
-| Composição | `app/` | os nomes das telas no analytics (`ScreenNamesTest`), o caminho de um link até a aba (`DeepLinksTest`), os textos do DSKit em pt-BR (`DSKitStringsTest`) |
-| Capturas | `feature/<x>/<Tela>ScreenshotTest.kt` | cada estado de exemplo de cada tela em claro, escuro e fonte a 200 % (`app/screenshots/`), com o Accessibility Test Framework falhando em erro (alvo de toque, contraste, rótulo) |
+| Composição | `app/` | os nomes das telas no analytics (`ScreenNamesTest`), o caminho de um link até a aba (`DeepLinksTest`), a tela em pt-BR num aparelho em inglês (`core/locale/AppLocaleTest`) |
+| Capturas | `feature/<x>/<Tela>ScreenshotTest.kt` | cada estado de exemplo de cada tela em claro, escuro e fonte a 200 % (`app/screenshots/`), com o Accessibility Test Framework falhando em erro (alvo de toque, contraste, rótulo); toda captura estende o `AppScreenshotTest` (`designsystem/`), que mantém os textos em pt-BR como na tela |
 | Arquitetura | `architecture/` | `ArchitectureTest` (o código) e `BuildFilesTest` (os `*.gradle.kts` e o perfil), as regras abaixo |
 | Desempenho | `Android/benchmarks/` (num aparelho, sob demanda) | os geradores do perfil e as medições; nunca na suíte de unidade |
 

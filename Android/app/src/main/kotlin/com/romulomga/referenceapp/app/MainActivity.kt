@@ -1,5 +1,6 @@
 package com.romulomga.referenceapp.app
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -8,6 +9,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
+import com.romulomga.referenceapp.core.locale.useAppLocale
 import com.romulomga.referenceapp.data.store.StoreLauncher
 import com.romulomga.referenceapp.designsystem.AppTheme
 import com.romulomga.referenceapp.di.LaunchOptions
@@ -24,6 +26,11 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var launcher: StoreLauncher
 
     @Inject lateinit var links: DeepLinkInbox<NavKey>
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase)
+        useAppLocale()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
