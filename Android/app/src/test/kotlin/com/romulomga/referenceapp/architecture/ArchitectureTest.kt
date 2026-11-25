@@ -288,7 +288,7 @@ class ArchitectureTest {
             ArchitectureRule(
                 "NavKey declared outside navigation/ and app/",
                 files = { !isNavigation(it) && !it.startsWith("app/") },
-                forbidding = """[:,]\s*([\w.]+\.)?NavKey\b"""
+                forbidding = """[:,]\s*([\w.]+\.)?(NavKey|NavigableKey)\b"""
             ),
             // As camadas de baixo não conhecem as telas: o que uma ponte precisa de uma tela chega pelo `di/`.
             ArchitectureRule(
@@ -446,6 +446,11 @@ class ArchitectureTest {
                 "NavKey declared outside navigation/ and app/",
                 "feature/x/x/XScreen.kt",
                 "data object YKey : androidx.navigation3.runtime.NavKey"
+            ),
+            Planted(
+                "NavKey declared outside navigation/ and app/",
+                "feature/x/x/XScreen.kt",
+                "data class ZKey(val id: String) : NavigableKey"
             ),
             Planted(
                 "core/, data/ or domain/ knows a feature",
