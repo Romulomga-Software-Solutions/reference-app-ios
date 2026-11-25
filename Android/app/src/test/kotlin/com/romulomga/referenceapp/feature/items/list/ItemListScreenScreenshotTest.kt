@@ -2,18 +2,19 @@ package com.romulomga.referenceapp.feature.items.list
 
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.remember
-import com.romulomga.referenceapp.support.ScreenshotTest
-import com.romulomga.referenceapp.support.screenshot
+import com.romulomga.referenceapp.designsystem.AppTheme
+import io.github.romulomga.dskit.DSScreenshotTest
+import io.github.romulomga.dskit.captureDSScreen
 import org.junit.Test
 
-class ItemListScreenScreenshotTest : ScreenshotTest() {
+class ItemListScreenScreenshotTest : DSScreenshotTest() {
     @Test
-    fun empty() = screenshot("ItemListScreen_empty") {
+    fun empty() = captureDSScreen("ItemListScreen_empty", theme = { AppTheme(it) }) {
         ItemListScreen(ItemListSamples.empty, remember { SnackbarHostState() }, onOpenItem = {}, onNewItem = {}, onDelete = {})
     }
 
     @Test
-    fun items() = screenshot("ItemListScreen_items") {
+    fun items() = captureDSScreen("ItemListScreen_items", theme = { AppTheme(it) }) {
         ItemListScreen(ItemListSamples.items, remember { SnackbarHostState() }, onOpenItem = {}, onNewItem = {}, onDelete = {})
     }
 }

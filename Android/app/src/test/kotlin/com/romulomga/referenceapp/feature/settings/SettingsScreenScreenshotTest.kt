@@ -1,17 +1,18 @@
 package com.romulomga.referenceapp.feature.settings
 
-import com.romulomga.referenceapp.support.ScreenshotTest
-import com.romulomga.referenceapp.support.screenshot
+import com.romulomga.referenceapp.designsystem.AppTheme
+import io.github.romulomga.dskit.DSScreenshotTest
+import io.github.romulomga.dskit.captureDSScreen
 import org.junit.Test
 
-class SettingsScreenScreenshotTest : ScreenshotTest() {
+class SettingsScreenScreenshotTest : DSScreenshotTest() {
     @Test
-    fun on() = screenshot("SettingsScreen_on") {
+    fun on() = captureDSScreen("SettingsScreen_on", theme = { AppTheme(it) }) {
         SettingsScreen(SettingsSamples.on, onAnalyticsChange = {})
     }
 
     @Test
-    fun off() = screenshot("SettingsScreen_off") {
+    fun off() = captureDSScreen("SettingsScreen_off", theme = { AppTheme(it) }) {
         SettingsScreen(SettingsSamples.off, onAnalyticsChange = {})
     }
 }

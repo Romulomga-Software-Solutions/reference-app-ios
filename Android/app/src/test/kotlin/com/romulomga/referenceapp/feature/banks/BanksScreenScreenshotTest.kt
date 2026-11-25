@@ -2,38 +2,39 @@ package com.romulomga.referenceapp.feature.banks
 
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.remember
-import com.romulomga.referenceapp.support.ScreenshotTest
-import com.romulomga.referenceapp.support.screenshot
+import com.romulomga.referenceapp.designsystem.AppTheme
+import io.github.romulomga.dskit.DSScreenshotTest
+import io.github.romulomga.dskit.captureDSScreen
 import org.junit.Test
 
-class BanksScreenScreenshotTest : ScreenshotTest() {
+class BanksScreenScreenshotTest : DSScreenshotTest() {
     @Test
-    fun banks() = screenshot("BanksScreen_banks") {
+    fun banks() = captureDSScreen("BanksScreen_banks", theme = { AppTheme(it) }) {
         BanksScreen(BanksSamples.banks, "", remember { SnackbarHostState() }, {}, {}, {})
     }
 
     @Test
-    fun offlineCopy() = screenshot("BanksScreen_offlineCopy") {
+    fun offlineCopy() = captureDSScreen("BanksScreen_offlineCopy", theme = { AppTheme(it) }) {
         BanksScreen(BanksSamples.offlineCopy, "", remember { SnackbarHostState() }, {}, {}, {})
     }
 
     @Test
-    fun loading() = screenshot("BanksScreen_loading") {
+    fun loading() = captureDSScreen("BanksScreen_loading", theme = { AppTheme(it) }) {
         BanksScreen(BanksSamples.loading, "", remember { SnackbarHostState() }, {}, {}, {})
     }
 
     @Test
-    fun needsConnection() = screenshot("BanksScreen_needsConnection") {
+    fun needsConnection() = captureDSScreen("BanksScreen_needsConnection", theme = { AppTheme(it) }) {
         BanksScreen(BanksSamples.needsConnection, "", remember { SnackbarHostState() }, {}, {}, {})
     }
 
     @Test
-    fun unavailable() = screenshot("BanksScreen_unavailable") {
+    fun unavailable() = captureDSScreen("BanksScreen_unavailable", theme = { AppTheme(it) }) {
         BanksScreen(BanksSamples.unavailable, "", remember { SnackbarHostState() }, {}, {}, {})
     }
 
     @Test
-    fun noMatch() = screenshot("BanksScreen_noMatch") {
+    fun noMatch() = captureDSScreen("BanksScreen_noMatch", theme = { AppTheme(it) }) {
         BanksScreen(BanksSamples.noMatch, "zzz", remember { SnackbarHostState() }, {}, {}, {})
     }
 }

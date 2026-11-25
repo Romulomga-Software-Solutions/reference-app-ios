@@ -2,28 +2,29 @@ package com.romulomga.referenceapp.feature.holidays
 
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.remember
-import com.romulomga.referenceapp.support.ScreenshotTest
-import com.romulomga.referenceapp.support.screenshot
+import com.romulomga.referenceapp.designsystem.AppTheme
+import io.github.romulomga.dskit.DSScreenshotTest
+import io.github.romulomga.dskit.captureDSScreen
 import org.junit.Test
 
-class HolidaysScreenScreenshotTest : ScreenshotTest() {
+class HolidaysScreenScreenshotTest : DSScreenshotTest() {
     @Test
-    fun holidays() = screenshot("HolidaysScreen_holidays") {
+    fun holidays() = captureDSScreen("HolidaysScreen_holidays", theme = { AppTheme(it) }) {
         HolidaysScreen(HolidaysSamples.holidays, remember { SnackbarHostState() }, {}, {}, {}, {})
     }
 
     @Test
-    fun loading() = screenshot("HolidaysScreen_loading") {
+    fun loading() = captureDSScreen("HolidaysScreen_loading", theme = { AppTheme(it) }) {
         HolidaysScreen(HolidaysSamples.loading, remember { SnackbarHostState() }, {}, {}, {}, {})
     }
 
     @Test
-    fun offline() = screenshot("HolidaysScreen_offline") {
+    fun offline() = captureDSScreen("HolidaysScreen_offline", theme = { AppTheme(it) }) {
         HolidaysScreen(HolidaysSamples.offline, remember { SnackbarHostState() }, {}, {}, {}, {})
     }
 
     @Test
-    fun empty() = screenshot("HolidaysScreen_empty") {
+    fun empty() = captureDSScreen("HolidaysScreen_empty", theme = { AppTheme(it) }) {
         HolidaysScreen(HolidaysSamples.empty, remember { SnackbarHostState() }, {}, {}, {}, {})
     }
 }

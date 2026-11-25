@@ -1,17 +1,18 @@
 package com.romulomga.referenceapp.feature.storeopening
 
-import com.romulomga.referenceapp.support.ScreenshotTest
-import com.romulomga.referenceapp.support.screenshot
+import com.romulomga.referenceapp.designsystem.AppTheme
+import io.github.romulomga.dskit.DSScreenshotTest
+import io.github.romulomga.dskit.captureDSScreen
 import org.junit.Test
 
-class StoreOpeningScreenScreenshotTest : ScreenshotTest() {
+class StoreOpeningScreenScreenshotTest : DSScreenshotTest() {
     @Test
-    fun message() = screenshot("StoreOpeningScreen_message") {
+    fun message() = captureDSScreen("StoreOpeningScreen_message", theme = { AppTheme(it) }) {
         StoreOpeningScreen(showsMessage = true)
     }
 
     @Test
-    fun color() = screenshot("StoreOpeningScreen_color") {
+    fun color() = captureDSScreen("StoreOpeningScreen_color", theme = { AppTheme(it) }) {
         StoreOpeningScreen(showsMessage = false)
     }
 }
