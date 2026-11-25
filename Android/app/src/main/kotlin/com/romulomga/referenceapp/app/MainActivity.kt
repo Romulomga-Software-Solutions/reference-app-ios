@@ -6,13 +6,13 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation3.runtime.NavKey
 import com.romulomga.referenceapp.data.store.StoreLauncher
 import com.romulomga.referenceapp.designsystem.AppTheme
 import com.romulomga.referenceapp.di.LaunchOptions
 import dagger.hilt.android.AndroidEntryPoint
+import io.github.romulomga.corekit.navigation.DeepLinkInbox
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -23,8 +23,7 @@ class MainActivity : ComponentActivity() {
 
     @Inject lateinit var launcher: StoreLauncher
 
-    /** O deep link a abrir, guardado até as abas existirem (o banco pode estar abrindo). */
-    private var link by mutableStateOf<String?>(null)
+    @Inject lateinit var links: DeepLinkInbox<NavKey>
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -33,14 +32,14 @@ class MainActivity : ComponentActivity() {
         options.read(intent)
         startup.openStore()
 
-        // Recriada (rotação, processo restaurado): o link da intent original já foi seguido.
-        if (savedInstanceState == null) link = intent?.dataString
+        // Recriada (rotação, processo restaurado): o link da intent original já foi entregue.
+        if (savedInstanceState == null) intent.dataString?.let(links::open)
 
         setContent {
             val launch by launcher.state.collectAsStateWithLifecycle()
 
             AppTheme {
-                AppRoot(launch = launch, link = link, onLinkConsumed = { link = null })
+                AppRoot(launch = launch, links = links)
             }
         }
     }
@@ -49,6 +48,6 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
 
         setIntent(intent)
-        link = intent.dataString
+        intent.dataString?.let(links::open)
     }
 }

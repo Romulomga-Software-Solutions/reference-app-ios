@@ -1,25 +1,26 @@
 package com.romulomga.referenceapp.app
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
 import com.romulomga.referenceapp.feature.banks.navigation.banksEntries
 import com.romulomga.referenceapp.feature.holidays.navigation.holidaysEntries
-import com.romulomga.referenceapp.feature.items.navigation.ItemLinks
 import com.romulomga.referenceapp.feature.items.navigation.ItemListKey
 import com.romulomga.referenceapp.feature.items.navigation.itemsEntries
 import com.romulomga.referenceapp.feature.settings.navigation.settingsEntries
 import com.romulomga.referenceapp.feature.tabbadges.TabBadgesViewModel
 import io.github.romulomga.corekit.compose.navigation.Navigator
+import io.github.romulomga.corekit.compose.navigation.ReceiveDeepLinks
 import io.github.romulomga.corekit.compose.navigation.ReportVisibleRoute
 import io.github.romulomga.corekit.compose.navigation.rememberNavigationState
 import io.github.romulomga.corekit.compose.navigation.toEntries
+import io.github.romulomga.corekit.navigation.DeepLinkInbox
 import io.github.romulomga.dskit.DSNavigationItem
 import io.github.romulomga.dskit.DSNavigationScaffold
 
@@ -29,7 +30,7 @@ import io.github.romulomga.dskit.DSNavigationScaffold
  * desenha. A tela à vista vai ao `NavigationDiagnostics` por aqui (`ReportVisibleRoute`), pelo nome de cada chave.
  */
 @Composable
-fun MainTabs(link: String?, onLinkConsumed: () -> Unit, badges: TabBadgesViewModel = hiltViewModel()) {
+fun MainTabs(links: DeepLinkInbox<NavKey>, badges: TabBadgesViewModel = hiltViewModel()) {
     val navigationState = rememberNavigationState(startKey = ItemListKey, topLevelKeys = TopLevelDestination.keys)
     val navigator = remember(navigationState) { Navigator(navigationState) }
     val entries = remember(navigator) {
@@ -61,16 +62,6 @@ fun MainTabs(link: String?, onLinkConsumed: () -> Unit, badges: TabBadgesViewMod
 
     ReportVisibleRoute(navigator) { key -> screenName(key) }
 
-    // O link que chegou (também o que esperou a abertura do banco): abre na aba dele, sobre a raiz.
-    LaunchedEffect(link) {
-        val key = link?.let(ItemLinks::keyFor)
-
-        if (key != null) {
-            navigator.navigateToTopLevel(ItemListKey)
-            navigator.popToRoot()
-            navigator.navigate(key)
-        }
-
-        if (link != null) onLinkConsumed()
-    }
+    // O link que chegou (também o que esperou a abertura do banco) abre uma vez, na aba da chave (`NavigableKey`).
+    ReceiveDeepLinks(links) { key -> navigator.open(key) }
 }

@@ -6,6 +6,7 @@ import androidx.navigation3.runtime.NavKey
 import com.romulomga.referenceapp.feature.items.editor.ItemEditorRoute
 import com.romulomga.referenceapp.feature.items.editor.ItemEditorViewModel
 import com.romulomga.referenceapp.feature.items.list.ItemListRoute
+import io.github.romulomga.corekit.compose.navigation.NavigableKey
 import io.github.romulomga.corekit.compose.navigation.Navigator
 import java.net.URI
 import java.util.UUID
@@ -19,9 +20,18 @@ sealed interface ItemsKey : NavKey
 @Serializable
 data object ItemListKey : ItemsKey
 
-/** Um item novo (`null`) ou editado. A chave leva só o id: a pilha restaurada remonta a tela sozinha. */
+/**
+ * Um item novo (`null`) ou editado. A chave leva só o id: a pilha restaurada remonta a tela sozinha. Aberta por um link
+ * (`Navigator.open`), vai à aba Itens e fica sobre a raiz dela, no lugar do que estava empilhado.
+ */
 @Serializable
-data class ItemEditorKey(val itemId: String? = null) : ItemsKey
+data class ItemEditorKey(val itemId: String? = null) :
+    ItemsKey,
+    NavigableKey {
+    override val tab: NavKey get() = ItemListKey
+
+    override val replacesStack: Boolean get() = true
+}
 
 /** As telas dos itens, cada uma com a ViewModel montada aqui (o único lugar, com as outras `navigation/`). */
 fun EntryProviderScope<NavKey>.itemsEntries(navigator: Navigator) {

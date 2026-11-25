@@ -1,11 +1,13 @@
 package com.romulomga.referenceapp.di
 
 import android.content.Context
+import androidx.navigation3.runtime.NavKey
 import com.romulomga.referenceapp.BuildConfig
 import com.romulomga.referenceapp.core.coroutines.ApplicationScope
 import com.romulomga.referenceapp.core.settings.AppSettings
 import com.romulomga.referenceapp.core.settings.AppVersion
 import com.romulomga.referenceapp.core.settings.DeviceAppSettings
+import com.romulomga.referenceapp.feature.items.navigation.ItemLinks
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -16,13 +18,17 @@ import io.github.romulomga.corekit.SystemZoneClock
 import io.github.romulomga.corekit.analytics.AnalyticsSink
 import io.github.romulomga.corekit.analytics.CollectionPolicy
 import io.github.romulomga.corekit.firebase.FirebaseMonitoring
+import io.github.romulomga.corekit.navigation.DeepLinkInbox
 import java.time.Clock
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 
-/** As raízes do app: o escopo do processo, o relógio, os ajustes e o analytics. O único lugar que lê o `BuildConfig`. */
+/**
+ * As raízes do app: o escopo do processo, o relógio, os ajustes, o analytics e os links de fora. O único lugar que lê o
+ * `BuildConfig`.
+ */
 @Module
 @InstallIn(SingletonComponent::class)
 object AppModule {
@@ -62,4 +68,12 @@ object AppModule {
 
     @Provides
     fun version(): AppVersion = AppVersion(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
+
+    /**
+     * Os links de fora (`referenceapp://item/…`): a `MainActivity` os entrega aqui, eles esperam até as abas existirem
+     * (o banco pode estar abrindo) e a casca os abre uma vez. Um assunto novo com link acrescenta o seu parser.
+     */
+    @Provides
+    @Singleton
+    fun links(): DeepLinkInbox<NavKey> = DeepLinkInbox(ItemLinks::keyFor)
 }
