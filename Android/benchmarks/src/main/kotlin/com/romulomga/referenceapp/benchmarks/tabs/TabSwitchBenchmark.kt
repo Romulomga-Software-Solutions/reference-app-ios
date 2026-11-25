@@ -15,7 +15,7 @@ import org.junit.runner.RunWith
 
 /**
  * A troca de aba (Feriados, Bancos, Ajustes e de volta a Itens) num processo recém-aberto, medida em quadros
- * (`FrameTimingMetric`: tempo de CPU e atraso de cada quadro), sem o perfil do app e com ele.
+ * (`FrameTimingMetric`: tempo de CPU e atraso de cada quadro), sem perfil (`None`) e com ele.
  */
 @RunWith(AndroidJUnit4::class)
 class TabSwitchBenchmark {
@@ -23,10 +23,10 @@ class TabSwitchBenchmark {
     val rule = MacrobenchmarkRule()
 
     @Test
-    fun tabSwitchWithoutAppProfile() = tabSwitch(CompilationMode.None())
+    fun tabSwitchWithoutProfile() = tabSwitch(CompilationMode.None())
 
     @Test
-    fun tabSwitchWithAppProfile() = tabSwitch(CompilationMode.Partial(baselineProfileMode = BaselineProfileMode.Require))
+    fun tabSwitchWithProfile() = tabSwitch(CompilationMode.Partial(baselineProfileMode = BaselineProfileMode.Require))
 
     private fun tabSwitch(compilation: CompilationMode) = rule.measureRepeated(
         packageName = PACKAGE,

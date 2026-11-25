@@ -14,9 +14,9 @@ import org.junit.runner.RunWith
 
 /**
  * A abertura a frio até a raiz da primeira aba, nos quatro modos de compilação: sem nada (`None`, o pior caso, logo
- * depois de instalar sem perfil), só o perfil das bibliotecas (`Partial(Disable)`), com o perfil do app
- * (`Partial(Require)`, o que a loja instala) e tudo compilado (`Full`, o teto). O ganho do perfil é a distância entre
- * `None` e `Partial(Require)`.
+ * depois de instalar sem perfil), sem perfil nenhum mas compilado pelo que uma volta de aquecimento usou
+ * (`Partial(Disable)`), com o perfil (`Partial(Require)`: o do app e o das bibliotecas, juntos no `baseline.prof`, o que
+ * a loja instala) e tudo compilado (`Full`, o teto). O ganho do perfil é a distância entre `None` e `Partial(Require)`.
  *
  * `./gradlew :benchmarks:connectedBenchmarkReleaseAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=…`
  */
@@ -29,11 +29,11 @@ class StartupBenchmark {
     fun startupWithoutCompilation() = startup(CompilationMode.None())
 
     @Test
-    fun startupWithoutAppProfile() =
+    fun startupWarmupOnly() =
         startup(CompilationMode.Partial(baselineProfileMode = BaselineProfileMode.Disable, warmupIterations = 1))
 
     @Test
-    fun startupWithAppProfile() = startup(CompilationMode.Partial(baselineProfileMode = BaselineProfileMode.Require))
+    fun startupWithProfile() = startup(CompilationMode.Partial(baselineProfileMode = BaselineProfileMode.Require))
 
     @Test
     fun startupFullyCompiled() = startup(CompilationMode.Full())
