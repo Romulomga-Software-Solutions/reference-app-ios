@@ -27,6 +27,16 @@ o que fica fora da v1. -->
   com avisos como erro). **Sem CI por enquanto** (o dono ainda não tem): as tarefas rodam locais.
 - CoreKit-Android e DSKit-Android entram como submódulos numa tag, por `includeBuild`, como no Homer.
 
+## Flags de debug do Android (lidas só em `Android/app/src/main/kotlin/…/di/LaunchOptions.kt`)
+
+Extras da intent de abertura, ignorados fora do debug:
+`adb shell am start -n com.romulomga.referenceapp/.app.MainActivity --ez <flag> true`.
+
+- `seed`: dados fictícios num banco vazio.
+- `forceDegradedStore`: a tela de recuperação do banco.
+- `slowStoreOpen`: o banco leva 3 s para abrir, para ver "Preparando seus dados…".
+- `offline`: o app não vê rede (Feriados mostra o erro; Bancos, a cópia guardada).
+
 ## Flags de launch (Debug, lidas só em `App/DependencyContainer/DependencyContainer+Launch.swift`)
 
 - `--uitests`: container de preview (banco em memória, ajustes limpos, sem analytics).
@@ -88,10 +98,30 @@ o que fica fora da v1. -->
   `status` e `groups` (só leitura), `build` (build = último do TestFlight + 1), `upload`, `beta` (build + upload) e
   `release` (liga o build à versão e manda para revisão). Antes de `upload`, `beta` ou `release`, confirmar com o dono.
 
+- **Android, capturas:** grave e confira no Mac (`recordRoborazziDebug`/`verifyRoborazziDebug`); o Linux desenha a
+  fonte diferente e todas as imagens mudariam. O `org.gradle.caching` está ligado: um `verify` que volta "FROM-CACHE"
+  rodou com as mesmas entradas, não é sinal de que pulou a comparação.
+- **Android, variantes do baseline profile:** `nonMinifiedRelease` e `benchmarkRelease` têm o pacote
+  `com.romulomga.referenceapp.benchmark` (o convention plugin põe o sufixo no `finalizeDsl`, depois do plugin do
+  androidx criar os tipos copiando o release). Com o `google-services.json` em `Android/app/`, o plugin do Google
+  falha nessas variantes até o pacote `.benchmark` entrar no projeto do Firebase. Aparelho de teste: instale só os
+  pacotes `com.romulomga.referenceapp*` e desinstale no fim.
+- **Android, perfil:** o `baseline-prof.txt` do git é o que vai à loja (`automaticGenerationDuringBuild = false`).
+  Mudou uma aba ou a abertura: regenere no aparelho e commite o arquivo; o `BuildFilesTest` falha se uma aba ficar
+  sem gerador.
+
 ## Comandos
 
 ```sh
 cd iOS/App && xcodegen generate
 xcodebuild -project ReferenceApp.xcodeproj -scheme ReferenceApp -destination 'platform=iOS Simulator,id=<UUID>' test
 xcodebuild -project ReferenceApp.xcodeproj -scheme ReferenceAppUITests -destination 'platform=iOS Simulator,id=<UUID>' test
+
+# Android (JDK 21; `git submodule update --init` uma vez)
+cd Android
+./gradlew :build-logic:convention:check ktlint :app:lintDebug :app:testDebugUnitTest :app:verifyRoborazziDebug \
+  :app:assembleRelease :benchmarks:assemble
+./gradlew :app:recordRoborazziDebug
+ANDROID_SERIAL=<serial> ./gradlew :app:generateReleaseBaselineProfile
+ANDROID_SERIAL=<serial> ./gradlew :benchmarks:connectedBenchmarkReleaseAndroidTest
 ```

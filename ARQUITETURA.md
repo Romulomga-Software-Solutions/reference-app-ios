@@ -8,8 +8,9 @@ Quem muda a organização, ou uma regra, muda na mesma entrega o código, este d
 arquitetura, com as suítes verdes. As decisões tomadas na revisão de 2026-11-17, com
 o porquê, o que foi descartado e o que conferir em cada app, estão em [`DECISOES.md`](DECISOES.md).
 
-> **Android:** o que vem marcado como **plano** ainda não existe. Quando o app Android nascer, este arquivo passa a
-> ter um par idêntico na raiz dele, e mudança em um vai no outro.
+> **Android:** o esqueleto Android mora em `Android/` desde 25/11/2026 (as decisões da entrevista estão no
+> `CLAUDE.md`). As partes "Android" deste arquivo descrevem o que existe lá, ao lado do iOS; o que muda por plataforma
+> está dito onde aparece. Cada app Android tem uma cópia deste arquivo com o que ele tem a mais.
 
 O `CLAUDE.md` do projeto guarda o que é só dele (decisões, flags, armadilhas); aqui fica só a forma.
 
@@ -26,16 +27,16 @@ View  ──>  ViewModel  ──>  ReferenceAppStore (Data/: SwiftData, a fonte 
 Todos usam o Domain/; o Domain/ não conhece ninguém. O @Model (ItemRecord) não sai de Data/.
 ```
 
-| Camada | iOS | Android (plano) | O que mora ali |
+| Camada | iOS | Android | O que mora ali |
 |---|---|---|---|
-| Tela | `Features/<Feature>/<Tela>View.swift` (feature de uma tela) ou `Features/<Feature>/<Tela>/<Tela>View.swift` (duas ou mais) | `feature/<x>/<tela>/<Tela>Screen.kt` | Layout, foco, teclado, diálogos, Dynamic Type, acessibilidade, textos fixos. Nenhuma regra. |
-| ViewModel | `<Tela>ViewModel.swift` (`@MainActor @Observable final class`) | `<Tela>ViewModel.kt` (`@HiltViewModel`, `StateFlow`) | Estado da tela (lido do store), regras de tela, textos que dependem de decisão, avisos, trava de toque duplo. |
-| Dados | `Data/Store/` (o banco: `ReferenceAppStore`, `Schema`, `StoreFactory`) + `Data/<Assunto>/Store+<Assunto>.swift` (buscas, escritas e conversão) | `data/` (Room) | A fonte da verdade: guardar e buscar; o `@Model` (`ItemRecord`) mora aqui e só aqui, e o store entrega modelos de negócio (`Item`). Não conhece tela. |
+| Tela | `Features/<Feature>/<Tela>View.swift` (feature de uma tela) ou `Features/<Feature>/<Tela>/<Tela>View.swift` (duas ou mais) | `feature/<x>/<Tela>Screen.kt` (feature de uma tela) ou `feature/<x>/<tela>/<Tela>Screen.kt` (duas ou mais): a `XRoute` recebe a ViewModel, a `XScreen` só estado e callbacks | Layout, foco, teclado, diálogos, Dynamic Type, acessibilidade, textos fixos. Nenhuma regra. |
+| ViewModel | `<Tela>ViewModel.swift` (`@MainActor @Observable final class`) | `<Tela>ViewModel.kt` (`@HiltViewModel`, `StateFlow` pelo `stateInScreen`) | Estado da tela (lido do store), regras de tela, textos que dependem de decisão, avisos, trava de toque duplo. |
+| Dados | `Data/Store/` (o banco: `ReferenceAppStore`, `Schema`, `StoreFactory`) + `Data/<Assunto>/Store+<Assunto>.swift` (buscas, escritas e conversão) | `data/store/` (o banco: `AppDatabase`, `StoreLauncher`) + `data/<assunto>/` (`@Entity`, DAO, repositório) | A fonte da verdade: guardar e buscar; o `@Model` (`ItemRecord`) mora aqui e só aqui, e o store entrega modelos de negócio (`Item`). Não conhece tela. |
 | Domínio | `Domain/<Assunto>/` (pasta do app, nunca pacote) | pacote `domain/` no módulo `app` | Os modelos de negócio (`struct Item`) e as regras que só calculam (`ItemTitle`). Só `Foundation`/`CryptoKit`; o tempo entra por parâmetro. |
 | Serviços | `Services/<Assunto>/` | `core/<assunto>/` | Sistema e terceiros: preferências (`Settings/AppSettings`, sobre o `UserDefaults`), notificações, arquivos, SDKs que o CoreKit não cobre. Analytics é do CoreKit; o app tem só `Services/Analytics/AppEvent.swift`. |
 | Visual comum | `DesignSystem/` | `designsystem/` | O que é visual e não é tela: ícones (`Symbol`), avisos comuns, layout, modificadores, `Components/`. |
-| Composição | `App/` (`ReferenceAppApp`, `RootView`, `DependencyContainer/`) | `di/` (Hilt) | O único lugar que monta implementações e lê flags de launch. Nenhuma tela além da `RootView`. |
-| Navegação | `Navigation/` (`Destination.swift`, `MainTabView.swift`) | `feature/<x>/navigation/` | As rotas tipadas, a montagem de cada tela (o único lugar que monta ViewModel) e a casca da navegação (abas; num app com login, a da entrada também). |
+| Composição | `App/` (`ReferenceAppApp`, `RootView`, `DependencyContainer/`) | `app/` (`ReferenceApplication`, `MainActivity`, `AppRoot`) + `di/` (módulos do Hilt, `LaunchOptions`) | O único lugar que monta implementações e lê flags de launch. Nenhuma tela além da `RootView`. |
+| Navegação | `Navigation/` (`Destination.swift`, `MainTabView.swift`) | `feature/<x>/navigation/` (as chaves e as entradas de cada feature) + `app/` (`MainTabs`, `TopLevelDestination`) | As rotas tipadas, a montagem de cada tela (o único lugar que monta ViewModel) e a casca da navegação (abas; num app com login, a da entrada também). |
 
 A dependência só desce: a tela conhece a ViewModel; a ViewModel conhece o store, os serviços e o `Domain/`; o
 `Domain/` não conhece ninguém; `Data/` conhece o `Domain/` e não conhece tela (não importa SwiftUI, DSKit nem UIKit).
@@ -63,8 +64,9 @@ A dependência só desce: a tela conhece a ViewModel; a ViewModel conhece o stor
   uma decisão que pode mudar e tem de mudar num lugar só (`Symbol`, `DSToastMessage.saveFailed`); junta vários passos
   que se repetem juntos em duas telas ou mais; dá nome a algo que não é óbvio ao ler. Renomear uma chamada de uma linha
   não se justifica (`screenBackground()` para `.background(Color.background.ignoresSafeArea())` só obriga quem lê a
-  abrir outro arquivo), e nada se cria "para quando precisar". Necessidade de todo app (fundo de tela, largura legível
-  no iPad) vai para o DSKit, com tag nova.
+  abrir outro arquivo), e nada se cria "para quando precisar". O DSKit não muda esse critério: vai
+  para lá, com tag nova, a extensão que já se justifica e que todo app usaria; o que não se justifica num app não se
+  justifica no DSKit (fundo de tela e largura legível no iPad são uma linha cada e ficam escritos na tela).
 - Nada de `Utils/`, `Helpers/`, `Extensions/`, `Views/`, `ViewModels/` nem `Core/` (o teste de arquitetura barra), e
   nada de `Components/` na raiz de `Sources/`: cada coisa mora pelo que ela é, e uma pasta "de utilidades" vira gaveta.
 
@@ -206,7 +208,7 @@ não guarda a lista "dela": lê o store, que entrega modelos de negócio (`Item`
   memória com falha injetável. O analytics é o `AnalyticsClient` do CoreKit (`Analytics.shared` no app, `RecordingAnalyticsClient` nos testes).
 - **Outro processo gravando** (widget, App Intent): escute também `.NSPersistentStoreRemoteChange` no store.
 - **Dado de servidor:** ver "Os três jeitos de um assunto", logo abaixo. O banco desta seção é o jeito offline.
-- **Android (plano):** o mesmo desenho em `Flow`: o Room entrega o fluxo, `values(read) =
+- **Android:** o mesmo desenho em `Flow`: o Room entrega o fluxo, `values(read) =
   snapshot.map(read).distinctUntilChanged()`, a ViewModel monta `values(::read).onStart { load() }` com
   `stateInScreen`, mais o `load` idempotente no `TrackAppearance` (a volta à tela). Nada de `LaunchedOnce` nem carga
   em `LaunchedEffect` da tela.
@@ -361,6 +363,14 @@ O esqueleto não tem login; o app que tem segue isto, e o `ARQUITETURA.md` dele 
 - **`DesignSystem/` só desenha:** Fototeca, contatos, localização, microfone e notificações são `Services/`,
   alcançados pela ViewModel da tela (o seletor do `PhotosUI` é uma view e pode). A View também não monta player nem
   gravador do app (`AudioPlayer(`), como não monta store nem serviço; o `AVPlayer` do sistema pode ser estado dela.
+- **Android:** a `XRoute(viewModel: XViewModel, …)` coleta o estado (`collectAsStateWithLifecycle`) e liga o aviso
+  (`NoticeEffect`); a `XScreen(state, …, onX = {})` só desenha, sem ViewModel, e é o que o preview e a captura usam.
+  O estado da tela é um `StateFlow<XUiState>` montado por `stateInScreen` (o `stateIn` com
+  `SharingStarted.WhileSubscribed(5_000)` do guia do Android e do Now in Android, com o nome do CoreKit-Android) a
+  partir dos fluxos do repositório: o que é exclusivo (não lido, carregando, carregado, falha) é uma
+  `sealed interface XContent` dentro do `data class XUiState`, e o que convive (o aviso, o "tentando de novo") é campo
+  dele. Nenhum `MutableStateFlow` público, nenhum `stateIn` direto, nada de `SharingStarted.Eagerly`/`Lazily`. Os
+  estados de exemplo de cada tela moram num `internal object XSamples` no arquivo dela.
 - **Dado de mentira que vai ao Release** (o esqueleto que a tela desenha enquanto carrega, num `…Fixtures` ou `…Mock`
   de `Sources/`) nunca aponta para a rede: foto de exemplo é asset local ou `nil`.
 
@@ -417,8 +427,14 @@ mensagem de voz do Homer, 21/11); o certo é `Image(systemName: Symbol.x)`. Íco
   `live(modelContainer:settings:options:)` (sobre o banco já aberto) e `preview()`, e o `+Launch` escolhe (ver Composição). O `Destination.resolve` recebe o container e
   passa a cada ViewModel, pelo `init`, só o que ela usa; tela, store e serviço nunca veem o container (o teste de
   arquitetura só o deixa em `App/` e `Navigation/`). Sem singleton nem service locator.
-- **Android (plano):** Hilt, módulos em `di/`. Interface só onde há troca real (a mesma lista do iOS, em "Dados"); o
-  resto é `class X @Inject constructor(...)`.
+- **Android:** Hilt pelo KSP, aplicado pelo convention plugin `referenceapp.hilt`; os `@Module` moram em `di/` (o
+  teste de arquitetura barra o resto): `AppModule` (escopo do processo, relógio, ajustes, analytics, o único que lê o
+  `BuildConfig`), `DataModule` (banco, rede, repositórios, sync) e `LaunchOptions` (as flags de debug, lidas da intent
+  só ali). Interface só onde há troca real (a mesma lista do iOS, em "Dados"); o resto é
+  `class X @Inject constructor(...)`. A ViewModel recebe pelo construtor o que usa; a que precisa de um argumento da
+  chave usa `@AssistedInject` com a fábrica (`hiltViewModel<XViewModel, XViewModel.Factory> { it.create(key.id) }`).
+  Diferença de plataforma: o iOS tem um container com duas fábricas (live e preview); o Android não tem container de
+  preview, porque o preview e a captura desenham a `XScreen` com um estado de exemplo, sem ViewModel.
 
 ## Navegação
 
@@ -482,8 +498,21 @@ O `Navigator` do CoreKitNavigation tem a navegação inteira; o app só declara 
   iPad: cada seção é uma "aba" do mesmo `Navigator`.
 - A tela navega pelo `Coordinator` da sua pilha, no ambiente (`@Environment(AppCoordinator.self)`); componente nunca
   lê coordinator nem navigator.
-- **Android (plano):** Navigation 3 com o `Navigator` do CoreKit-Android; `feature/<x>/navigation/<X>Navigation.kt`
-  com a `sealed interface XKey : NavKey` e as entradas. A tela recebe callbacks; quem navega é a entrada.
+- **Android:** Navigation 3 com o `Navigator` do CoreKit-Android, que é a receita do Now in Android
+  (`rememberNavigationState`, uma pilha por aba, `toEntries`) com o que os apps precisaram a mais (a chave igual à do
+  topo é ignorada, `popToRoot`, `replaceStack`, `beforeRemove`). Diferença do NiA: o voltar da aba vai à aba de
+  início, como no iPhone, e não ao histórico das abas.
+  - `feature/<x>/navigation/<X>Navigation.kt` tem a `sealed interface XKey : NavKey` (`@Serializable`, só ids) e
+    `EntryProviderScope<NavKey>.xEntries(navigator)`, que monta cada ViewModel (`hiltViewModel()`) e passa callbacks à
+    `XRoute`. A tela nunca recebe o `Navigator`; a chave nunca é declarada fora de `navigation/` e de `app/` (o teste
+    de arquitetura barra os dois). É o par `feature:x:api`/`feature:x:impl` do NiA num pacote só; os módulos só
+    entram com gatilho medido (decisão 41).
+  - `app/TopLevelDestination` é o `enum` das abas (a chave da raiz, o rótulo, o ícone); `app/MainTabs` é a casca
+    (o `DSNavigationScaffold` do DSKit-Android, os contadores da `TabBadgesViewModel`, o relato das telas ao
+    analytics pelo nome da chave, `ScreenNames`). `app/AppRoot` escolhe entre abertura, abas e recuperação.
+  - **Deep link:** o `MainActivity` guarda o `dataString` da intent até as abas existirem, e a casca o abre na aba
+    dele (`ItemLinks.keyFor`). O `open(url)`/`holdLinks` do iOS ainda não tem gêmeo no CoreKit-Android (pendência no
+    `DECISOES.md`).
 
 ## Analytics (Firebase, e o que mais o app usar)
 
@@ -523,8 +552,25 @@ guarda só a lista de eventos. Não há protocolo, classe nem espião de analyti
 
 ## Projeto
 
-XcodeGen (`project.yml`; o `.xcodeproj` não se edita), Swift 6 com concorrência estrita (`complete`), iOS 17, String
-Catalog. Publicação por fastlane (lanes no `CLAUDE.md`).
+- **iOS:** XcodeGen (`project.yml`; o `.xcodeproj` não se edita), Swift 6 com concorrência estrita (`complete`),
+  iOS 17, String Catalog. Publicação por fastlane (lanes no `CLAUDE.md`).
+- **Android:** Gradle com Kotlin DSL, JDK 21, minSdk 30, Kotlin e AGP iguais aos do DSKit-Android e do
+  CoreKit-Android (entram por `includeBuild`, como submódulos numa tag, e o AGP não aceita duas versões no mesmo
+  build). Os passos do Now in Android (decisões 37 a 41):
+  - **Convention plugins** em `build-logic/convention` (`referenceapp.android.application`, `.android.library`,
+    `.android.test`, `.jvm.library`, `.compose`, `.hilt`, `.ktlint`, `.lint`, `.roborazzi`, `.baselineprofile`). O
+    `build.gradle.kts` de um módulo só aplica plugins e declara o que é dele (namespace, applicationId, build types,
+    dependências). Nada de `buildSrc` nem de script aplicado com `apply(from = …)`.
+  - **Versões** só em `gradle/libs.versions.toml`, com as do `build-logic` e os ids dos convention plugins.
+  - **ktlint** pelo plugin `.ktlint` (entra no `check`; `ktlintFormat` corrige); **Android Lint** com avisos como erro
+    pelo `.lint` (`checkDependencies`, SARIF), com as regras do DSKit-Android vindas no AAR. Sem Detekt nem Spotless.
+  - **Capturas** pelo `.roborazzi` (ver Testes) e **baseline profile** pelo `.baselineprofile`: o `:benchmarks`
+    (`com.android.test`) tem um gerador para a abertura e um por aba, e as medições (abertura a frio, troca de aba).
+    O perfil gerado fica no git em `app/src/release/generated/baselineProfiles/`, regenerado num aparelho de verdade
+    antes de cada versão de loja (`./gradlew :app:generateReleaseBaselineProfile`). As variantes do plugin
+    (`nonMinifiedRelease`, `benchmarkRelease`) copiam o release, não são depuráveis e têm `applicationIdSuffix =
+    ".benchmark"`, para nunca substituírem o app de loja no aparelho.
+  - **Sem CI por enquanto:** as tarefas rodam na máquina, antes de cada envio (os comandos estão no `README.md`).
 
 ## Mapa das pastas (iOS)
 
@@ -559,19 +605,43 @@ iOS/
 Pastas proibidas em `Sources/`: `Views/`, `ViewModels/`, `Core/`, `Utils/`, `Helpers/`, `Extensions/` (o teste de
 arquitetura falha se aparecerem). `Shared/` é só o que o app e os UI tests compilam juntos.
 
-## Mapa das pastas (Android, plano)
+## Mapa das pastas (Android)
 
 ```
-app/src/main/kotlin/<pacote>/
-  app/                  Application, MainActivity, abas e NavHost
-  feature/<x>/<tela>/   <Tela>Screen.kt (com os composables privados) + <Tela>ViewModel.kt
-  feature/<x>/navigation/  <X>Navigation.kt: sealed interface XKey : NavKey e as entradas (xEntries)
-  domain/<assunto>/     modelos de negócio e regras (Kotlin puro)
-  data/                 Room (as @Entity), o repositório base, data/<assunto>/ com as escritas e a conversão
-  designsystem/         ícones, avisos comuns, modificadores, components/
-  core/<assunto>/       SDKs (analytics pelo CoreKit-Android: FirebaseMonitoring + UserSwitchSink)
-  di/                   módulos do Hilt
+Android/
+├── settings.gradle.kts             includeBuild("build-logic"), os submódulos DSKit-Android e CoreKit-Android, :app e :benchmarks
+├── gradle/libs.versions.toml       todas as versões, as dependências do build-logic e os ids dos convention plugins
+├── build-logic/convention/         os convention plugins (referenceapp.*): SDKs, Java, Compose, Hilt, ktlint, lint,
+│                                   Roborazzi, baseline profile; nada de buildSrc
+├── DSKit-Android/, CoreKit-Android/   submódulos numa tag (os pacotes SPM do iOS)
+├── app/
+│   ├── build.gradle.kts            só plugins e o que é do app (namespace, applicationId, build types, dependências)
+│   ├── screenshots/                as capturas do Roborazzi (<Tela>_<estado>_<modo>.png), no git
+│   ├── schemas/                    os esquemas do Room, por versão
+│   └── src/
+│       ├── main/kotlin/<pacote>/
+│       │   ├── app/                Application, MainActivity, AppRoot (abertura, abas ou recuperação), MainTabs (a
+│       │   │                       casca), TopLevelDestination (as abas), ScreenNames, o Worker do sync
+│       │   ├── feature/<x>/        <Tela>Screen.kt (XRoute + XScreen + os composables privados + XSamples) e
+│       │   │                       <Tela>ViewModel.kt; <x>/<tela>/ quando a feature tem duas telas ou mais
+│       │   ├── feature/<x>/navigation/  <X>Navigation.kt: sealed interface XKey : NavKey e as entradas (xEntries)
+│       │   ├── domain/<assunto>/   modelos de negócio e regras (Kotlin puro)
+│       │   ├── data/               store/ (AppDatabase, StoreLauncher), <assunto>/ (@Entity, DAO, repositório),
+│       │   │                       network/ (BrasilApi, ServerFailures), sync/ (a fila e os registros do sync)
+│       │   ├── designsystem/       AppTheme, AppIcons, Notice (avisos comuns); só o que se justifica
+│       │   ├── core/<assunto>/     sistema e terceiros: settings/ (AppSettings), analytics/ (AppEvent), coroutines/
+│       │   └── di/                 módulos do Hilt e LaunchOptions (as flags de debug)
+│       ├── main/res/values/        strings.xml (só pt-BR), os textos do DSKit em pt-BR (dskit_strings.xml)
+│       ├── release/generated/baselineProfiles/   o perfil gerado no aparelho (baseline-prof.txt, startup-prof.txt), no git
+│       └── test/kotlin/<pacote>/   espelha main: app/, feature/, data/, domain/; mais support/ (só dublês e o ajudante
+│                                   de captura) e architecture/ (ArchitectureTest, BuildFilesTest)
+└── benchmarks/                     com.android.test contra o :app: baselineprofile/ (um gerador da abertura e um por
+                                    aba), startup/ (StartupBenchmark), tabs/ (TabSwitchBenchmark)
 ```
+
+Pacotes proibidos em `main`: `views/`, `viewmodels/`, `screens/`, `utils/`, `helpers/`, `extensions/`, `managers/`,
+`repositories/`, e `components/` dentro de uma feature. Diferença de plataforma: o iOS chama de `Services/` o que o
+Android chama de `core/`, e de `Navigation/` o que o Android divide entre `feature/<x>/navigation/` e `app/`.
 
 ## Uma ação de ponta a ponta: "Salvar item"
 
@@ -608,9 +678,12 @@ primeiro `SingleFlight` do esqueleto é o "Tentar de novo" de Feriados e Bancos 
 
 ## Onde pôr uma coisa nova
 
-| Coisa nova | iOS | Android (plano) |
+| Coisa nova | iOS | Android |
 |---|---|---|
-| Tela | `Features/<Feature>/<Tela>View.swift` + `<Tela>ViewModel.swift` (a feature ganha uma subpasta por tela quando passa a ter duas: `Features/<Feature>/<Tela>/`); o caso no `Destination` (com `tab`, `presentation` e `routeName`) e no `resolve` | `feature/<x>/<tela>/` + chave e entrada em `navigation/` |
+| Tela | `Features/<Feature>/<Tela>View.swift` + `<Tela>ViewModel.swift` (a feature ganha uma subpasta por tela quando passa a ter duas: `Features/<Feature>/<Tela>/`); o caso no `Destination` (com `tab`, `presentation` e `routeName`) e no `resolve` | `feature/<x>/<Tela>Screen.kt` (`XRoute` + `XScreen` + `XSamples`) + `<Tela>ViewModel.kt` (subpasta `<tela>/` com duas telas ou mais), a chave e a entrada em `navigation/`, o nome em `ScreenNames`, e a captura (linha abaixo) |
+| Captura de uma tela | — (o iOS não tem capturas; os fluxos ficam no XCUITest) | `test/.../feature/<x>/<Tela>ScreenshotTest.kt`, um `@Test` por estado de `XSamples` com `screenshot("<Tela>_<estado>") { XScreen(...) }`; gravar com `recordRoborazziDebug` e commitar os PNG de `app/screenshots/` |
+| Aba nova | um `NavigationTab` na `MainTabView` e o `tab` das rotas | um caso no `TopLevelDestination`, as entradas na `MainTabs` e um `<Aba>BaselineProfile` em `benchmarks/.../baselineprofile/`; regerar o perfil |
+| Caminho novo que precisa ser rápido | — | um gerador em `benchmarks/.../baselineprofile/` (e uma medição, se for para comparar), e regerar o perfil no aparelho |
 | Tela que a raiz mostra sem rota | `Features/<F>/` com ViewModel; uma função estática no `Destination` que a monta | `feature/<x>/` |
 | Folha ou cover | a `presentation` da rota; a tela chama `navigate(to:)` sem `type:` | a entrada |
 | Deep link | `init?(url:)` do `Destination` + teste em `Tests/Navigation/DestinationTests.swift`; o esquema em `CFBundleURLTypes` do `project.yml` | `navigation/` |
@@ -638,7 +711,9 @@ primeiro `SingleFlight` do esqueleto é o "Tentar de novo" de Feriados e Bancos 
 | Evento de analytics | um caso na lista fechada `AppEvent` (nunca dado que identifique alguém) | o mesmo catálogo |
 | Tela no analytics | nada: chega pelo `routeName` da rota | idem |
 | Outro serviço de analytics (Mixpanel…) | um motor a mais em `Analytics.start(engines:)` no `+Live`; se o CoreKit não tem o motor, ele entra no CoreKit | `CompositeAnalyticsSink` |
-| Teste de ViewModel | o mesmo caminho da tela, em `Tests/Features/` (`<Tela>ViewModelTests.swift`); ajuda de um teste só fica `private` nele, e `Mocks/` guarda só dublês | `test/.../feature/<x>/<tela>/` |
+| Teste de ViewModel | o mesmo caminho da tela, em `Tests/Features/` (`<Tela>ViewModelTests.swift`); ajuda de um teste só fica `private` nele, e `Mocks/` guarda só dublês | `test/.../feature/<x>/<tela>/<Tela>ViewModelTest.kt`, com o `MainDispatcherRule` do `corekit-testing` |
+| Dublê de teste | `Tests/Mocks/` | `test/.../support/`: `Fake…` (responde o que o teste manda) ou `Memory…` (guarda estado, como os DAOs em memória); nunca biblioteca de mock |
+| Dependência, plugin ou ferramenta de build | o `project.yml` (pacote SPM) | a versão no `gradle/libs.versions.toml`; a configuração num convention plugin de `build-logic/` (nunca no `build.gradle.kts` do módulo) |
 | Padrão não visual que outro app repete | CoreKit (tag nova), nunca cópia aqui. No CoreKit, API pública e pontos de extensão se avaliam pelo que um app qualquer precisaria, não pelo que os apps de hoje usam; nada fixo que o app deveria escolher; funcionalidade grande entra quando o primeiro app precisa, sem o desenho impedi-la (`CLAUDE.md` dos dois CoreKits) | CoreKit-Android |
 | Padrão visual que outro app repete | DSKit (tag nova) | DSKit-Android |
 
@@ -654,6 +729,30 @@ primeiro `SingleFlight` do esqueleto é o "Tentar de novo" de Feriados e Bancos 
 | Visual comum | `iOS/App/Tests/DesignSystem/SymbolTests.swift` | cada SF Symbol existe |
 | Arquitetura | `iOS/App/Tests/Architecture/` | as regras abaixo |
 | Fluxos | `iOS/App/UITests/` (`-scheme ReferenceAppUITests`) | o caminho principal, com `--uitests` |
+
+**Android** (`Android/app/src/test/`, JUnit 4 com Robolectric; `./gradlew :app:testDebugUnitTest`):
+
+| Suíte | Onde | O que cobre |
+|---|---|---|
+| Domínio, dados, ViewModels | `domain/`, `data/`, `feature/` (o caminho do código) | o mesmo que no iOS. O Room roda em memória pelo Robolectric (`TestDatabase`) ou atrás de um DAO em memória (`MemoryItemDao`) |
+| Composição | `app/` | os nomes das telas no analytics (`ScreenNamesTest`), os textos do DSKit em pt-BR (`DSKitStringsTest`) |
+| Capturas | `feature/<x>/<Tela>ScreenshotTest.kt` | cada estado de exemplo de cada tela em claro, escuro e fonte a 200 % (`app/screenshots/`), com o Accessibility Test Framework falhando em erro (alvo de toque, contraste, rótulo) |
+| Arquitetura | `architecture/` | `ArchitectureTest` (o código) e `BuildFilesTest` (os `*.gradle.kts` e o perfil), as regras abaixo |
+| Desempenho | `Android/benchmarks/` (num aparelho, sob demanda) | os geradores do perfil e as medições; nunca na suíte de unidade |
+
+- **Dublês à mão, sem mock.** `support/` tem `Fake…` (a `FakeBrasilApi`, que responde o que o teste manda e cancela
+  como a rede) e `Memory…` (os DAOs e os ajustes em memória); o `Gate` segura um pedido no ar para o teste de dois
+  toques. O teste usa a classe real (repositório, ViewModel) com os dublês na fronteira (rede, banco, aparelho), e
+  não uma interface por repositório (decisão 40). `MainDispatcherRule` e `RecordingAnalyticsSink` vêm do
+  `corekit-testing`. Nada de `Thread.sleep`: espera-se pela condição ou move-se o relógio virtual.
+- **Capturas** (decisão 38). O ajudante é `support/Screenshots.kt` (`ScreenshotTest` e `screenshot(nome) { … }`),
+  cópia mínima do do DSKit-Android, que não é publicado: Robolectric com renderização nativa numa tela de telefone
+  (360 × 800 dp), o `AppTheme` em volta, o relógio do Compose parado (indicador que gira e cursor que pisca não
+  mudam a imagem) e meia escala nos PNG. Toda `XScreen` de `feature/` tem a sua `XScreenScreenshotTest` no espelho
+  (ou está em `PENDING_SCREENSHOTS`, que só diminui). Gravar e conferir **no Mac**:
+  `./gradlew :app:recordRoborazziDebug` e `./gradlew :app:verifyRoborazziDebug` (o Linux desenha a fonte diferente).
+  O `testDebugUnitTest` comum não compara pixel, mas roda o ATF. Mudou uma tela de propósito: grave de novo, olhe as
+  imagens no diff e commite junto.
 
 O teste da ViewModel não repete a regra do store nem a do pacote: para tirar um teste repetido, aponte o que cobre a
 regra e prove com uma mutação. Esperas pelo fluxo com `eventually`, ou `waitUntil` (que falha no lugar quando não chega)
@@ -707,6 +806,30 @@ com arquivo e linha quando:
   dorme ou conta `Task.yield()`, ou uma ViewModel pede `load…()` dentro do `for await` do fluxo
   (`ScreenFlightAndWaitTests`);
 - um `Symbol` vai a `Image(_:)` ou a `image:` como nome de asset.
+
+**Android** (`Android/app/src/test/.../architecture/`): o `ArchitectureTest`, sobre o `ArchitectureCheck` do
+`corekit-testing`, tem as mesmas regras com os nomes do Android (`@Entity` no lugar de `@Model`, `Navigator`,
+`hiltViewModel`, `BuildConfig` só em `di/`, as flags lidas só em `di/`, `SharedPreferences` só em `core/` e `di/`,
+texto literal numa tela no lugar do catalog) e as da proposta Now in Android:
+
+- um `stateIn(` em `feature/` (use `stateInScreen`), ou `SharingStarted.Eagerly`/`Lazily` em qualquer lugar;
+- uma ViewModel expõe `MutableStateFlow`/`MutableSharedFlow` sem `private`;
+- uma `NavKey` é declarada fora de `feature/*/navigation/` e de `app/`; uma tela ou componente recebe o `Navigator`;
+- um teste importa `io.mockk`, `org.mockito` ou `mockito-kotlin`, ou dorme (`Thread.sleep`);
+- **uma `fun XScreen(` de `feature/` não tem `XScreenScreenshotTest` no espelho de testes**, nem está em
+  `PENDING_SCREENSHOTS` (a lista só diminui: o `thePendingScreenshotsAreStillPending` falha se uma tela da lista
+  ganhou captura);
+- e as que atravessam arquivos: tela sem ViewModel, ViewModel que nenhuma rota recebe, `retry…()`/`refresh…()` fora
+  de um `SingleFlight`, carga dentro do fluxo, cache de sessão fora do conjunto do `SessionCaches`.
+
+O `BuildFilesTest` lê os `*.gradle.kts` (fora os submódulos) e falha quando:
+
+- um módulo declara `compileSdk`, `minSdk`, `targetSdk`, `jvmToolchain`, `compileOptions`, `kotlinOptions` ou
+  `apply(from = …)` (é do convention plugin), ou existe `buildSrc/`;
+- uma coordenada tem versão literal (`"grupo:artefato:1.2"`) ou um plugin tem `version "x"` (é do catálogo);
+- **a versão de loja não tem perfil:** `app/src/release/generated/baselineProfiles/baseline-prof.txt` não existe ou
+  não tem regra do pacote do app, o `:benchmarks` não tem o gerador da abertura (`includeInStartupProfile = true`), ou
+  uma aba do `TopLevelDestination` não tem o seu `<Aba>BaselineProfile`.
 
 Testes ao lado conferem que as regras enxergam as telas, plantam uma violação por regra (cada uma tem de voltar com o
 nome dela) e conferem que as formas permitidas passam. **Regra nova entra no teste junto com o texto daqui e com a sua

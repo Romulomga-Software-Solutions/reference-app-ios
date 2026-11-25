@@ -568,12 +568,170 @@ Uma auditoria por leitura (sem build) apontou bugs e custos do molde. Conferido 
 - **Nos apps:** app com contador na aba leva a regra para a `TabBadgesViewModel`. Minha Micro Área: feito na migração
   para o padrão (22/11; o `MainTabViewModel` virou ela). Os outros apps não têm contador.
 
+## 37. Build do Android em convention plugins, com catálogo e ktlint (25/11)
+
+- **O achado:** cada app Android repetia `compileSdk`, `jvmToolchain`, `compileOptions`, lint e o ktlint (um script
+  Groovy aplicado com `apply(from = …)`); o DSKit-Android faz o mesmo em `buildSrc`, que invalida o build inteiro a
+  cada mudança; um módulo novo (`:rules` do Homer, `:core` do Canetto, o `:benchmarks`) copiava blocos. A proposta Now
+  in Android (`~/homer-android-porte/PROPOSTA-NIA.md`, itens 1, 2, 8, 9, 10 e 11) foi aprovada pelo dono em 25/11.
+- **Mudou:** o esqueleto Android (`Android/`) nasce com `build-logic/convention` (`includeBuild` no `settings`), um
+  convention plugin por assunto (`referenceapp.android.application`, `.android.library`, `.android.test`,
+  `.jvm.library`, `.compose`, `.hilt`, `.ktlint`, `.lint`, e na etapa B `.roborazzi` e `.baselineprofile`), todos com o
+  id no catálogo (`gradle/libs.versions.toml`), que é a única fonte de versão, também do `build-logic`. O
+  `build.gradle.kts` de um módulo só aplica plugins e declara o que é dele. O ktlint fica (o plugin `.ktlint` faz o que
+  o script fazia, com entradas e saídas declaradas); o Android Lint roda com avisos como erro, `checkDependencies` e
+  SARIF. O `BuildFilesTest` barra configuração de build fora do plugin, `buildSrc/` e versão fora do catálogo, cada
+  regra com a sua violação plantada.
+- **Por quê:** um lugar só para o que todo módulo divide, como no NiA; o `buildSrc` invalida tudo e não é o
+  recomendado; o script Groovy não tem tipo nem teste.
+- **Descartado:** `buildSrc`; plugin por `apply(from = …)`; **Detekt** (o NiA não usa, e o que ele acrescentaria já é
+  ktlint, lint ou regra do teste de arquitetura, que falha com arquivo e linha); **Spotless** (só traria o cabeçalho de
+  licença, que repositório privado não tem, e formatar `.kts`/`.xml`; pode entrar se o dono quiser `.xml` formatado);
+  os plugins no CoreKit-Android desde já (decisão do dono: `build-logic/` em cada app, como o NiA).
+- **Nos apps:** Homer, ReciboJá, Canetto e Pertim trocam o `ktlint.gradle` e os blocos repetidos pelos plugins, com o
+  grafo de dependências, o manifesto mesclado e o `BuildConfig` iguais antes e depois. O DSKit-Android troca o
+  `buildSrc` pelo catálogo só com o ok do dono (mudança na lib).
+
+## 38. Capturas de tela com Roborazzi (25/11)
+
+- **O achado:** o Homer não tem suíte de UI e tem só três testes de Compose; as rodadas cegas acharam erros de layout
+  com fonte grande e tema escuro que uma captura pega antes; a regra de captura do DSKit-Android para no componente, e
+  a tela composta não tinha nada.
+- **Mudou:** o plugin `referenceapp.roborazzi` (Roborazzi 1.76.0, o mesmo do DSKit-Android) e o ajudante
+  `support/Screenshots.kt`, cópia mínima do do DSKit (que não é publicado). Toda `XScreen` de `feature/` tem uma
+  `XScreenScreenshotTest` no espelho, com um `@Test` por estado de exemplo (`XSamples`), cada um em claro, escuro e
+  fonte a 200 %, com o ATF falhando em erro em cada modo. No esqueleto: 7 telas, 22 estados, 66 PNG em
+  `app/screenshots/` (meia escala, 1,2 MB). Gravar e conferir no Mac (`recordRoborazziDebug`/`verifyRoborazziDebug`);
+  o `testDebugUnitTest` comum não compara pixel, mas roda o ATF. A regra "tela sem captura" entrou no
+  `ArchitectureTest`, com a lista `PENDING_SCREENSHOTS` que só diminui (vazia no esqueleto).
+- **O que as capturas acharam no esqueleto:** o ATF não achou erro nas sete telas (o controle positivo, um alvo de
+  12 dp sem rótulo, falha como deve). As imagens acharam três coisas que o ATF não vê:
+  - a tela de abertura desenhava o indicador do DSKit na cor primária sobre o fundo primário, e ele sumia; agora usa
+    a cor do texto pelo `LocalDSLoadingIndicator` (o `.tint(.white)` do iOS);
+  - a linha de estado de Bancos dizia "Atualizado 3 hours ago" num aparelho em inglês (o `DateUtils` segue a língua
+    do aparelho, e o app é só pt-BR); agora o `RelativeDateTimeFormatter` do ICU fixo em pt-BR diz "há 3 horas";
+  - com fonte a 200 %, o título "Feriados de 2026" vira "Feriados de 2…" e perde o ano (o título da barra do
+    DSKit-Android tem uma linha só). Não corrigido: é decisão de desenho, nas duas plataformas (pendência abaixo).
+- **Descartado:** gravar no CI do Linux como o NiA (sem CI, e o Linux desenha a fonte diferente do Mac, a mesma razão
+  do DSKit); o Paparazzi (o DSKit e o NiA usam Roborazzi); capturar telefone, dobrável e tablet como o NiA (os apps são
+  de telefone); os modos da direita para a esquerda e alto contraste do DSKit (o app é só pt-BR; o alto contraste é do
+  componente, e o DSKit já o captura).
+- **Nos apps:** plugin, ajudante e uma captura por tela. Homer começa pelas telas mais visitadas e pelas que as rodadas
+  cegas quebraram, e o resto entra em `PENDING_SCREENSHOTS`. As telas reaproveitam os dados dos previews. Tela com
+  mapa, player ou SDK de chat precisa de um corte (um retângulo no lugar).
+
+## 39. Baseline profile e macrobenchmark (25/11)
+
+- **O achado:** o guia do Android marca "Baseline Profiles e Startup Profiles" e "Macrobenchmark" como **Strongly
+  recommended**; o Homer mostrou trocas de aba lentas; o perfil vale desde a primeira abertura depois de instalar ou
+  atualizar, quando ainda não há perfil de nuvem da Play. Nenhum app do dono tinha perfil gerado (o Pertim tem um
+  escrito à mão, com curingas).
+- **Mudou:** o plugin `referenceapp.baselineprofile` (androidx.baselineprofile 1.5.0, que aceitou o AGP 9.4.1) e o
+  módulo `:benchmarks` (`com.android.test`, `targetProjectPath = ":app"`, aparelho conectado). No app: o
+  `profileinstaller`, `automaticGenerationDuringBuild = false` e `dexLayoutOptimization = true` (o startup profile).
+  As variantes do plugin (`nonMinifiedRelease`, `benchmarkRelease`) copiam o release, não são depuráveis, são
+  `profileable` e ganham `applicationIdSuffix = ".benchmark"` (posto no `finalizeDsl`, depois de o plugin criar os
+  tipos; num `configureEach` a cópia do release apagava o sufixo). Geradores: a abertura
+  (`includeInStartupProfile = true`) e um por aba do `TopLevelDestination` (Itens, Feriados, Bancos, Ajustes).
+  Medições: `StartupBenchmark` (abertura a frio em `None`, `Partial(Disable)`, `Partial(Require)` e `Full`) e
+  `TabSwitchBenchmark` (`FrameTimingMetric` na primeira troca para cada aba, num processo novo). O perfil gerado fica
+  no git em `app/src/release/generated/baselineProfiles/` (`baseline-prof.txt` com 23.779 regras, 1.082 do pacote do
+  app; `startup-prof.txt` com 16.269), e o APK de release leva `assets/dexopt/baseline.prof`. A regra "versão de loja
+  sem perfil" entrou no `BuildFilesTest`.
+- **Medido** no Moto G15 do dono (Android 15, API 35, build `VVTAS35.51-158-2`), 25/11/2026, 10 iterações por modo,
+  variante `benchmarkRelease`, com rede real e banco vazio:
+
+  | Abertura a frio (TTID, ms) | mínimo | mediana | máximo |
+  |---|---|---|---|
+  | `None` (sem compilação) | 818 | 843 | 861 |
+  | `Partial(Disable)` (só os perfis das bibliotecas) | 787 | 811 | 821 |
+  | `Partial(Require)` (com o perfil do app, o que a loja instala) | 602 | **624** | 807 |
+  | `Full` (tudo compilado) | 674 | 692 | 722 |
+
+  | Troca de aba (Feriados, Bancos, Ajustes, Itens), quadros | P50 | P90 | P95 | P99 |
+  |---|---|---|---|---|
+  | CPU por quadro, sem perfil (`None`), ms | 6,0 | 13,5 | 22,4 | 124,9 |
+  | CPU por quadro, com perfil (`Partial(Require)`), ms | 4,9 | 8,2 | 9,8 | 40,0 |
+  | atraso do quadro, sem perfil, ms | −2,5 | 7,6 | 36,8 | 128,6 |
+  | atraso do quadro, com perfil, ms | −4,0 | 3,2 | 6,0 | 42,0 |
+
+  Leitura: o perfil tira cerca de 26 % da abertura (843 → 624 ms na mediana) e fica abaixo do `Full`, porque o
+  startup profile ordena o DEX e o `Full` carrega mais código compilado. Na troca de aba, os quadros lentos caem de
+  verdade (P95 de 36,8 ms para 6,0 ms de atraso; P99 de 128,6 para 42,0). O TTFD não foi medido: o app não chama
+  `reportFullyDrawn`. Os números são do esqueleto (pequeno); o ganho num app de verdade se mede nele.
+- **Descartado:** perfil escrito à mão com curingas (o do Pertim), que compila o pacote inteiro em vez dos caminhos
+  usados; geração no CI ou num emulador gerenciado (sem CI, e o dono testa no Moto G15); `StartupMode.COLD` na troca
+  de aba (o macrobenchmark mata o processo depois do `setupBlock`, e a medida não achava a barra; o processo novo vem
+  do `killProcess()` no setup).
+- **Nos apps:** plugin, `:benchmarks` com um gerador por aba, perfil gerado no aparelho e commitado antes de cada
+  versão de loja, e a medição antes e depois com os números aqui. Homer: a variante `benchmark` tem de conferir o
+  laço do `BuildConfig` (`buildTypes.forEach`) e o `google-services.json` com o pacote `.benchmark`, e os caminhos
+  pedem uma conta de teste passada por argumento de instrumentação, nunca no repositório. ReciboJá, Canetto e Pertim:
+  sem login, só a abertura e as abas; o Pertim troca o perfil à mão pelo gerado.
+
+## 40. Dublês à mão, sem mock; estado de tela pelo `stateInScreen` (25/11)
+
+- **O achado:** a proposta comparou o NiA (itens 5 e 6) com o Homer e o esqueleto: os dois já seguiam o guia.
+  - **Dublês:** o NiA tem um `Test…Repository` por interface de repositório e nenhuma biblioteca de mock ("Prefer fakes
+    to mocks", Strongly recommended). O padrão tem "interface só onde há troca real" e testa a classe real com dublês
+    na fronteira (rede, banco, aparelho): `Fake…` e `Memory…` à mão em `support/`, o `Gate` para o teste de dois
+    toques, `MainDispatcherRule` e `RecordingAnalyticsSink` do `corekit-testing`.
+  - **Estado de tela:** o `stateInScreen` do CoreKit-Android é o `stateIn(scope, WhileSubscribed(5_000), initial)` do
+    guia, com nome; o `XUiState` é um `data class` com o que é exclusivo numa `sealed interface XContent` dentro, e o
+    que convive (aviso, "tentando de novo") como campo.
+- **Mudou:** nada no desenho; as regras ficaram escritas (`ARQUITETURA.md`, Telas e Testes) e travadas no
+  `ArchitectureTest`: mock num teste, teste que dorme, `stateIn` direto em `feature/`, `SharingStarted.Eagerly`/
+  `Lazily`, `MutableStateFlow` exposto por ViewModel, cada uma com a violação plantada.
+- **Por quê não uma interface por repositório:** o guia pede fake, não interface em todo lugar; a interface só para o
+  teste dobraria os tipos e esconderia da tela a classe que ela usa. O dublê fica onde o app conversa com o mundo.
+- **Descartado:** o `core:data-test` com `@TestInstallIn` do NiA (serve a teste instrumentado com Hilt, que o padrão
+  não tem); o `sealed interface` como estado inteiro da tela (aviso e "tentando de novo" convivem com o conteúdo).
+- **Nos apps:** as regras entram no teste de arquitetura de cada app. Homer: os cinco `stateIn(…, Eagerly)` com
+  motivo escrito (`PostDetailsViewModel` e outros) viram uma lista de exceções ou passam a ler o estado local; decisão
+  na migração.
+
+## 41. O que do Now in Android fica de fora, e por quê (25/11)
+
+- **Room offline-first como padrão:** o padrão tem os três jeitos de um assunto (decisão 25); o offline-first do NiA
+  é o meio a meio, que entra quando o assunto pede, pelo `sync` do CoreKit-Android. O Homer é online.
+- **Use cases obrigatórios:** o `domain/` é puro e não conhece repositório (decisão 17). Um use case só quando duas
+  ViewModels repetem a mesma combinação de repositórios, em `data/<assunto>/` com `operator fun invoke`.
+- **Sincronização própria com WorkManager:** já existe o `SyncWork` do CoreKit-Android com o Worker do app.
+- **Flavors `demo`/`prod`:** dobrariam as variantes; os dados de exemplo das capturas vêm dos `XSamples`.
+- **CI (item 12), adiado:** o dono não tem CI por enquanto. As tarefas (`:build-logic:convention:check`, `ktlint`,
+  `lintDebug`, `testDebugUnitTest` com o ATF, `verifyRoborazziDebug` no Mac, `assembleRelease`, `:benchmarks:assemble`)
+  rodam na máquina antes de cada envio. Quando houver CI, ele roda os testes com `-Proborazzi.test.verify=false` (o
+  ATF vale, a comparação de pixel fica no Mac) e nunca gera o perfil (que é do aparelho de verdade).
+- **Módulos `core:*` e por feature (itens 13 e 14):** só com um gatilho medido: o build incremental do `:app` passando
+  de um limite combinado, uma feature que precisa existir fora do app, ou as regras de fronteira do teste de
+  arquitetura difíceis de manter. Antes de qualquer módulo, tirar os ciclos entre features e o `core/` que importa
+  `feature/`. Até lá, o `feature/<x>/navigation/` é o par `api`/`impl` num pacote só.
+- **Outros do NiA (item 15):** dependency-guard é opcional e não entra agora (útil no Homer, que tem muitos SDKs);
+  gráfico de módulos, Jacoco, badging e app de catálogo não entram (sem módulos; cobertura não é métrica do padrão; o
+  `:sample` do DSKit-Android já é o catálogo).
+- **Nos apps:** nada a fazer além de não adotar; quem quiser um destes abre uma decisão nova aqui.
+
 ## Pendências fora do ReferenceApp
 
 - Os `ARQUITETURA.md`/`CLAUDE.md` de cada app: reescrever a partir deste repositório. Feito: o `CLAUDE.md` global
   (enxugado em 20/11/2026) e a skill `novo-app-ios` (copia o último commit).
 - Cada app existente (iOS e Android juntos): os itens acima, com o ok do dono e suítes verdes a cada feature. Minha Micro Área: migrado em 22/11/2026 (o que ficou pendente está no `ARQUITETURA.md` dele).
-- CoreKit-Android: paridade de deep link (`open(url)`, `holdLinks`, `opensOnSelectedTab`) e de `presentation`.
+- CoreKit-Android: paridade de deep link (`open(url)`, `holdLinks`, `opensOnSelectedTab`) e de `presentation`. No
+  esqueleto Android, o `MainActivity` guarda o link até as abas existirem, à mão.
+- CoreKit-Android: sem gêmeo do `NavigationDiagnostics`; o esqueleto Android relata as telas na casca
+  (`MainTabs`, pelo nome da chave em `ScreenNames`).
+- CoreKit-Android: o `NetworkMonitor` não tem variante "sem rede" para o `offline` de debug; o esqueleto embrulha o do
+  aparelho (`LaunchNetworkMonitor`, em `di/`).
+- DSKit-Android: os textos dos componentes vêm em inglês por padrão; o esqueleto os traduz em
+  `res/values/dskit_strings.xml` (conferido pelo `DSKitStringsTest`).
+- DSKit-Android: o `DSIcons` não tem calendário, banco, engrenagem nem seta; o esqueleto os desenha em
+  `designsystem/AppIcons`.
+- DSKit-Android: o ajudante de captura (`ScreenshotSupport.kt`) mora nas fontes de teste do `components` e não é
+  publicado; o esqueleto copia o mínimo em `support/Screenshots.kt`. Publicar um `dskit:screenshot-testing` (o
+  `core:screenshot-testing` do NiA) pede o ok do dono.
+- DSKit-Android: o título da barra (`DSTopAppBar`) tem uma linha só, e com fonte a 200 % "Feriados de 2026" perde o
+  ano (`app/screenshots/HolidaysScreen_holidays_font200.png`). Decidir com o dono: o título quebra em duas linhas, ou
+  o ano sai do título para a tela (nas duas plataformas).
 - DSKit/DSKit-Android: `appName` morto no tema.
 - ~~String Catalog vazio~~: preenchido por um build no Xcode em 17/11 (39 textos). Texto novo pede um build no Xcode
   antes do commit (armadilha no `CLAUDE.md`).
