@@ -34,8 +34,8 @@ compileSdk = "37"
 targetSdk = "37"
 minSdk = "30"
 java = "21"
-dskit = "0.1.15"
-corekit = "0.1.17"
+dskit = "0.1.16"
+corekit = "0.1.18"
 
 [libraries]
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
