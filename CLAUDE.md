@@ -18,7 +18,7 @@ o que fica fora da v1. -->
 - **Escopo:** gêmeo completo do esqueleto iOS, em `Android/`: Itens offline (Room), Feriados online, Bancos meio a meio
   (sync do CoreKit-Android com WorkManager), Ajustes com a chave de estatísticas, tela de recuperação do banco e
   analytics pelo CoreKit-Android com Firebase de exemplo.
-- **minSdk 26** (o do DSKit-Android); cada app sobe o seu se precisar.
+- **minSdk 30**, o do CoreKit-Android (o dono preferiu não mexer na lib, 25/11; a entrevista tinha dito 26).
 - **Módulos:** `:app` com pacotes (`app/`, `feature/`, `domain/`, `data/`, `designsystem/`, `core/`, `di/`) e o
   `:benchmarks` à parte. Módulos por feature só com gatilho medido (proposta NiA, item 14).
 - **Itens da proposta Now in Android que nascem no esqueleto:** 1 (convention plugins em `build-logic/`, por app),

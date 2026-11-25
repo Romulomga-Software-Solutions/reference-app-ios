@@ -25,7 +25,7 @@ androidxTestCore = "1.7.0"
 # As versões do Android do projeto, lidas pelos convention plugins.
 compileSdk = "37"
 targetSdk = "37"
-minSdk = "26"
+minSdk = "30"
 java = "21"
 dskit = "0.1.15"
 corekit = "0.1.17"
