@@ -22,6 +22,8 @@ ktlint = "1.8.0"
 junit = "4.13.2"
 robolectric = "4.17"
 androidxTestCore = "1.7.0"
+# A mesma do DSKit-Android (as capturas dos componentes).
+roborazzi = "1.76.0"
 # As versões do Android do projeto, lidas pelos convention plugins.
 compileSdk = "37"
 targetSdk = "37"
@@ -44,6 +46,8 @@ compose-ui = { module = "androidx.compose.ui:ui" }
 compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling" }
 compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
 compose-material3 = { module = "androidx.compose.material3:material3" }
+compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4" }
+compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest" }
 hilt-android = { module = "com.google.dagger:hilt-android", version.ref = "hilt" }
 hilt-compiler = { module = "com.google.dagger:hilt-android-compiler", version.ref = "hilt" }
 androidx-hilt-lifecycle-viewmodel-compose = { module = "androidx.hilt:hilt-lifecycle-viewmodel-compose", version.ref = "androidxHilt" }
@@ -59,6 +63,8 @@ okhttp-mockwebserver = { module = "com.squareup.okhttp3:mockwebserver3" }
 junit = { module = "junit:junit", version.ref = "junit" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 androidx-test-core = { module = "androidx.test:core", version.ref = "androidxTestCore" }
+roborazzi = { module = "io.github.takahirom.roborazzi:roborazzi", version.ref = "roborazzi" }
+roborazzi-accessibility-check = { module = "io.github.takahirom.roborazzi:roborazzi-accessibility-check", version.ref = "roborazzi" }
 ktlint-cli = { module = "com.pinterest.ktlint:ktlint-cli", version.ref = "ktlint" }
 # Resolvidos pelo includeBuild("DSKit-Android"): vale a tag do submódulo, não a versão escrita aqui.
 dskit-components = { module = "com.github.Romulomga.DSKit-Android:components", version.ref = "dskit" }
@@ -77,6 +83,7 @@ android-gradlePlugin = { module = "com.android.tools.build:gradle", version.ref 
 kotlin-gradlePlugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
 compose-gradlePlugin = { module = "org.jetbrains.kotlin:compose-compiler-gradle-plugin", version.ref = "kotlin" }
 ksp-gradlePlugin = { module = "com.google.devtools.ksp:com.google.devtools.ksp.gradle.plugin", version.ref = "ksp" }
+roborazzi-gradlePlugin = { module = "io.github.takahirom.roborazzi:roborazzi-gradle-plugin", version.ref = "roborazzi" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
@@ -89,7 +96,8 @@ hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
 room = { id = "androidx.room", version.ref = "room" }
 google-services = { id = "com.google.gms.google-services", version.ref = "googleServices" }
 firebase-crashlytics = { id = "com.google.firebase.crashlytics", version.ref = "crashlyticsPlugin" }
-# Os convention plugins do app (build-logic/convention). A etapa B acrescenta `.roborazzi` e `.baselineprofile`.
+roborazzi = { id = "io.github.takahirom.roborazzi", version.ref = "roborazzi" }
+# Os convention plugins do app (build-logic/convention).
 referenceapp-android-application = { id = "referenceapp.android.application" }
 referenceapp-android-library = { id = "referenceapp.android.library" }
 referenceapp-jvm-library = { id = "referenceapp.jvm.library" }
@@ -97,3 +105,4 @@ referenceapp-compose = { id = "referenceapp.compose" }
 referenceapp-hilt = { id = "referenceapp.hilt" }
 referenceapp-ktlint = { id = "referenceapp.ktlint" }
 referenceapp-lint = { id = "referenceapp.lint" }
+referenceapp-roborazzi = { id = "referenceapp.roborazzi" }

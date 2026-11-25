@@ -13,6 +13,7 @@ dependencies {
     compileOnly(libs.kotlin.gradlePlugin)
     compileOnly(libs.compose.gradlePlugin)
     compileOnly(libs.ksp.gradlePlugin)
+    compileOnly(libs.roborazzi.gradlePlugin)
 }
 
 tasks {
@@ -57,6 +58,11 @@ gradlePlugin {
         register("lint") {
             id = libs.plugins.referenceapp.lint.get().pluginId
             implementationClass = "LintConventionPlugin"
+        }
+
+        register("roborazzi") {
+            id = libs.plugins.referenceapp.roborazzi.get().pluginId
+            implementationClass = "RoborazziConventionPlugin"
         }
     }
 }

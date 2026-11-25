@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.referenceapp.hilt)
     alias(libs.plugins.referenceapp.ktlint)
     alias(libs.plugins.referenceapp.lint)
+    alias(libs.plugins.referenceapp.roborazzi)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.room)
 }
