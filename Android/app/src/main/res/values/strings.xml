@@ -1,4 +1,60 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Os textos do app, em pt-BR (o único idioma). Texto que depende de decisão chega da ViewModel como @StringRes. -->
 <resources>
     <string name="app_name">Reference App</string>
+
+    <string name="tab_items">Itens</string>
+    <string name="tab_holidays">Feriados</string>
+    <string name="tab_banks">Bancos</string>
+    <string name="tab_settings">Ajustes</string>
+
+    <string name="notice_save_failed">Não foi possível salvar. Tente de novo.</string>
+    <string name="failure_offline">Sem conexão. Tente de novo quando a internet voltar.</string>
+    <string name="failure_server">Não foi possível carregar. Tente de novo.</string>
+
+    <string name="items_title">Itens</string>
+    <string name="items_new">Novo item</string>
+    <string name="items_delete">Excluir %1$s</string>
+    <string name="items_empty_title">Nenhum item</string>
+    <string name="items_empty_message">Toque em + para criar o primeiro.</string>
+
+    <string name="editor_new_title">Novo item</string>
+    <string name="editor_edit_title">Editar item</string>
+    <string name="editor_title_label">Título</string>
+    <string name="editor_note_label">Anotação (opcional)</string>
+    <string name="editor_save">Salvar</string>
+    <string name="editor_missing_title">Item não encontrado</string>
+    <string name="editor_missing_message">Ele pode ter sido apagado.</string>
+
+    <string name="holidays_title">Feriados de %1$s</string>
+    <string name="holidays_previous_year">Ano anterior</string>
+    <string name="holidays_next_year">Próximo ano</string>
+    <string name="holidays_unavailable">Feriados indisponíveis</string>
+    <string name="holidays_empty_title">Nenhum feriado</string>
+    <string name="holidays_empty_message">O servidor não lista feriados para este ano.</string>
+
+    <string name="banks_title">Bancos</string>
+    <string name="banks_search">Nome ou código</string>
+    <string name="banks_no_code">—</string>
+    <string name="banks_unavailable">Lista indisponível</string>
+    <string name="banks_needs_connection">Conecte-se à internet para baixar a lista.</string>
+    <string name="banks_no_match_title">Nenhum banco encontrado</string>
+    <string name="banks_no_match_message">Tente outro nome ou código.</string>
+    <string name="banks_status_syncing">Atualizando…</string>
+    <string name="banks_status_offline">Sem conexão: mostrando a cópia de %1$s</string>
+    <string name="banks_status_server">Não foi possível atualizar: mostrando a cópia de %1$s</string>
+    <string name="banks_status_updated">Atualizado %1$s</string>
+
+    <string name="settings_title">Ajustes</string>
+    <string name="settings_analytics">Enviar estatísticas de uso e falhas</string>
+    <string name="settings_analytics_footer">Só dados técnicos e contagens. Nada do que você digita sai do aparelho.</string>
+    <string name="settings_version">Versão</string>
+
+    <string name="store_opening_message">Preparando seus dados…</string>
+
+    <string name="recovery_title">Não foi possível abrir seus dados</string>
+    <string name="recovery_message">Nada foi apagado. Feche o app e abra de novo.</string>
+    <string name="recovery_check_again">Verificar de novo</string>
+    <string name="recovery_reachable">O arquivo está acessível. Feche e abra o app para tentar de novo.</string>
+    <string name="recovery_unreachable">O arquivo ainda não está acessível.</string>
 </resources>

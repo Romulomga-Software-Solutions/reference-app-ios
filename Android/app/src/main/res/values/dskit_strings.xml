@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Os textos do DSKit em português. O padrão do DSKit (`values/`) é inglês e o do app é pt-BR: sem estas cópias, um
+    aparelho fora do português leria "Close" e "Try again" no meio do app. O recurso do app vence o da biblioteca.
+    Copiados de `DSKit-Android/components/src/main/res/values-pt-rBR/strings.xml`; o `DSKitStringsTest` falha quando
+    o DSKit ganha uma string que falta aqui. Quem as usa é o DSKit, daí o `UnusedResources`.
+-->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="UnusedResources">
+    <string name="dskit_clear">Limpar</string>
+    <string name="dskit_enter_valid_number">Digite um número válido</string>
+    <string name="dskit_hide_password">Ocultar senha</string>
+    <string name="dskit_show_password">Mostrar senha</string>
+    <string name="dskit_try_again">Tentar de novo</string>
+    <string name="dskit_back">Voltar</string>
+    <string name="dskit_loading">Carregando…</string>
+    <string name="dskit_remove_item">Remover %1$s</string>
+    <string name="dskit_dismiss">Dispensar</string>
+    <string name="dskit_discard">Descartar</string>
+    <string name="dskit_keep_editing">Continuar editando</string>
+    <string name="dskit_discard_changes_title">Descartar as alterações?</string>
+    <string name="dskit_cancel">Cancelar</string>
+    <string name="dskit_ok">OK</string>
+    <string name="dskit_decrease_item">Diminuir %1$s</string>
+    <string name="dskit_increase_item">Aumentar %1$s</string>
+    <string name="dskit_close">Fechar</string>
+</resources>
