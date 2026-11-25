@@ -3,3 +3,7 @@
     *** Companion;
     kotlinx.serialization.KSerializer serializer(...);
 }
+
+# A pilha que chega ao Crashlytics com o arquivo e a linha.
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile

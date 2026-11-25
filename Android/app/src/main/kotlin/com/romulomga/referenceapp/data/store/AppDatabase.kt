@@ -14,9 +14,9 @@ import com.romulomga.referenceapp.data.sync.SyncStateRecord
 import io.github.romulomga.corekit.database.KeepCorruptDatabaseFactory
 
 /**
- * O banco, versionado desde o começo, com o esquema exportado em `app/schemas/` (o que o teste de migração lê). Antes
- * da primeira publicação a versão atual muda no lugar; depois, mudança é versão nova com migração, nunca edição de uma
- * publicada. Os itens (offline), os bancos (meio a meio), o estado do sync de cada assunto e a fila de envio.
+ * O banco, versionado desde o começo, com o esquema exportado em `app/schemas/` (a base do teste de migração que a
+ * versão 2 trará). Antes da primeira publicação a versão atual muda no lugar; depois, mudança é versão nova com
+ * migração, nunca edição de uma publicada. Os itens (offline), os bancos (meio a meio), o estado do sync de cada assunto e a fila de envio.
  */
 @Database(
     entities = [ItemRecord::class, BankRecord::class, SyncStateRecord::class, PendingChangeRecord::class],

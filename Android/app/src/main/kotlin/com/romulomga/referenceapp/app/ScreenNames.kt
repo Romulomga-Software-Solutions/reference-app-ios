@@ -9,7 +9,7 @@ import com.romulomga.referenceapp.feature.settings.navigation.SettingsKey
 
 /**
  * O nome fixo de cada tela, sem dado (o `routeName` do iOS), lido pelo analytics: a casca relata cada tela que aparece,
- * e nenhuma tela se relata. Chave nova entra aqui (o `ScreenNamesTest` confere).
+ * e nenhuma tela se relata. Chave nova de `navigation/` entra aqui (o `ScreenNamesTest` lê as chaves e confere).
  */
 fun screenName(key: NavKey): String = when (key) {
     ItemListKey -> "items"

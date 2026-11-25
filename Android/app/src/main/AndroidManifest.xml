@@ -3,8 +3,10 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <!--
-        O CoreKit-Android 0.1.17 declara minSdk 30 (o do Homer), e o padrão é 26 (o do DSKit-Android). Os módulos abaixo
-        não usam API acima da 26 (conferido na tag); a lacuna é do CoreKit, que deve descer para 26.
+        O CoreKit-Android 0.1.17 declara minSdk 30 (o do Homer), e o padrão é 26 (o do DSKit-Android). Lidos os imports
+        dos módulos abaixo na tag, a API mais alta do sistema que eles usam é o java.time (26); o resto é 24 ou menos
+        (registerDefaultNetworkCallback) ou do AndroidX. Nada disso rodou num aparelho com API abaixo de 30. A lacuna é do
+        CoreKit, que deve descer para 26.
     -->
     <uses-sdk tools:overrideLibrary="io.github.romulomga.corekit.compose, io.github.romulomga.corekit.database, io.github.romulomga.corekit.network, io.github.romulomga.corekit.sync, io.github.romulomga.corekit.firebase" />
 

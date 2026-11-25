@@ -248,6 +248,12 @@ class ArchitectureTest {
                 forbidding = """\bNavigator\b"""
             ),
             ArchitectureRule("@Module outside di/", files = { !it.startsWith("di/") }, forbidding = """^@Module\b"""),
+            // A casca das abas só desenha o que a `TabBadgesViewModel` conta (decisão 36): não lê repositório nem banco.
+            ArchitectureRule(
+                "the tab shell reads a repository (the badges are a view model's)",
+                files = { it == "app/MainTabs.kt" },
+                forbidding = """\b\w+(Repository|Dao)\b"""
+            ),
             // As chaves moram na navegação de cada feature; as abas, na casca.
             ArchitectureRule(
                 "NavKey declared outside navigation/ and app/",
@@ -400,6 +406,11 @@ class ArchitectureTest {
             ),
             Planted("screen or component takes the Navigator", "feature/x/XScreen.kt", "fun XScreen(navigator: Navigator) {}"),
             Planted("@Module outside di/", "data/x/XModule.kt", "@Module"),
+            Planted(
+                "the tab shell reads a repository (the badges are a view model's)",
+                "app/MainTabs.kt",
+                "fun MainTabs(items: ItemsRepository) {}"
+            ),
             Planted("NavKey declared outside navigation/ and app/", "feature/x/x/XScreen.kt", "data object XKey : NavKey"),
             Planted(
                 "NavKey declared outside navigation/ and app/",
