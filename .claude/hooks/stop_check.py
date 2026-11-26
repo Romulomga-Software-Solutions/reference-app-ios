@@ -73,6 +73,49 @@ def android_failures():
     return failures or [(result.stdout + result.stderr)[-2500:]]
 
 
+# MARK: test guard (a warning, never a block)
+
+CHECK_LINE = re.compile(r"@Test\b|#expect\(|#require\(|XCTAssert|XCTFail|@Test\b|\bassert\w*\(|\bcoVerify\b|\bverify\(")
+SKIP_LINE = re.compile(r"\.disabled\(|XCTSkip|@Ignore\b|\bassumeTrue\(")
+IS_TEST = lambda f: (lambda f: f.endswith('.swift') and ('Tests/' in f or f.endswith('Tests.swift')))(f) or (lambda f: f.endswith('.kt') and ('/src/test/' in f or '/src/androidTest/' in f or f.startswith('src/test/')))(f)
+
+
+def weakened_tests(since):
+    """Test checks the task removed (a removed @Test or assertion not re-added elsewhere) and skips it added: the
+    owner's rule is that a failing test is never deleted, skipped or loosened to pass."""
+    base = since or git("rev-parse", "--verify", "--quiet", "@{upstream}") or "HEAD"
+    removed, added, skipped, old, path = [], set(), [], None, None
+    for line in git("diff", "-U0", "--no-color", base).splitlines():
+        if line.startswith("--- "):
+            old = line[6:] if line.startswith("--- a/") else None
+            continue
+        if line.startswith("+++ "):
+            path = line[6:] if line.startswith("+++ b/") else old
+            continue
+        if not path or not IS_TEST(path):
+            continue
+        if line.startswith("-") and CHECK_LINE.search(line):
+            removed.append((path, line[1:].strip()))
+        elif line.startswith("+"):
+            added.add(line[1:].strip())
+            if SKIP_LINE.search(line):
+                skipped.append((path, line[1:].strip()))
+    # A test that only changed its attributes (`@Test` → `@Test(.disabled(…))`) still exists: compare from `func`/`fun`.
+    def key(text):
+        for word in ("func ", "fun "):
+            if word in text:
+                return text[text.index(word):]
+        return text
+
+    kept = {key(text) for text in added}
+    found = [f"tirou  {p}: {text}" for p, text in removed if key(text) not in kept]
+    found += [f"pulou  {p}: {text}" for p, text in skipped]
+    if not found:
+        return ""
+    return ("Aviso (teste): a tarefa tirou ou pulou verificações de teste:\n" + "\n".join(found[:12])
+            + "\nTeste que falha nunca é apagado, pulado nem afrouxado para passar; se foi de propósito, diga o motivo.")
+
+
 def main():
     event = read_event()
     state_file = os.path.join(tempfile.gettempdir(), "claude-stop-check", f"{os.path.basename(ROOT)}-{event.get('session_id') or 'default'}.json")
@@ -84,6 +127,7 @@ def main():
     current = fingerprint(files)
     if state.get("ok") == current:
         return
+    weak = weakened_tests(state.get("head"))
 
     failures = []
     swift = [f for f in files if is_ios_swift(f)]
@@ -104,6 +148,8 @@ def main():
     head = git("rev-parse", "HEAD")
     if not failures:
         json.dump({"ok": current, "head": head, "attempts": 0}, open(state_file, "w"))
+        if weak:
+            emit({"systemMessage": weak})
         return
     attempts = state.get("attempts", 0) + 1
     if attempts >= MAX_ATTEMPTS:
@@ -111,7 +157,7 @@ def main():
         emit({"systemMessage": f"A verificação do fim da tarefa ainda falha depois de {MAX_ATTEMPTS} tentativas; encerrando mesmo assim."})
     json.dump({"ok": state.get("ok"), "head": state.get("head"), "attempts": attempts}, open(state_file, "w"))
     emit({"decision": "block", "reason": f"A tarefa não termina enquanto a verificação falhar (tentativa {attempts} de {MAX_ATTEMPTS}).\n"
-                                         + "\n".join(failures) + "\nCorrija o código apontado (não a baseline) e encerre de novo."})
+                                         + "\n".join(failures + ([weak] if weak else [])) + "\nCorrija o código apontado (não a baseline) e encerre de novo."})
 
 
 if __name__ == "__main__":

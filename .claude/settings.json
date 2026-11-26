@@ -17,7 +17,10 @@
       "Edit(/Android/**/build/**)",
       "Edit(/Android/app/src/release/generated/**)",
       "mcp__xcode__XcodeWrite",
-      "mcp__xcode__XcodeUpdate"
+      "mcp__xcode__XcodeUpdate",
+      "Bash(*GoogleService-Info.plist*)",
+      "Bash(*fastlane/.env*)",
+      "Bash(*.p8*)"
     ],
     "ask": [
       "Edit(/iOS/App/project.yml)",
@@ -26,7 +29,9 @@
       "Edit(/.swiftlint.baseline.json)",
       "Edit(/Android/build-logic/**)",
       "Edit(/Android/gradle/libs.versions.toml)",
-      "Bash(*fastlane*)"
+      "Bash(*fastlane*)",
+      "Edit(/iOS/Tools/ArchitectureRules/**)",
+      "Edit(/Android/architecture/**)"
     ]
   },
   "hooks": {

@@ -98,6 +98,7 @@ import Testing
     // MARK: - Features
 
     /// Types one feature uses from another on 26/11/2026, for the team to decide (owner: the rule has no suffix exception).
+    /// One entry per type and per feature that uses it ("Type <- UsingFeature"): a new use of a listed type still fails.
     static let crossFeatureBaseline: [String] = []
 
     @Test func featuresDoNotReachIntoEachOther() {
@@ -128,7 +129,7 @@ import Testing
             // A name the feature declares itself is its own, even if another feature has one too.
             for word in words {
                 guard let declaredIn = owners[word], !declaredIn.contains(feature), !own.contains(word) else { continue }
-                crossing.insert(word)
+                crossing.insert("\(word) <- \(feature)")
             }
         }
 

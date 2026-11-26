@@ -6,6 +6,10 @@ paths:
 ---
 # Testes (iOS)
 
+- **Teste que falha nunca é apagado, pulado nem afrouxado para passar** (dono, 26/11): conserte o código. Tirar um
+  `@Test` ou uma asserção, ou acrescentar `.disabled`, só com o motivo dito na resposta (aviso: hook do fim da
+  tarefa). A baseline das regras de arquitetura só diminui; mexer em `iOS/Tools/ArchitectureRules/` pede o ok do dono
+  (o `settings.json` pergunta).
 - Swift Testing; `Tests/` espelha `Sources/`, com o nome da tela ou da parte; `Mocks/` só dublês. Toda ViewModel tem o
   seu teste no espelho (garantido: Harmonize).
 - O teste da ViewModel fica com o que é dela (estado derivado, textos, validação, qual ação chama o quê, trava, falha

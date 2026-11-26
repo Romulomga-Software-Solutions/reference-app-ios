@@ -156,7 +156,7 @@ class NewRulesTest {
             val own = declared[feature].orEmpty()
             WORD.findAll(file.text).map { it.value }.toSet().forEach { word ->
                 val homes = owners[word] ?: return@forEach
-                if (feature !in homes && word !in own) crossing += word
+                if (feature !in homes && word !in own) crossing += "$word <- $feature"
             }
         }
         return crossing
@@ -165,7 +165,10 @@ class NewRulesTest {
     companion object {
         private val WORD = Regex("""\b[A-Z]\w*\b""")
 
-        /** Os tipos que uma feature usa de outra, congelados para o time decidir; o esqueleto não tem nenhum. */
+        /**
+         * Os tipos que uma feature usa de outra, congelados para o time decidir; o esqueleto não tem nenhum. Uma entrada
+         * por tipo e por feature que o usa ("Tipo <- FeatureQueUsa"): um uso novo de um tipo da lista falha.
+         */
         val CROSS_FEATURE_BASELINE = emptySet<String>()
 
         /** Uma linha de `text-rules.tsv`: o mesmo arquivo que o hook antes de gravar lê. */

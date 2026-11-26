@@ -6,6 +6,10 @@ paths:
 ---
 # Testes (Android)
 
+- **Teste que falha nunca é apagado, pulado nem afrouxado para passar** (dono, 26/11): conserte o código. Tirar um
+  `@Test` ou uma asserção, ou acrescentar `@Ignore`, só com o motivo dito na resposta (aviso: hook do fim da tarefa).
+  A baseline das regras de arquitetura só diminui; mexer em `Android/architecture/` pede o ok do dono (o
+  `settings.json` pergunta).
 - JUnit 4 + Robolectric; o teste espelha o código (`feature/<x>/<tela>/<Tela>ViewModelTest.kt`), com o
   `MainDispatcherRule` e o `RecordingAnalyticsSink` do `corekit-testing`. Nunca `Thread.sleep` (garantido: AT).
 - Capturas (Roborazzi + `screenshot-testing` do DSKit-Android): toda `XScreen` tem a sua `XScreenScreenshotTest`

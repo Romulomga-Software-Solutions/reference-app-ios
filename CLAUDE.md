@@ -23,7 +23,7 @@ App de exemplo do padrão.
 |---|---|
 | Antes de gravar um `.swift` ou `.kt` | Hook (`.claude/hooks/pre_edit.py`): as regras de texto baratas sobre o conteúdo proposto (as `custom_rules` do SwiftLint; o `Android/architecture/src/test/resources/text-rules.tsv`). Bloqueia o que é novo. |
 | Depois de gravar | Hook: SwiftLint `--strict` com a baseline no arquivo (e `xcodegen` num `.swift` novo), ou ktlint no `.kt`. |
-| Ao encerrar a tarefa | Hook (`stop_check.py`): as regras de arquitetura da plataforma que mudou (`swift test --package-path iOS/Tools/ArchitectureRules`, `./gradlew :architecture:test`, os dois sem compilar o app) e o lint dos arquivos mudados, commitados incluídos. Libera na terceira tentativa, com aviso. |
+| Ao encerrar a tarefa | Hook (`stop_check.py`): as regras de arquitetura da plataforma que mudou (`swift test --package-path iOS/Tools/ArchitectureRules`, `./gradlew :architecture:test`, os dois sem compilar o app) e o lint dos arquivos mudados, commitados incluídos. Libera na terceira tentativa, com aviso. Avisa, sem bloquear, quando a tarefa tira um teste ou uma asserção, ou pula um teste. |
 | Antes de dar por pronto | As suítes inteiras (ver Comandos). |
 
 As permissões do `.claude/settings.json` barram editar o projeto gerado, os submódulos, os segredos e o `build/`, e
