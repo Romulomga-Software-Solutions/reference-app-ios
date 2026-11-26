@@ -24,6 +24,9 @@ class NewRulesTest {
     fun theRulesSeeTheSources() {
         assertTrue(sources.resolve("feature").walkTopDown().count { it.name.endsWith("ViewModel.kt") } >= 5)
         assertTrue(TEXT_RULES.size >= 5)
+        // Os escopos do Konsist leem arquivos de verdade: um caminho errado passaria em toda regra sem ler nada.
+        assertTrue(Konsist.scopeFromDirectory("app/src/main/kotlin/com/romulomga/referenceapp/feature").files.size >= 10)
+        assertTrue(Konsist.scopeFromDirectory("app/src/main/kotlin/com/romulomga/referenceapp/domain").classes().isNotEmpty())
     }
 
     @Test
