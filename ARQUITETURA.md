@@ -12,7 +12,10 @@ o porquê, o que foi descartado e o que conferir em cada app, estão em [`DECISO
 > `CLAUDE.md`). As partes "Android" deste arquivo descrevem o que existe lá, ao lado do iOS; o que muda por plataforma
 > está dito onde aparece. Cada app Android tem uma cópia deste arquivo com o que ele tem a mais.
 
-O `CLAUDE.md` do projeto guarda o que é só dele (decisões, flags, armadilhas); aqui fica só a forma.
+O `CLAUDE.md` do projeto guarda o que é só dele (decisões, flags, armadilhas); aqui fica a forma, com o porquê. As
+regras que o Claude Code precisa ao mexer num arquivo moram em `.claude/rules/ios/` e `.claude/rules/android/`, um
+assunto por arquivo, cada um limitado às pastas dele e dizendo de que seção daqui veio; as que uma ferramenta garante
+(lint, teste de arquitetura, hook) aparecem lá numa linha, com "(garantido: …)". Decisão 44.
 
 ## Camadas
 
@@ -612,8 +615,9 @@ iOS/
     ├── Shared/A11y                 identificadores de acessibilidade (compilados no app e nos UI tests)
     ├── Resources                   Localizable.xcstrings (String Catalog), Assets (Accent, OnAccent, AppIcon)
     ├── Tests                       espelha Sources: App/, Navigation/, Features/, Data/, Domain/, DesignSystem/;
-    │                               mais Mocks/ (só dublês) e Architecture/
+    │                               mais Mocks/ (só dublês)
     └── UITests                     XCUITest
+iOS/Tools/ArchitectureRules/        o teste de arquitetura: pacote de macOS (`swift test`, segundos, sem compilar o app)
 ```
 
 Pastas proibidas em `Sources/`: `Views/`, `ViewModels/`, `Core/`, `Utils/`, `Helpers/`, `Extensions/` (o teste de
@@ -647,8 +651,9 @@ Android/
 │       │   └── di/                 módulos do Hilt e LaunchOptions (as flags de debug)
 │       ├── main/res/values/        strings.xml (só pt-BR)
 │       ├── release/generated/baselineProfiles/   o perfil gerado no aparelho (baseline-prof.txt, startup-prof.txt), no git
-│       └── test/kotlin/<pacote>/   espelha main: app/, feature/, data/, domain/; mais support/ (só dublês) e
-│                                   architecture/ (ArchitectureTest, BuildFilesTest)
+│       └── test/kotlin/<pacote>/   espelha main: app/, feature/, data/, domain/; mais support/ (só dublês)
+├── architecture/                   o teste de arquitetura (ArchitectureTest, BuildFilesTest, NewRulesTest com o Konsist):
+│                                   módulo JVM que lê app/src como arquivos, sem compilar o app
 └── benchmarks/                     com.android.test contra o :app: baselineprofile/ (um gerador da abertura e um por
                                     aba), startup/ (StartupBenchmark), tabs/ (TabSwitchBenchmark)
 ```
@@ -741,7 +746,7 @@ primeiro `SingleFlight` do esqueleto é o "Tentar de novo" de Feriados e Bancos 
 | Navegação | `iOS/App/Tests/Navigation/DestinationTests.swift` | as URLs que viram rota (e as que não), `tab` e `presentation` |
 | Composição | `iOS/App/Tests/App/` | as telas chegam ao analytics pelo nome da rota (`ScreenReportingTests`); a abertura do banco: as transições, uma vez por processo, a espera do container e o link guardado (`AppLauncherTests`) |
 | Visual comum | `iOS/App/Tests/DesignSystem/SymbolTests.swift` | cada SF Symbol existe |
-| Arquitetura | `iOS/App/Tests/Architecture/` | as regras abaixo |
+| Arquitetura | `iOS/Tools/ArchitectureRules/` (`swift test`) | as regras abaixo; o hook do fim da tarefa as roda |
 | Fluxos | `iOS/App/UITests/` (`-scheme ReferenceAppUITests`) | o caminho principal, com `--uitests` |
 
 **Android** (`Android/app/src/test/`, JUnit 4 com Robolectric; `./gradlew :app:testDebugUnitTest`):
@@ -751,7 +756,7 @@ primeiro `SingleFlight` do esqueleto é o "Tentar de novo" de Feriados e Bancos 
 | Domínio, dados, ViewModels | `domain/`, `data/`, `feature/` (o caminho do código) | o mesmo que no iOS. O Room roda em memória pelo Robolectric (`TestDatabase`) ou atrás de um DAO em memória (`MemoryItemDao`) |
 | Composição | `app/` | os nomes das telas no analytics (`ScreenNamesTest`), o caminho de um link até a aba (`DeepLinksTest`), a tela em pt-BR num aparelho em inglês (`core/locale/AppLocaleTest`) |
 | Capturas | `feature/<x>/<Tela>ScreenshotTest.kt` | cada estado de exemplo de cada tela em claro, escuro e fonte a 200 % (`app/screenshots/`), com o Accessibility Test Framework falhando em erro (alvo de toque, contraste, rótulo); toda captura estende o `AppScreenshotTest` (`designsystem/`), que mantém os textos em pt-BR como na tela |
-| Arquitetura | `architecture/` | `ArchitectureTest` (o código) e `BuildFilesTest` (os `*.gradle.kts` e o perfil), as regras abaixo |
+| Arquitetura | `Android/architecture/` (`./gradlew :architecture:test`, sem compilar o app) | `ArchitectureTest` (o código), `BuildFilesTest` (os `*.gradle.kts` e o perfil) e `NewRulesTest` (Konsist e as regras de texto), as regras abaixo |
 | Desempenho | `Android/benchmarks/` (num aparelho, sob demanda) | os geradores do perfil e as medições; nunca na suíte de unidade |
 
 - **Dublês à mão, sem mock.** `support/` tem `Fake…` (a `FakeBrasilApi`, que responde o que o teste manda e cancela
@@ -779,7 +784,10 @@ da rodada.
 
 ## Teste de arquitetura
 
-`Tests/Architecture/ArchitectureTests.swift` usa o `ArchitectureCheck` do `CoreKitTesting` sobre o código de produção
+`iOS/Tools/ArchitectureRules/Tests/ArchitectureRulesTests/ArchitectureTests.swift` usa o `ArchitectureCheck` do
+`CoreKitArchitecture` (CoreKit 0.1.26+, só `Foundation`, iOS e macOS) num pacote de macOS: `swift test --package-path
+iOS/Tools/ArchitectureRules` lê os fontes sem compilar o app, em segundos, e é o que o hook do fim da tarefa roda
+(decisão 44). Ele roda sobre o código de produção
 (os ramos `#if DEBUG`, onde vivem os previews e o container de preview, ficam de fora, com as linhas mantidas) e falha
 com arquivo e linha quando:
 
@@ -822,7 +830,27 @@ com arquivo e linha quando:
   (`ScreenFlightAndWaitTests`);
 - um `Symbol` vai a `Image(_:)` ou a `image:` como nome de asset.
 
-**Android** (`Android/app/src/test/.../architecture/`): o `ArchitectureTest`, sobre o `ArchitectureCheck` do
+No mesmo pacote, as regras de estrutura pelo Harmonize (`StructureRules.swift`, que lê a sintaxe, numa suíte em série:
+o cache de arquivos do Harmonize trava em paralelo) e as dos dublês e dos arquivos (`TextAndDoubleRules.swift`):
+
+- toda tela (`struct <Tela>View: View` em `<Tela>View.swift`) tem a `<Tela>ViewModel` na mesma pasta;
+- toda ViewModel é `@MainActor @Observable final class`, não guarda `Navigator` nem `Coordinator` e tem o seu
+  `<X>ViewModelTests` no espelho de `Tests/`;
+- uma feature não usa tipo de outra (o que duas dividem sobe para `Domain/`, `DesignSystem/`, `Services/` ou
+  `Navigation/`);
+- `Domain/` só declara `struct`/`enum`; enum de rotas só em `Navigation/`; `protocol XRepository` só com o
+  `XRepositoryMock` em `Tests/Mocks/`;
+- ponte com o UIKit só na lista `allowedUIKitBridges` (vazia no esqueleto), cada uma com o motivo;
+- dublê fora do main actor guarda o estado atrás de um lock; dublê do app abre com `#if DEBUG`; nenhum arquivo
+  `+Previews`/`Pieces`; todo `swiftlint:disable` tem o motivo ao lado ou logo acima;
+- `theRulesSeeTheSources` confere que as regras enxergam as telas (um escopo vazio passaria em tudo).
+
+Cada regra com baseline falha quando uma entrada deixa de acontecer, então a lista só diminui. As regras de texto que
+cabem numa linha (tokens do DSKit, API obsoleta, concorrência, `RetryPolicy.none`, `ISO8601DateFormatter`) são do
+SwiftLint (`.swiftlint.yml` na raiz, com a baseline `.swiftlint.baseline.json`), e o hook antes de gravar as roda sobre
+o conteúdo proposto.
+
+**Android** (`Android/architecture/`, módulo JVM desde a decisão 44): o `ArchitectureTest`, sobre o `ArchitectureCheck` do
 `corekit-testing`, tem as mesmas regras com os nomes do Android (`@Entity` no lugar de `@Model`, `Navigator`,
 `hiltViewModel`, `BuildConfig` só em `di/`, as flags lidas só em `di/`, `SharedPreferences` só em `core/` e `di/`,
 texto literal numa tela no lugar do catalog) e as da proposta Now in Android:
@@ -837,6 +865,13 @@ texto literal numa tela no lugar do catalog) e as da proposta Now in Android:
 - e as que atravessam arquivos: tela sem ViewModel, ViewModel que nenhuma rota recebe, `retry…()`/`refresh…()` fora
   de um `SingleFlight`, carga dentro do fluxo, cache de sessão fora do conjunto do `SessionCaches`.
 
+O `NewRulesTest` soma a fronteira entre features e o domínio pelo Konsist (um tipo de `feature/<a>/` usado em
+`feature/<b>/`, chaves de navegação incluídas; `domain/` só com `data class`, `enum`, `sealed`, `value class` ou
+`object`), toda ViewModel com o seu teste no espelho, o `catch` largo numa função `suspend` depois do
+`CancellationException`, e as regras de texto de `architecture/src/test/resources/text-rules.tsv` (nada de `!!` em
+produção; `Color(0x…)`, `N.sp` e `padding(N.dp)` só em `designsystem/`; nada de `Icons.Filled…`), que o hook antes de
+gravar também lê.
+
 O `BuildFilesTest` lê os `*.gradle.kts` (fora os submódulos) e falha quando:
 
 - um módulo declara `compileSdk`, `minSdk`, `targetSdk`, `jvmToolchain`, `compileOptions`, `kotlinOptions` ou
@@ -849,4 +884,4 @@ O `BuildFilesTest` lê os `*.gradle.kts` (fora os submódulos) e falha quando:
 Testes ao lado conferem que as regras enxergam as telas, plantam uma violação por regra (cada uma tem de voltar com o
 nome dela) e conferem que as formas permitidas passam. **Regra nova entra no teste junto com o texto daqui e com a sua
 violação plantada**; para provar no código de verdade, plante a violação num arquivo, rode só `ArchitectureTests` e
-desfaça (ver a armadilha do `xcodebuild` no `CLAUDE.md`).
+desfaça (ver a armadilha no `CLAUDE.md`).

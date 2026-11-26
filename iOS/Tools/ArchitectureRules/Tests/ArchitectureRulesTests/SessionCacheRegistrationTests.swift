@@ -6,11 +6,7 @@ import Testing
 /// without `keep`, would keep the user who left: it fails here. Read from the sources, as `ArchitectureTests` reads them.
 struct SessionCacheRegistrationTests {
     /// `iOS/App/Sources`, from this file's place in `iOS/App/Tests/Architecture/`.
-    private let sources = URL(filePath: #filePath)
-        .deletingLastPathComponent()
-        .deletingLastPathComponent()
-        .deletingLastPathComponent()
-        .appending(path: "Sources")
+    private let sources = Roots.sources
 
     @Test func everyCacheIsKeptBySessionCaches() throws {
         let data = try Self.sources(in: sources.appending(path: "Data"))

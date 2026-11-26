@@ -5,10 +5,7 @@ import Testing
 /// every "Tentar de novo" and pull to refresh of a view model runs in a `SingleFlight`, and no test waits a fixed time.
 struct ScreenFlightAndWaitTests {
     /// `iOS/App/`, from this file's place in `iOS/App/Tests/Architecture/`.
-    private static let app = URL(filePath: #filePath)
-        .deletingLastPathComponent()
-        .deletingLastPathComponent()
-        .deletingLastPathComponent()
+    private static let app = Roots.app
 
     // MARK: - "Tentar de novo" in a SingleFlight
 

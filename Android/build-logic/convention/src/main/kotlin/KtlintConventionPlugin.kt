@@ -36,6 +36,17 @@ class KtlintConventionPlugin : Plugin<Project> {
 
             pluginManager.withPlugin("base") { tasks.named("check") { dependsOn(check) } }
 
+            // O classpath do ktlint do catálogo, gravado uma vez: o hook do Claude Code (.claude/hooks/post_edit.py) roda
+            // o ktlint direto, só no arquivo editado, em ~1 s, sem passar pelo Gradle.
+            tasks.register("ktlintClasspath") {
+                group = "verification"
+                description = "Write the ktlint classpath for running it on one file."
+                val output = layout.buildDirectory.file("ktlint/classpath.txt")
+                val files = ktlint
+                outputs.file(output)
+                doLast { output.get().asFile.writeText(files.joinToString(java.io.File.pathSeparator) { it.absolutePath }) }
+            }
+
             tasks.register<JavaExec>("ktlintFormat") {
                 group = "formatting"
                 description = "Fix Kotlin code style deviations."

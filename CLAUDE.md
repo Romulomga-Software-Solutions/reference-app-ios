@@ -7,6 +7,28 @@ App de exemplo do padrão.
   Mudou a organização ou uma regra, atualize lá, no `DECISOES.md` e no teste de arquitetura. Este arquivo fica só com o que é deste projeto.
 - Esqueleto gerado pela skill `novo-app-ios` em 2026-11-17. Bundle ID `com.romulomga.referenceapp`, time `385J8EY5CD`.
 
+## Onde está cada regra
+
+- **Esta página:** o que é do projeto (decisões, flags, armadilhas, comandos).
+- **`.claude/rules/ios/` e `.claude/rules/android/`:** um assunto por arquivo (telas, viewmodels, dados, domínio,
+  composição, navegação, serviços, design system, textos, testes, projeto), carregado sozinho quando você lê ou edita
+  um arquivo do escopo dele. Cada um destila uma seção do `ARQUITETURA.md` e diz qual.
+- **`ARQUITETURA.md`:** o desenho com o porquê; **`DECISOES.md`:** cada decisão do padrão.
+- **Feature de referência:** Feriados (`iOS/App/Sources/Features/Holidays/`, `Android/…/feature/holidays/`) para
+  leitura; o editor de Itens (`Features/Items/ItemEditor/`) para formulário e gravação.
+
+## Verificação automática
+
+| Quando | O que roda |
+|---|---|
+| Antes de gravar um `.swift` ou `.kt` | Hook (`.claude/hooks/pre_edit.py`): as regras de texto baratas sobre o conteúdo proposto (as `custom_rules` do SwiftLint; o `Android/architecture/src/test/resources/text-rules.tsv`). Bloqueia o que é novo. |
+| Depois de gravar | Hook: SwiftLint `--strict` com a baseline no arquivo (e `xcodegen` num `.swift` novo), ou ktlint no `.kt`. |
+| Ao encerrar a tarefa | Hook (`stop_check.py`): as regras de arquitetura da plataforma que mudou (`swift test --package-path iOS/Tools/ArchitectureRules`, `./gradlew :architecture:test`, os dois sem compilar o app) e o lint dos arquivos mudados, commitados incluídos. Libera na terceira tentativa, com aviso. |
+| Antes de dar por pronto | As suítes inteiras (ver Comandos). |
+
+As permissões do `.claude/settings.json` barram editar o projeto gerado, os submódulos, os segredos e o `build/`, e
+perguntam antes de mexer no `project.yml`, nos entitlements, no lint, no `build-logic/`, no catálogo e no fastlane.
+
 ## Decisões da entrevista (2026-11-17)
 
 <!-- Preencha com as respostas da entrevista: plataforma e versão mínima, aparelhos, público e idiomas, o que copiar da
@@ -88,9 +110,11 @@ Extras da intent de abertura, ignorados fora do debug:
 - **Firebase:** só liga com `iOS/App/Resources/GoogleService-Info.plist` (fora do git), que o dono baixa do console;
   sem ele, o motor do CoreKit fica desligado, o app roda normal e o Release pula o envio dos dSYMs com um aviso. O app não depende do pacote do Firebase direto: só
   do `CoreKitFirebase`.
-- **Prova de regra do teste de arquitetura:** com uma violação plantada, o `xcodebuild test -only-testing:…` às vezes
-  trava depois de relatar a falha esperada. Rode com timeout, leia o log, encerre só esse `xcodebuild` e confira que o
-  arquivo plantado voltou ao original antes de commitar (um `git checkout` encadeado já desfez edição não commitada).
+- **Prova de regra do teste de arquitetura:** plante a violação num arquivo, rode `swift test --package-path
+  iOS/Tools/ArchitectureRules` (ou `./gradlew :architecture:test`) e desfaça; confira que o arquivo plantado voltou ao
+  original antes de commitar (um `git checkout` encadeado já desfez edição não commitada, e não desfaz arquivo novo).
+- **Harmonize em paralelo trava:** as suítes que usam o Harmonize sobre o disco são `@Suite(.serialized)` (o cache de
+  arquivos dele roda em `concurrentPerform`); um teste novo dele entra numa dessas suítes.
 - **String Catalog:** o `xcodebuild` da linha de comando não grava no `Localizable.xcstrings`; compile no Xcode (ou use
   o `StringCatalogEdit` do MCP do Xcode) e commite o arquivo.
 - **Cor do app:** o asset é `Accent` (não `AccentColor`); o `.tint` vem do `.dsTheme(.default)` na raiz.
@@ -114,13 +138,15 @@ Extras da intent de abertura, ignorados fora do debug:
 ## Comandos
 
 ```sh
+swift test --package-path iOS/Tools/ArchitectureRules   # as regras de arquitetura do iOS, em segundos
+swiftlint lint --strict --baseline .swiftlint.baseline.json
 cd iOS/App && xcodegen generate
 xcodebuild -project ReferenceApp.xcodeproj -scheme ReferenceApp -destination 'platform=iOS Simulator,id=<UUID>' test
 xcodebuild -project ReferenceApp.xcodeproj -scheme ReferenceAppUITests -destination 'platform=iOS Simulator,id=<UUID>' test
 
 # Android (JDK 21; `git submodule update --init` uma vez)
 cd Android
-./gradlew :build-logic:convention:check ktlint :app:lintDebug :app:testDebugUnitTest :app:verifyRoborazziDebug \
+./gradlew :build-logic:convention:check ktlint :architecture:test :app:lintDebug :app:testDebugUnitTest :app:verifyRoborazziDebug \
   :app:assembleRelease :benchmarks:assemble
 ./gradlew :app:recordRoborazziDebug
 ANDROID_SERIAL=<serial> ./gradlew :app:generateReleaseBaselineProfile

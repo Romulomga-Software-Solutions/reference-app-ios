@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "Edit(/iOS/App/*.xcodeproj/**)",
+      "Edit(/iOS/Tools/ArchitectureRules/.build/**)",
+      "Edit(/iOS/App/Resources/GoogleService-Info.plist)",
+      "Read(/iOS/App/Resources/GoogleService-Info.plist)",
+      "Edit(/fastlane/.env)",
+      "Read(/fastlane/.env)",
+      "Edit(/fastlane/*.p8)",
+      "Read(/fastlane/*.p8)",
+      "Edit(/Android/CoreKit-Android/**)",
+      "Edit(/Android/DSKit-Android/**)",
+      "Edit(/Android/local.properties)",
+      "Edit(/Android/app/google-services.json)",
+      "Edit(/Android/**/build/**)",
+      "Edit(/Android/app/src/release/generated/**)",
+      "mcp__xcode__XcodeWrite",
+      "mcp__xcode__XcodeUpdate"
+    ],
+    "ask": [
+      "Edit(/iOS/App/project.yml)",
+      "Edit(/**/*.entitlements)",
+      "Edit(/.swiftlint.yml)",
+      "Edit(/.swiftlint.baseline.json)",
+      "Edit(/Android/build-logic/**)",
+      "Edit(/Android/gradle/libs.versions.toml)",
+      "Bash(*fastlane*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/pre_edit.py\"",
+            "timeout": 20,
+            "statusMessage": "Regras de texto no conteúdo proposto"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/post_edit.py\"",
+            "timeout": 60,
+            "statusMessage": "Lint no arquivo"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/stop_check.py\"",
+            "timeout": 900,
+            "statusMessage": "Regras de arquitetura e lint antes de encerrar"
+          }
+        ]
+      }
+    ]
+  }
+}

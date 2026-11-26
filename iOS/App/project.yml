@@ -112,6 +112,16 @@ targets:
         INFOPLIST_FILE: Info.plist
         DEVELOPMENT_TEAM: 385J8EY5CD
         CODE_SIGN_STYLE: Automatic
+    preBuildScripts:
+      # SwiftLint on every build, as warnings in Xcode (the hooks and `swiftlint lint --strict --baseline` are the gate).
+      - name: SwiftLint
+        basedOnDependencyAnalysis: false
+        script: |
+          if [ -x /opt/homebrew/bin/swiftlint ]; then
+            cd "${SRCROOT}/../.." && /opt/homebrew/bin/swiftlint --config .swiftlint.yml --baseline .swiftlint.baseline.json iOS/App/Sources
+          else
+            echo "warning: swiftlint não encontrado (brew install swiftlint)"
+          fi
     postBuildScripts:
       # Sends the dSYMs to Crashlytics, so a Release crash arrives with symbols. Firebase comes in through CoreKit by
       # SPM, so the uploader is in the package checkout. Without GoogleService-Info.plist (it stays out of git) it warns and

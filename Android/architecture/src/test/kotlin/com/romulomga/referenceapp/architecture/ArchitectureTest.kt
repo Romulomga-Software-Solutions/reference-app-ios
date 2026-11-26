@@ -28,7 +28,7 @@ class ArchitectureTest {
 
     @Test
     fun theTestsFollowTheirRules() {
-        assertTrue("o caminho dos testes está errado", TESTS.resolve("architecture/ArchitectureTest.kt").isFile)
+        assertTrue("o caminho dos testes está errado", TESTS.resolve("feature").isDirectory)
 
         val found = ArchitectureCheck.violations(TESTS, TEST_RULES)
 
@@ -225,9 +225,9 @@ class ArchitectureTest {
 
     companion object {
         /** O Gradle roda o teste com o diretório do módulo como atual. */
-        val SOURCES = File("src/main/kotlin/com/romulomga/referenceapp")
+        val SOURCES = File("../app/src/main/kotlin/com/romulomga/referenceapp")
 
-        val TESTS = File("src/test/kotlin/com/romulomga/referenceapp")
+        val TESTS = File("../app/src/test/kotlin/com/romulomga/referenceapp")
 
         /** As do iOS, em minúsculas (as pastas do Kotlin), mais as do Homer. */
         private val FORBIDDEN_FOLDERS =

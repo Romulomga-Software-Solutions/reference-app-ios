@@ -1,0 +1,7 @@
+# As regras de texto baratas: o :architecture (NewRulesTest) e o hook antes de gravar (.claude/hooks/pre_kotlin.py) leem este arquivo.
+# nome<TAB>escopo (all, ou !prefixo/ para "fora de")<TAB>regex<TAB>o que fazer no lugar
+double bang in production	all	[\w)\]]!!	trate o nulo (?: return, requireNotNull com mensagem, ou um tipo não nulo)
+raw color outside designsystem	!designsystem/	\bColor\(0x	use DSTheme.colors
+raw font size outside designsystem	!designsystem/	\b\d+(\.\d+)?\.sp\b	use DSTheme.typography
+raw spacing outside designsystem	!designsystem/	\bpadding\([^)]*\b\d+(\.\d+)?\.dp	use DSSpacing
+Material icon outside the app's icons	all	\bIcons\.(Filled|Outlined|Rounded|Default|Sharp|TwoTone)\b	use DSIcons (ícone novo com o caminho SVG do Material Icons)

@@ -13,3 +13,9 @@ build/
 
 # Xcode per-user state (the workspace one too)
 **/xcuserdata/
+
+# Regras de arquitetura do iOS (pacote de macOS) e o Claude Code: só o que é de cada máquina fica fora.
+iOS/Tools/ArchitectureRules/.build/
+.claude/hooks/__pycache__/
+.claude/settings.local.json
+.claude/worktrees/

@@ -1,4 +1,4 @@
-import CoreKitTesting
+import CoreKitArchitecture
 import Foundation
 import Testing
 
@@ -11,11 +11,7 @@ import Testing
 /// blanked out, line numbers kept.
 struct ArchitectureTests {
     /// `iOS/App/Sources`, from this file's place in `iOS/App/Tests/Architecture/`.
-    private let sources = URL(filePath: #filePath)
-        .deletingLastPathComponent()
-        .deletingLastPathComponent()
-        .deletingLastPathComponent()
-        .appending(path: "Sources")
+    private let sources = Roots.sources
 
     @Test func theSourcesFollowTheArchitecture() throws {
         let models = ArchitectureCheck.modelTypeNames(in: sources.appending(path: "Data"))

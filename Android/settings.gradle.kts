@@ -24,4 +24,5 @@ includeBuild("DSKit-Android")
 includeBuild("CoreKit-Android")
 
 include(":app")
+include(":architecture")
 include(":benchmarks")

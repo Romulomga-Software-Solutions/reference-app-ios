@@ -1,0 +1,266 @@
+disabled_rules: # rule identifiers to exclude from running
+  - nesting
+  - object_literal # It will conflict with SwiftGen and will make the SwiftGen migration harder
+  - trailing_closure
+
+opt_in_rules:
+  - array_init
+  - attributes
+  - closure_body_length
+  - closure_end_indentation
+  - closure_spacing
+  - collection_alignment
+  - contains_over_first_not_nil
+  - empty_count
+  - empty_string
+  - empty_xctest_method
+  - explicit_init
+  - fallthrough
+  - fatal_error_message
+  - first_where
+  - force_unwrapping
+  - function_default_parameter_at_end
+  - identical_operands
+  - implicit_return
+  - implicitly_unwrapped_optional
+  - joined_default_parameter
+  - legacy_random
+  - let_var_whitespace
+  - literal_expression_end_indentation
+  - modifier_order
+  - multiline_function_chains
+  - multiline_parameters
+  - nimble_operator
+  - no_extension_access_modifier
+  - number_separator
+  - operator_usage_whitespace
+  - function_name_whitespace
+  - overridden_super_call
+  - pattern_matching_keywords
+  - private_action
+  - prohibited_super_call
+  - quick_discouraged_call
+  - quick_discouraged_focused_test
+  - quick_discouraged_pending_test
+  - redundant_nil_coalescing
+  - redundant_type_annotation
+  - required_enum_case
+  - single_test_class
+  - sorted_first_last
+  - sorted_imports
+  - static_operator
+  - strict_fileprivate
+  - toggle_bool
+  - trailing_closure
+  - unneeded_parentheses_in_closure_argument
+  - untyped_error_in_catch
+  - vertical_parameter_alignment_on_call
+  - yoda_condition
+
+analyzer_rules:
+  - unused_import
+
+file_length: 500
+line_length: 150
+large_tuple: 4
+
+included:
+  - iOS
+
+excluded:
+  - iOS/App/ReferenceApp.xcodeproj
+  - iOS/Tools/ArchitectureRules/.build
+  - build
+  - DerivedData
+  - .build
+  - Android
+
+force_cast: warning
+
+force_try:
+  severity: warning
+
+type_body_length:
+  warning: 300
+  error: 1200
+
+no_extension_access_modifier: warning
+
+attributes:
+  always_on_same_line:
+    - "@Test"
+    - "@Suite"
+    - "@State"
+    - "@Bindable"
+    - "@Binding"
+    - "@Environment"
+    - "@FocusState"
+    - "@Previewable"
+    - "@ObservationIgnored"
+  always_on_line_above:
+    - "@MainActor"
+    - "@Observable"
+    - "@UIApplicationDelegateAdaptor"
+
+identifier_name:
+  excluded:
+    - id
+    - x
+    - y
+    - dx
+    - dy
+    - me
+    - uf
+    - pk
+    - ip
+    - hd
+    - HD
+    - URL
+    - GlobalAPIKey
+    - tv
+
+type_name:
+  excluded:
+    - T
+    - iPhone
+
+reporter: "xcode" # reporter type (xcode, json, csv, checkstyle, junit, html, emoji)
+
+custom_rules:
+  no_sf_symbol_literal:
+    name: "SF Symbol como literal"
+    regex: '(systemName|systemImage):\s*"'
+    message: "Ícone por significado: use Symbol.x (DesignSystem/Symbol.swift); ícone novo entra no enum e em Symbol.all."
+    severity: warning
+    excluded: "iOS/App/Sources/DesignSystem/Symbol.swift"
+
+  no_foreground_color:
+    name: "Do not use ForegroundColor"
+    regex: '\.foregroundColor\s*\('
+    message: "Use foregroundStyle instead."
+    severity: error
+
+  no_corner_radius:
+    name: "Avoid .cornerRadius in SwiftUI"
+    regex: '\.cornerRadius\s*\(\s*\d+(\.\d+)?(\s*,\s*antialiased\s*:\s*(true|false))?\s*\)'
+    message: "Use .clipShape(.rect(cornerRadius: ...)) instead of .cornerRadius(...)"
+    severity: warning
+
+  no_disable_autocorrection:
+    name: "Avoid .disableAutocorrection in SwiftUI"
+    regex: '\.disableAutocorrection\s*\('
+    message: ".disableAutocorrection() está obsoleto. Use .autocorrectionDisabled() no lugar."
+    severity: warning
+
+  no_navigation_bar_items:
+    name: "Avoid .navigationBarItems in SwiftUI"
+    regex: '\.navigationBarItems\s*\('
+    message: ".navigationBarItems() está obsoleto. Use .toolbar() no lugar."
+    severity: warning
+
+  no_navigation_bar_title:
+    name: "Avoid .navigationBarTitle in SwiftUI"
+    regex: '\.navigationBarTitle\s*\('
+    message: ".navigationBarTitle() está obsoleto. Use .navigationTitle() no lugar."
+    severity: warning
+
+  no_edges_ignoring_safe_area:
+    name: "Avoid .edgesIgnoringSafeArea"
+    regex: '\.edgesIgnoringSafeArea\s*\('
+    message: ".edgesIgnoringSafeArea() está obsoleto. Use .ignoresSafeArea() com parâmetros."
+    severity: warning
+
+  no_accent_color:
+    name: "Avoid .accentColor"
+    regex: '\.accentColor\s*\('
+    message: ".accentColor() está obsoleto. Use .tint() no lugar."
+    severity: warning
+
+  # Layout sempre pelo DSKit. O que o DSKit não tem vive em iOS/App/Sources/DesignSystem,
+  # que fica fora destas regras por ser justamente o lugar dos tokens e componentes do app.
+
+  ds_system_font:
+    name: "Fonte fora do DSTypography"
+    regex: '\.system\(size:|Font\.system\(|UIFont\.systemFont'
+    message: "Use DSTypography (display(tamanho) para glifo em caixa de tamanho fixo)."
+    severity: warning
+    excluded: ["iOS/App/Sources/DesignSystem/.*", "iOS/App/Tests/.*"]
+
+  ds_raw_color:
+    name: "Cor fora dos tokens"
+    regex: 'Color\((white|red):|Color\.(white|black|gray)\b|[(,:\s]\.(white|black|gray)\b'
+    message: "Use um token do DSKit ou um colorset do app (Brand, Media)."
+    severity: warning
+    excluded: ["iOS/App/Sources/DesignSystem/.*", "iOS/App/Tests/.*"]
+
+  ds_spacing_literal:
+    name: "Espaçamento sem DSSpacing"
+    regex: '\.padding\((\.[a-zA-Z]+,\s*)?[1-9]\d*(\.\d+)?\)|spacing:\s*[1-9]\d*(\.\d+)?\b'
+    message: "Use DSSpacing (xxs 2, xs 4, sm 8, md 12, lg 16, xl 24, xxl 32)."
+    severity: warning
+    excluded: ["iOS/App/Sources/DesignSystem/.*", "iOS/App/Tests/.*"]
+
+  ds_shadow_literal:
+    name: "Sombra sem DSShadow"
+    regex: '\.shadow\((color|radius):'
+    message: "Use .dsShadow(.subtle/.card/.floating)."
+    severity: warning
+    excluded: ["iOS/App/Sources/DesignSystem/.*", "iOS/App/Tests/.*"]
+
+  ds_animation_literal:
+    name: "Animação sem DSMotion"
+    regex: '\.(easeInOut|easeIn|easeOut|linear|spring|interactiveSpring)\((duration|response)'
+    message: "Use DSMotion (short, medium, spring, snappy, emphasized)."
+    severity: warning
+    excluded: ["iOS/App/Sources/DesignSystem/.*", "iOS/App/Tests/.*"]
+
+  ds_progress_view:
+    name: "Spinner do sistema"
+    regex: '\bProgressView\(\)'
+    message: "Use LoadMoreIndicator, ProgressCard ou LoadingView (DesignSystem)."
+    severity: warning
+    excluded: ["iOS/App/Sources/DesignSystem/.*", "iOS/App/Tests/.*"]
+
+  # Concorrência sem "confie em mim": `nonisolated(unsafe)` desliga a checagem sem nenhuma
+  # verificação em tempo de execução. Há sempre uma forma checada: conformidade `@preconcurrency`
+  # para delegate de SDK na main queue, extrair um valor Sendable antes do salto, `static let`,
+  # `OSAllocatedUnfairLock`, format style no lugar de formatter. Exceção leva o motivo ao lado.
+
+  no_nonisolated_unsafe:
+    name: "nonisolated(unsafe)"
+    regex: 'nonisolated\(unsafe\)'
+    message: "Use uma forma checada (@preconcurrency na conformidade, valor Sendable, static let, OSAllocatedUnfairLock)."
+    severity: error
+    excluded: ["iOS/App/Tests/.*"]
+
+  unchecked_sendable_needs_reason:
+    name: "@unchecked Sendable sem motivo"
+    regex: '@unchecked Sendable'
+    message: "Prefira Sendable checado (OSAllocatedUnfairLock, só let). Se o estado é de um SDK sem Sendable, documente o motivo e marque com swiftlint:disable:this."
+    severity: warning
+    excluded: ["iOS/App/Tests/.*"]
+
+  ds_radius_literal:
+    name: "Raio sem DSRadius"
+    regex: 'cornerRadius:\s*[0-9]'
+    message: "[ios/ui.md] Raio é token: use DSRadius (.clipShape(.rect(cornerRadius: DSRadius.md)))."
+    severity: warning
+    excluded: ["iOS/App/Sources/DesignSystem/.*", "iOS/App/Tests/.*"]
+
+  no_iso8601_formatter:
+    name: "ISO8601DateFormatter"
+    regex: 'ISO8601DateFormatter\('
+    message: "[ios/dados.md] Use Date.ISO8601FormatStyle (valor Sendable) no lugar de ISO8601DateFormatter."
+    severity: warning
+
+  retry_policy_spelled_out:
+    name: "RetryPolicy.none abreviado"
+    regex: 'retryPolicy:\s*\.none\b'
+    message: "[ios/dados.md] Escreva retryPolicy: RetryPolicy.none por extenso: num RetryPolicy?, .none é Optional.none e cai na política padrão."
+    severity: error
+
+  no_focus_reset_on_disappear:
+    name: "Foco zerado no onDisappear"
+    regex: 'onDisappear\s*\{\s*\w*[Ff]ocus\w*\s*=\s*(false|nil)'
+    message: "[ios/telas.md] O NavigationHost já resigna o teclado no push; quem quer o campo focado ao voltar pede no onAppear."
+    severity: warning

@@ -740,6 +740,44 @@ Uma auditoria por leitura (sem build) apontou bugs e custos do molde. Conferido 
 - **Nos apps:** Homer Android, feito em 25/11. Um app Android só pt-BR que copia textos de biblioteca troca a cópia
   por isto.
 
+## 44. O Claude Code acerta de primeira: regras por assunto, hooks e regras de arquitetura em segundos (26/11)
+
+- **Problema:** no Homer o `CLAUDE.md` passou de 60 KB e o `ARQUITETURA.md` era só "consulta"; regra escrita era
+  ignorada e o código era reescrito. O teste de arquitetura existia, mas morava no alvo de testes do app: rodá-lo pedia
+  compilar o app (minutos), então só pegava o desvio no fim, quando alguém lembrava.
+- **Mudou:**
+  - **O texto que entra no contexto.** O `CLAUDE.md` fica com o que vale em toda tarefa. Cada assunto (telas,
+    ViewModels, dados, domínio, composição, navegação, serviços, design system, textos, testes, projeto) ganha um
+    arquivo em `.claude/rules/ios/` e `.claude/rules/android/`, com `paths:`, que o Claude Code carrega só quando lê ou
+    edita um arquivo do escopo. A regra que uma ferramenta garante fica numa linha, com "(garantido: …)". O
+    `ARQUITETURA.md` continua o desenho com o porquê. Uma pasta por plataforma (dono, 26/11), mesmo com as duas no mesmo
+    repositório; app em dois repositórios (o Homer) tem a regra comum em arquivos gêmeos, conferidos pelo hook.
+  - **As regras de arquitetura rodam sem o app.** iOS: `iOS/Tools/ArchitectureRules`, pacote de macOS sobre o
+    `CoreKitArchitecture` (produto novo do CoreKit 0.1.26, só `Foundation`; a 0.1.27 compila cada regex uma vez) e o
+    Harmonize 1.3.0 para as regras de estrutura. Android: o módulo JVM `:architecture`, com o Konsist 0.18.1. Os dois
+    leem os fontes como arquivos: segundos, não minutos.
+  - **Regras novas de estrutura** (dono, 26/11): toda tela com ViewModel, ViewModel `@MainActor @Observable final` sem
+    navigator e com teste no espelho, fronteira entre features, domínio só de valores, rotas só em `Navigation/`,
+    protocolo de repositório só com o dublê, ponte com o UIKit numa lista, dublê com estado protegido e em `#if DEBUG`,
+    `swiftlint:disable` com motivo. No Android, as equivalentes (Konsist e `text-rules.tsv`) e o `catch` largo em
+    `suspend`.
+  - **SwiftLint no esqueleto**, com as regras genéricas do Homer (tokens do DSKit, API obsoleta, concorrência,
+    `RetryPolicy.none`, `ISO8601DateFormatter`), `--strict` e baseline (`.swiftlint.baseline.json`): só o que é novo
+    falha.
+  - **Hooks do Claude Code** (`.claude/settings.json`): antes de gravar, as regras de texto baratas sobre o conteúdo
+    proposto (bloqueia só o que é novo); depois, o lint no arquivo (e o `xcodegen` num arquivo novo); ao encerrar a
+    tarefa, as regras de arquitetura da plataforma que mudou e o lint do que mudou, commitado incluído, liberando na
+    terceira tentativa. Permissões barram o projeto gerado, os submódulos, os segredos e o `build/`, e perguntam antes
+    do `project.yml`, dos entitlements, do lint e do `build-logic/`.
+- **Por quê:** regra que o modelo precisa lembrar falha; regra que uma ferramenta confere no momento da edição não.
+  E texto por assunto, carregado só onde vale, custa menos contexto que um `CLAUDE.md` inteiro em toda tarefa.
+- **Descartado:** manter o teste no alvo do app e rodar `xcodebuild -only-testing` no hook (minutos por tarefa); uma
+  pasta de regras para as duas plataformas juntas (o dono preferiu uma por plataforma); o Harmonize sozinho, refazendo
+  as regras de texto que o `ArchitectureCheck` já tinha.
+- **Nos apps:** o Homer iOS e o Android foram os pilotos (26/11, com baselines). Os outros (ReciboJá, Canetto,
+  MagicPick, Minha Micro Área) na próxima vez que alguém mexer neles: CoreKit ≥ 0.1.27, o pacote ou o módulo de regras,
+  o SwiftLint com baseline, `.claude/rules`, os hooks e o `CLAUDE.md` curto. A skill `novo-app-ios` já copia tudo.
+
 ## Pendências fora do ReferenceApp
 
 - Os `ARQUITETURA.md`/`CLAUDE.md` de cada app: reescrever a partir deste repositório. Feito: o `CLAUDE.md` global

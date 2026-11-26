@@ -5,11 +5,7 @@ import Testing
 /// repository) never appears in `Domain/`'s code. Comments, string literals and `#if DEBUG` branches are left out.
 struct DomainKnowsNoOneTests {
     /// `iOS/App/Sources`, from this file's place in `iOS/App/Tests/Architecture/`.
-    private let sources = URL(filePath: #filePath)
-        .deletingLastPathComponent()
-        .deletingLastPathComponent()
-        .deletingLastPathComponent()
-        .appending(path: "Sources")
+    private let sources = Roots.sources
 
     @Test func theDomainCitesNoTypeFromAnotherLayer() throws {
         let files = try Self.sources(in: sources)
