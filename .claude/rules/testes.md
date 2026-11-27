@@ -10,6 +10,13 @@ paths:
   `@Test` ou uma asserção, ou acrescentar `.disabled`, só com o motivo dito na resposta (aviso: hook do fim da
   tarefa). A baseline das regras de arquitetura só diminui; mexer em `Tools/ArchitectureRules/` pede o ok do dono
   (o `settings.json` pergunta).
+- **Mutação antes do pronto** (dono, 27/11): no fim da feature, `Scripts/mutation.sh` nos arquivos mudados do escopo
+  (domínio, ViewModels e, em Data, repositórios, DTOs e escritas do store). Meta: 80 % por arquivo e nenhum
+  sobrevivente novo num arquivo em 100 % (`Scripts/mutation-perfect.txt`). Sobrevivente se resolve com teste novo ou
+  asserção mais forte no teste espelho, nunca mudando o código de produção; equivalente só entra no
+  `Scripts/mutation-equivalents.tsv` (uma linha de motivo) com o ok do dono. Acima de 30 min estimados o script para:
+  pergunte ao dono antes do `--yes`. Nunca num hook. O fluxo inteiro (casos, testes primeiro, implementação,
+  mutação) é a skill `testes-primeiro`.
 - Swift Testing; `Tests/` espelha `Sources/`, com o nome da tela ou da parte; `Mocks/` só dublês. Toda ViewModel tem o
   seu teste no espelho (garantido: Harmonize).
 - O teste da ViewModel fica com o que é dela (estado derivado, textos, validação, qual ação chama o quê, trava, falha

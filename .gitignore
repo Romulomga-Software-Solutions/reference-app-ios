@@ -18,3 +18,6 @@ Tools/ArchitectureRules/.build/
 .claude/hooks/__pycache__/
 .claude/settings.local.json
 .claude/worktrees/
+
+# Scripts em Python (Scripts/mutation.py)
+Scripts/__pycache__/

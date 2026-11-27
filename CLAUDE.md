@@ -28,7 +28,7 @@ App de exemplo do padrão, iOS.
 | Antes de gravar um `.swift` | Hook (`.claude/hooks/pre_edit.py`): as `custom_rules` do SwiftLint sobre o conteúdo proposto. Bloqueia o que é novo. |
 | Depois de gravar | Hook: SwiftLint `--strict` com a baseline no arquivo (e `xcodegen` num `.swift` novo). |
 | Ao encerrar a tarefa | Hook (`stop_check.py`): `swift test --package-path Tools/ArchitectureRules` (sem compilar o app) e o lint dos arquivos mudados, commitados incluídos. Libera na terceira tentativa, com aviso. Avisa, sem bloquear, quando a tarefa tira um teste ou uma asserção, pula um teste, ou deixa o `ARQUITETURA.md` ou o `DECISOES.md` diferente do Android. |
-| Antes de dar por pronto | As suítes inteiras (ver Comandos). |
+| Antes de dar por pronto | As suítes inteiras (ver Comandos) e `Scripts/mutation.sh` nos arquivos mudados (mutação numa cópia, à mão; ver `testes.md` e a skill `testes-primeiro`). |
 
 As permissões do `.claude/settings.json` barram editar o projeto gerado e os segredos, e perguntam antes de mexer no
 `project.yml`, nos entitlements, no lint, nas regras de arquitetura e no fastlane.

@@ -22,7 +22,11 @@
       "Edit(/.swiftlint.yml)",
       "Edit(/.swiftlint.baseline.json)",
       "Bash(*fastlane*)",
-      "Edit(/Tools/ArchitectureRules/**)"
+      "Edit(/Tools/ArchitectureRules/**)",
+      "Edit(/Scripts/mutation-equivalents.tsv)",
+      "Edit(/Scripts/mutation-perfect.txt)",
+      "Bash(*mutation-equivalents.tsv*)",
+      "Bash(*mutation-perfect.txt*)"
     ]
   },
   "hooks": {
