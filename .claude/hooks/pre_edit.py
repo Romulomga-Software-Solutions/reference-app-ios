@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""PreToolUse (Write|Edit): the cheap text rules on the content Claude is about to write. Swift: the SwiftLint custom
-rules on a copy of the file at the same path; Kotlin: Android/architecture/src/test/resources/text-rules.tsv. Only
-what is new is blocked, so an old file still takes an unrelated change."""
+"""PreToolUse (Write|Edit): the cheap text rules on the content Claude is about to write: the SwiftLint custom
+rules on a copy of the file at the same path. Only what is new is blocked, so an old file still takes an unrelated
+change."""
 import os
 import shutil
 import sys
@@ -9,7 +9,7 @@ import tempfile
 from collections import Counter
 
 sys.path.insert(0, os.path.dirname(__file__))
-from hooks_lib import ANDROID_MAIN, ROOT, emit, guarded, is_ios_swift, read_event, relative, swiftlint, text_violations  # noqa: E402
+from hooks_lib import ROOT, emit, guarded, is_ios_swift, read_event, relative, swiftlint  # noqa: E402
 
 SWIFT_RULES = [
     "no_sf_symbol_literal", "no_foreground_color", "no_corner_radius", "no_disable_autocorrection",
@@ -62,17 +62,6 @@ def main():
                 deny("\n".join(f"[regra {v['rule_id']}] {rel}:{v['line']}: {v['reason']}" for v in found["after"] if v["rule_id"] in grown))
         finally:
             shutil.rmtree(scratch, ignore_errors=True)
-
-    elif rel.startswith(ANDROID_MAIN) and rel.endswith(".kt"):
-        after_text = proposed(tool, tool_input, current)
-        if after_text is None:
-            return
-        package = rel[len(ANDROID_MAIN):].split("/", 3)[-1]  # the path under com/<org>/<app>/
-        before = Counter(v[0] for v in text_violations(package, current))
-        after = text_violations(package, after_text)
-        grown = {n for n, c in Counter(v[0] for v in after).items() if c > before.get(n, 0)}
-        if grown:
-            deny("\n".join(f"[regra {n}] {rel}:{line}: {code}\n  Faça: {fix}" for n, line, code, fix in after if n in grown))
 
 
 if __name__ == "__main__":

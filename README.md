@@ -1,6 +1,6 @@
-# Reference App
+# Reference App (iOS)
 
-App de exemplo do padrão.
+App de exemplo do padrão, iOS. O gêmeo Android é o [`reference-app-android`](https://github.com/Romulomga/reference-app-android).
 
 | Documento | Para quê |
 |---|---|
@@ -11,22 +11,10 @@ App de exemplo do padrão.
 ## Rodar
 
 ```sh
-cd iOS/App && xcodegen generate                                # depois de mexer no project.yml ou criar arquivos
+cd App && xcodegen generate                                    # depois de mexer no project.yml ou criar arquivos
 xcodebuild -project ReferenceApp.xcodeproj -scheme ReferenceApp \
-  -destination 'platform=iOS Simulator,id=<UUID>' test         # testes do app (com o de arquitetura)
-```
-
-Android (`Android/`, JDK 21; os submódulos DSKit-Android e CoreKit-Android precisam estar baixados):
-
-```sh
-git submodule update --init                                    # uma vez, depois do clone
-cd Android
-./gradlew :build-logic:convention:check ktlint :app:lintDebug \
-  :app:testDebugUnitTest :app:verifyRoborazziDebug \
-  :app:assembleRelease :benchmarks:assemble                    # a suíte de antes de cada envio (sem CI)
-./gradlew :app:recordRoborazziDebug                            # grava de novo as capturas (no Mac), depois de mudar uma tela
-./gradlew :app:generateReleaseBaselineProfile                  # regenera o perfil num aparelho conectado, antes de uma versão de loja
-./gradlew :benchmarks:connectedBenchmarkReleaseAndroidTest     # as medições (abertura a frio e troca de aba), num aparelho
+  -destination 'platform=iOS Simulator,id=<UUID>' test         # testes do app
+swift test --package-path Tools/ArchitectureRules              # as regras de arquitetura (na raiz do repositório)
 ```
 
 Flags de launch (Debug): a lista fica no [`CLAUDE.md`](CLAUDE.md), num lugar só.

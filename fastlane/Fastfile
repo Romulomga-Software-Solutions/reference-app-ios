@@ -5,7 +5,7 @@
 default_platform(:ios)
 
 APP_ID = "com.romulomga.referenceapp"
-PROJECT_DIR = File.expand_path("../iOS/App", __dir__)
+PROJECT_DIR = File.expand_path("../App", __dir__)
 # APP_VERSION=1.0.1 fastlane beta; APP_BUILD=n escolhe o build que o `release` manda para revisão.
 APP_VERSION = ENV.fetch("APP_VERSION", "1.0.0")
 BUILD_NUMBER = ENV["APP_BUILD"]

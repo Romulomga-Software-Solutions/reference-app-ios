@@ -1,5 +1,4 @@
-# Root of the Harmonize rules (iOS/Tools/ArchitectureRules). The rules read only iOS/App/Sources.
+# Root of the Harmonize rules (Tools/ArchitectureRules). The rules read only App/Sources.
 excludes:
-  - Android
-  - iOS/Tools
+  - Tools
   - fastlane

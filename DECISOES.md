@@ -811,6 +811,22 @@ Uma auditoria por leitura (sem build) apontou bugs e custos do molde. Conferido 
   da tarefa deixou de bloquear quando o `ARQUITETURA.md` ou uma "regra comum" fica diferente do gêmeo: avisa, e o texto
   vai no prompt. O "Pronto significa" pede o prompt entregue.
 
+## 46. Dois repositórios: `reference-app-ios` e `reference-app-android` (27/11)
+
+- **Decisão (dono):** o esqueleto se divide em dois repositórios privados, cada um com o projeto na raiz:
+  `reference-app-ios` (o antigo `reference-app`, renomeado; o GitHub redireciona o endereço velho) e
+  `reference-app-android` (novo, com o histórico da pasta `Android/` extraído por `git subtree split`). O
+  `ARQUITETURA.md` e este arquivo são o mesmo texto nos dois; cada um tem o seu `CLAUDE.md`, `README.md`,
+  `.claude/rules/` (plano, sem a pasta da plataforma) e hooks só da sua plataforma. O ponto de volta é a tag
+  `pre-split-2026-11-27` no repositório do iOS.
+- **Por quê:** a regra de uma plataforma por sessão (decisão 45) fica natural com um repositório por plataforma, como
+  no Homer; e o app novo nasce do mesmo jeito.
+- **Descartado:** manter o nome `reference-app` para o iOS (a simetria ajuda a achar o par); manter a pasta `iOS/`
+  dentro do repositório do iOS (o Homer iOS tem o projeto na raiz); a fonte do `ARQUITETURA.md` só no iOS.
+- **Nos apps:** a skill `novo-app-ios` cria dois repositórios locais, `<app>-ios` e `<app>-android`. O hook do fim da
+  tarefa acha o gêmeo pelo nome da pasta (`-ios` ↔ `-android`) e avisa, sem bloquear, quando o `ARQUITETURA.md` ou o
+  `DECISOES.md` fica diferente. Os apps existentes não mudam.
+
 ## Pendências fora do ReferenceApp
 
 - Os `ARQUITETURA.md`/`CLAUDE.md` de cada app: reescrever a partir deste repositório. Feito: o `CLAUDE.md` global

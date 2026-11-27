@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Stop: before Claude ends a task, the architecture rules of the platform that changed (iOS: swift test of
-iOS/Tools/ArchitectureRules; Android: ./gradlew :architecture:test, both without building the app) and the lint of the
-changed files. Committed work counts too (since the HEAD of the last pass). Runs only when something relevant
-changed; after 3 blocked attempts in a row it lets the task end with a warning."""
+"""Stop: before Claude ends a task, the architecture rules (swift test of Tools/ArchitectureRules, without building the
+app) and the lint of the changed files; a warning when a twin text differs from the Android repository. Committed
+work counts too (since the HEAD of the last pass). Runs only when something relevant changed; after 3 blocked attempts
+in a row it lets the task end with a warning."""
 import hashlib
 import json
 import os
@@ -12,7 +12,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, os.path.dirname(__file__))
-from hooks_lib import ANDROID, ROOT, describe, emit, guarded, is_android_kotlin, is_ios_swift, ktlint, read_event, swiftlint  # noqa: E402
+from hooks_lib import ROOT, describe, emit, guarded, is_ios_swift, read_event, swiftlint, twin_notice  # noqa: E402
 
 MAX_ATTEMPTS = 3
 
@@ -22,11 +22,13 @@ def git(*args):
 
 
 def changed_files(since):
+    """Every file the task touched (working tree plus commits since the last pass), and the ones the checks read."""
     files = [line[3:].split(" -> ")[-1].strip('"') for line in git("status", "--porcelain", "--untracked-files=all").splitlines()]
     base = since or git("rev-parse", "--verify", "--quiet", "@{upstream}")
     if base and base != git("rev-parse", "HEAD"):
         files += git("diff", "--name-only", f"{base}..HEAD").splitlines()
-    return sorted(f for f in set(files) if f.startswith(("iOS/", "Android/")) and not f.startswith(("Android/CoreKit-Android", "Android/DSKit-Android")))
+    every = sorted(set(files))
+    return every, [f for f in every if f.startswith(("App/", "Tools/"))]
 
 
 def fingerprint(files):
@@ -41,10 +43,10 @@ def fingerprint(files):
 
 def ios_failures():
     try:
-        result = subprocess.run(["swift", "test", "--package-path", "iOS/Tools/ArchitectureRules"], cwd=ROOT,
+        result = subprocess.run(["swift", "test", "--package-path", "Tools/ArchitectureRules"], cwd=ROOT,
                                 capture_output=True, text=True, timeout=840)
     except subprocess.TimeoutExpired:
-        return ["[iOS/Tools/ArchitectureRules] swift test passou de 14 min (build frio?)."]
+        return ["[Tools/ArchitectureRules] swift test passou de 14 min (build frio?)."]
     if result.returncode == 0:
         return []
     issues, keep = [], 0
@@ -57,20 +59,6 @@ def ios_failures():
             keep -= 1
     return issues[:80] or [(result.stdout + result.stderr)[-3000:]]
 
-
-def android_failures():
-    try:
-        result = subprocess.run(["./gradlew", ":architecture:test", "-q"], cwd=ANDROID, capture_output=True, text=True, timeout=600)
-    except subprocess.TimeoutExpired:
-        return ["[:architecture] passou de 10 min."]
-    if result.returncode == 0:
-        return []
-    failures, folder = [], os.path.join(ANDROID, "architecture/build/test-results/test")
-    for name in sorted(n for n in os.listdir(folder) if n.endswith(".xml")) if os.path.isdir(folder) else []:
-        text = open(os.path.join(folder, name), encoding="utf-8").read()
-        for case, message in re.findall(r'<testcase name="([^"]+)"[^>]*>\s*<failure message="([^"]*)"', text):
-            failures.append(f"[:architecture {case}] " + message.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", '"')[:1500])
-    return failures or [(result.stdout + result.stderr)[-2500:]]
 
 
 # MARK: test guard (a warning, never a block)
@@ -121,29 +109,23 @@ def main():
     state_file = os.path.join(tempfile.gettempdir(), "claude-stop-check", f"{os.path.basename(ROOT)}-{event.get('session_id') or 'default'}.json")
     os.makedirs(os.path.dirname(state_file), exist_ok=True)
     state = json.load(open(state_file)) if os.path.exists(state_file) else {}
-    files = changed_files(state.get("head"))
+    every, files = changed_files(state.get("head"))
+    twin = twin_notice(every)
     if not files:
+        if twin and state.get("twin") != twin:
+            json.dump({**state, "twin": twin}, open(state_file, "w"))
+            emit({"systemMessage": twin})
         return
     current = fingerprint(files)
     if state.get("ok") == current:
         return
-    weak = weakened_tests(state.get("head"))
+    weak = "\n\n".join(text for text in (weakened_tests(state.get("head")), twin) if text)
 
-    failures = []
-    swift = [f for f in files if is_ios_swift(f)]
-    kotlin = [f for f in files if is_android_kotlin(f)]
-    if swift or any(f.startswith("iOS/") for f in files):
-        failures += ios_failures()
-        existing = [f for f in swift if os.path.isfile(os.path.join(ROOT, f))]
-        lint = swiftlint(existing) if existing else []
-        if lint:
-            failures.append("SwiftLint (--strict, contra a baseline) nos arquivos mudados:\n" + describe(lint))
-    if kotlin or any(f.startswith("Android/") for f in files):
-        failures += android_failures()
-        existing = [f[len("Android/"):] for f in kotlin if os.path.isfile(os.path.join(ROOT, f))]
-        lint = ktlint(existing) if existing else ""
-        if lint:
-            failures.append("ktlint nos arquivos mudados:\n" + lint)
+    failures = ios_failures()
+    swift = [f for f in files if is_ios_swift(f) and os.path.isfile(os.path.join(ROOT, f))]
+    lint = swiftlint(swift) if swift else []
+    if lint:
+        failures.append("SwiftLint (--strict, contra a baseline) nos arquivos mudados:\n" + describe(lint))
 
     head = git("rev-parse", "HEAD")
     if not failures:

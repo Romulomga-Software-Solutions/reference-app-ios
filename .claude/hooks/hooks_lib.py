@@ -1,4 +1,4 @@
-"""Shared helpers for the Claude Code hooks of the app (.claude/settings.json), for iOS/ and Android/ alike.
+"""Shared helpers for the Claude Code hooks of the iOS app (.claude/settings.json).
 
 PreToolUse denies with `permissionDecision`; PostToolUse and Stop block with `decision` + `reason`. Every message
 names the rule, the file and line, and what to write instead.
@@ -10,11 +10,7 @@ import subprocess
 import sys
 
 ROOT = os.environ.get("CLAUDE_PROJECT_DIR") or os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-ANDROID = os.path.join(ROOT, "Android")
-IOS_PREFIXES = ("iOS/App/", "iOS/Tools/ArchitectureRules/Tests/")
-ANDROID_MAIN = "Android/app/src/main/kotlin/"
-TEXT_RULES = os.path.join(ANDROID, "architecture/src/test/resources/text-rules.tsv")
-CLASSPATH = os.path.join(ANDROID, "app/build/ktlint/classpath.txt")
+IOS_PREFIXES = ("App/", "Tools/ArchitectureRules/Tests/")
 SWIFTLINT = "/opt/homebrew/bin/swiftlint" if os.path.exists("/opt/homebrew/bin/swiftlint") else "swiftlint"
 
 
@@ -33,10 +29,6 @@ def relative(path):
 def is_ios_swift(rel):
     return bool(rel) and rel.endswith(".swift") and rel.startswith(IOS_PREFIXES)
 
-
-def is_android_kotlin(rel):
-    return bool(rel) and rel.startswith("Android/") and rel.endswith((".kt", ".kts")) and not rel.startswith(
-        ("Android/CoreKit-Android/", "Android/DSKit-Android/")) and "/build/" not in rel
 
 
 def emit(payload):
@@ -72,31 +64,30 @@ def describe(violations):
     return "\n".join(f"[regra {v.get('rule_id')}] {v.get('file')}:{v.get('line')}: {v.get('reason')}" for v in violations)
 
 
-def text_rules():
-    rules = []
-    for line in open(TEXT_RULES, encoding="utf-8"):
-        if line.strip() and not line.startswith("#"):
-            name, scope, pattern, fix = line.rstrip("\n").split("\t")
-            rules.append((name, scope, re.compile(pattern), fix))
-    return rules
+
+# MARK: twin texts (owner, 27/11: one platform per session; a warning, never a block)
+
+TWIN_TEXTS = ("ARQUITETURA.md", "DECISOES.md")
 
 
-def text_violations(rel_in_package, text):
-    found = []
-    for name, scope, pattern, fix in text_rules():
-        if scope != "all" and rel_in_package.startswith(scope[1:]):
-            continue
-        for number, line in enumerate(text.split("\n"), 1):
-            if not line.strip().startswith("//") and pattern.search(line):
-                found.append((name, number, line.strip(), fix))
-    return found
+def twin_root():
+    """The sibling repository, from the folder name: `<app>-ios` <-> `<app>-android`."""
+    base = os.path.basename(ROOT)
+    for mine, other in (("-ios", "-android"), ("-android", "-ios")):
+        if base.endswith(mine):
+            path = os.path.join(os.path.dirname(ROOT), base[: -len(mine)] + other)
+            return path if os.path.isdir(path) else None
+    return None
 
 
-def ktlint(android_relative_paths):
-    if not os.path.exists(CLASSPATH):
-        subprocess.run(["./gradlew", ":app:ktlintClasspath", "-q"], cwd=ANDROID, capture_output=True)
-    if not os.path.exists(CLASSPATH):
-        return "ktlint: classpath ausente (rode ./gradlew :app:ktlintClasspath em Android/)"
-    result = subprocess.run(["java", "-cp", open(CLASSPATH).read().strip(), "com.pinterest.ktlint.Main", "--relative",
-                             *android_relative_paths], cwd=ANDROID, capture_output=True, text=True)
-    return (result.stdout + result.stderr).strip() if result.returncode != 0 else ""
+def twin_notice(changed):
+    twin = twin_root()
+    if not twin:
+        return ""
+    differ = [name for name in TWIN_TEXTS if name in changed and os.path.exists(os.path.join(ROOT, name))
+              and os.path.exists(os.path.join(twin, name))
+              and open(os.path.join(ROOT, name), "rb").read() != open(os.path.join(twin, name), "rb").read()]
+    if not differ:
+        return ""
+    return ("Aviso (gêmeos): esta tarefa mudou " + ", ".join(differ) + f", que ficou diferente de {os.path.basename(twin)}. "
+            "O texto novo vai no \"Prompt para o gêmeo\"; esta sessão não edita o outro repositório.")

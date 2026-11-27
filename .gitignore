@@ -1,10 +1,9 @@
-iOS/App/build/
-iOS/App/build-*/
-iOS/App/*.xcodeproj/xcuserdata/
-iOS/ReferenceAppRules/.build/
+App/build/
+App/build-*/
+App/*.xcodeproj/xcuserdata/
 .DS_Store
 *.xcresult
-iOS/App/Resources/GoogleService-Info.plist
+App/Resources/GoogleService-Info.plist
 
 # fastlane: a chave da App Store Connect e o que o build gera
 fastlane/.env*
@@ -15,7 +14,7 @@ build/
 **/xcuserdata/
 
 # Regras de arquitetura do iOS (pacote de macOS) e o Claude Code: só o que é de cada máquina fica fora.
-iOS/Tools/ArchitectureRules/.build/
+Tools/ArchitectureRules/.build/
 .claude/hooks/__pycache__/
 .claude/settings.local.json
 .claude/worktrees/

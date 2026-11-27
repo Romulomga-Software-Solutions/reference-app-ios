@@ -65,15 +65,15 @@ line_length: 150
 large_tuple: 4
 
 included:
-  - iOS
+  - App
+  - Tools
 
 excluded:
-  - iOS/App/ReferenceApp.xcodeproj
-  - iOS/Tools/ArchitectureRules/.build
+  - App/ReferenceApp.xcodeproj
+  - Tools/ArchitectureRules/.build
   - build
   - DerivedData
   - .build
-  - Android
 
 force_cast: warning
 
@@ -132,7 +132,7 @@ custom_rules:
     regex: '(systemName|systemImage):\s*"'
     message: "Ícone por significado: use Symbol.x (DesignSystem/Symbol.swift); ícone novo entra no enum e em Symbol.all."
     severity: warning
-    excluded: "iOS/App/Sources/DesignSystem/Symbol.swift"
+    excluded: "App/Sources/DesignSystem/Symbol.swift"
 
   no_foreground_color:
     name: "Do not use ForegroundColor"
@@ -176,7 +176,7 @@ custom_rules:
     message: ".accentColor() está obsoleto. Use .tint() no lugar."
     severity: warning
 
-  # Layout sempre pelo DSKit. O que o DSKit não tem vive em iOS/App/Sources/DesignSystem,
+  # Layout sempre pelo DSKit. O que o DSKit não tem vive em App/Sources/DesignSystem,
   # que fica fora destas regras por ser justamente o lugar dos tokens e componentes do app.
 
   ds_system_font:
@@ -184,42 +184,42 @@ custom_rules:
     regex: '\.system\(size:|Font\.system\(|UIFont\.systemFont'
     message: "Use DSTypography (display(tamanho) para glifo em caixa de tamanho fixo)."
     severity: warning
-    excluded: ["iOS/App/Sources/DesignSystem/.*", "iOS/App/Tests/.*"]
+    excluded: ["App/Sources/DesignSystem/.*", "App/Tests/.*"]
 
   ds_raw_color:
     name: "Cor fora dos tokens"
     regex: 'Color\((white|red):|Color\.(white|black|gray)\b|[(,:\s]\.(white|black|gray)\b'
     message: "Use um token do DSKit ou um colorset do app (Brand, Media)."
     severity: warning
-    excluded: ["iOS/App/Sources/DesignSystem/.*", "iOS/App/Tests/.*"]
+    excluded: ["App/Sources/DesignSystem/.*", "App/Tests/.*"]
 
   ds_spacing_literal:
     name: "Espaçamento sem DSSpacing"
     regex: '\.padding\((\.[a-zA-Z]+,\s*)?[1-9]\d*(\.\d+)?\)|spacing:\s*[1-9]\d*(\.\d+)?\b'
     message: "Use DSSpacing (xxs 2, xs 4, sm 8, md 12, lg 16, xl 24, xxl 32)."
     severity: warning
-    excluded: ["iOS/App/Sources/DesignSystem/.*", "iOS/App/Tests/.*"]
+    excluded: ["App/Sources/DesignSystem/.*", "App/Tests/.*"]
 
   ds_shadow_literal:
     name: "Sombra sem DSShadow"
     regex: '\.shadow\((color|radius):'
     message: "Use .dsShadow(.subtle/.card/.floating)."
     severity: warning
-    excluded: ["iOS/App/Sources/DesignSystem/.*", "iOS/App/Tests/.*"]
+    excluded: ["App/Sources/DesignSystem/.*", "App/Tests/.*"]
 
   ds_animation_literal:
     name: "Animação sem DSMotion"
     regex: '\.(easeInOut|easeIn|easeOut|linear|spring|interactiveSpring)\((duration|response)'
     message: "Use DSMotion (short, medium, spring, snappy, emphasized)."
     severity: warning
-    excluded: ["iOS/App/Sources/DesignSystem/.*", "iOS/App/Tests/.*"]
+    excluded: ["App/Sources/DesignSystem/.*", "App/Tests/.*"]
 
   ds_progress_view:
     name: "Spinner do sistema"
     regex: '\bProgressView\(\)'
     message: "Use LoadMoreIndicator, ProgressCard ou LoadingView (DesignSystem)."
     severity: warning
-    excluded: ["iOS/App/Sources/DesignSystem/.*", "iOS/App/Tests/.*"]
+    excluded: ["App/Sources/DesignSystem/.*", "App/Tests/.*"]
 
   # Concorrência sem "confie em mim": `nonisolated(unsafe)` desliga a checagem sem nenhuma
   # verificação em tempo de execução. Há sempre uma forma checada: conformidade `@preconcurrency`
@@ -231,21 +231,21 @@ custom_rules:
     regex: 'nonisolated\(unsafe\)'
     message: "Use uma forma checada (@preconcurrency na conformidade, valor Sendable, static let, OSAllocatedUnfairLock)."
     severity: error
-    excluded: ["iOS/App/Tests/.*"]
+    excluded: ["App/Tests/.*"]
 
   unchecked_sendable_needs_reason:
     name: "@unchecked Sendable sem motivo"
     regex: '@unchecked Sendable'
     message: "Prefira Sendable checado (OSAllocatedUnfairLock, só let). Se o estado é de um SDK sem Sendable, documente o motivo e marque com swiftlint:disable:this."
     severity: warning
-    excluded: ["iOS/App/Tests/.*"]
+    excluded: ["App/Tests/.*"]
 
   ds_radius_literal:
     name: "Raio sem DSRadius"
     regex: 'cornerRadius:\s*[0-9]'
     message: "[ios/ui.md] Raio é token: use DSRadius (.clipShape(.rect(cornerRadius: DSRadius.md)))."
     severity: warning
-    excluded: ["iOS/App/Sources/DesignSystem/.*", "iOS/App/Tests/.*"]
+    excluded: ["App/Sources/DesignSystem/.*", "App/Tests/.*"]
 
   no_iso8601_formatter:
     name: "ISO8601DateFormatter"

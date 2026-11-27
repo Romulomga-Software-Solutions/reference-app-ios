@@ -1,0 +1,183 @@
+name: ReferenceApp
+
+options:
+  bundleIdPrefix: com.romulomga
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+  developmentLanguage: pt-BR
+
+packages:
+  DSKit:
+    url: https://github.com/Romulomga/DSKit
+    minorVersion: 1.0.50
+  CoreKit:
+    url: https://github.com/Romulomga/CoreKit
+    minorVersion: 0.1.25
+
+schemes:
+  ReferenceApp:
+    build:
+      targets:
+        ReferenceApp: all
+        ReferenceAppTests: [test]
+    test:
+      targets:
+        - ReferenceAppTests
+
+  # Separado para o `xcodebuild test -scheme ReferenceApp` continuar rápido.
+  ReferenceAppUITests:
+    build:
+      targets:
+        ReferenceApp: all
+        ReferenceAppUITests: [test]
+    test:
+      targets:
+        - name: ReferenceAppUITests
+
+targets:
+  ReferenceApp:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: Sources
+      - path: Shared
+      - path: Resources
+    dependencies:
+      - package: DSKit
+      - package: CoreKit
+        product: CoreKit
+      - package: CoreKit
+        product: CoreKitNavigation
+      - package: CoreKit
+        product: CoreKitPersistence
+      - package: CoreKit
+        product: CoreKitFirebase
+      - package: CoreKit
+        product: CoreKitNetwork
+      - package: CoreKit
+        product: CoreKitSync
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: "Reference App"
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: pt-BR
+        CFBundleLocalizations:
+          - pt-BR
+        CFBundleIconName: AppIcon
+        ITSAppUsesNonExemptEncryption: false
+        FirebaseAutomaticScreenReportingEnabled: false
+        # Deep links (`referenceapp://item/<id>`): parsed by `Destination.init?(url:)`, opened by the `Navigator`.
+        CFBundleURLTypes:
+          - CFBundleURLName: $(PRODUCT_BUNDLE_IDENTIFIER)
+            CFBundleURLSchemes:
+              - referenceapp
+        # Background refresh of the banks (`BackgroundSync`, an extra: the app also syncs on opening, on pull and when
+        # the network comes back). Without both keys `BackgroundSync.register` registers nothing; registering an
+        # identifier missing here would crash the app.
+        UIBackgroundModes:
+          - fetch
+        BGTaskSchedulerPermittedIdentifiers:
+          - com.romulomga.referenceapp.sync
+        UILaunchScreen:
+          UIColorName: Accent
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.romulomga.referenceapp
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "6.0"
+        SWIFT_STRICT_CONCURRENCY: complete
+        ENABLE_PREVIEWS: "YES"
+        ENABLE_USER_SCRIPT_SANDBOXING: "NO"
+        OTHER_LDFLAGS: "$(inherited) -ObjC"
+        SWIFT_EMIT_LOC_STRINGS: "YES"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SUPPORTS_MACCATALYST: "NO"
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: Accent
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        GENERATE_INFOPLIST_FILE: "NO"
+        INFOPLIST_FILE: Info.plist
+        DEVELOPMENT_TEAM: 385J8EY5CD
+        CODE_SIGN_STYLE: Automatic
+    preBuildScripts:
+      # SwiftLint on every build, as warnings in Xcode (the hooks and `swiftlint lint --strict --baseline` are the gate).
+      - name: SwiftLint
+        basedOnDependencyAnalysis: false
+        script: |
+          if [ -x /opt/homebrew/bin/swiftlint ]; then
+            cd "${SRCROOT}/.." && /opt/homebrew/bin/swiftlint --config .swiftlint.yml --baseline .swiftlint.baseline.json App/Sources
+          else
+            echo "warning: swiftlint não encontrado (brew install swiftlint)"
+          fi
+    postBuildScripts:
+      # Sends the dSYMs to Crashlytics, so a Release crash arrives with symbols. Firebase comes in through CoreKit by
+      # SPM, so the uploader is in the package checkout. Without GoogleService-Info.plist (it stays out of git) it warns and
+      # skips, so a clone, a CI or a new machine still builds Release; the uploader alone would fail the build. Debug has no
+      # dSYM (DEBUG_INFORMATION_FORMAT is dwarf): only Release, what Archive uses, runs it. Reading the checkout is why
+      # ENABLE_USER_SCRIPT_SANDBOXING is NO.
+      - name: "Firebase Crashlytics: upload dSYMs"
+        runOnlyWhenInstalling: false
+        basedOnDependencyAnalysis: false
+        script: |
+          if [ "${CONFIGURATION}" != "Release" ]; then exit 0; fi
+          if [ ! -f "${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/GoogleService-Info.plist" ]; then
+            echo "warning: no GoogleService-Info.plist, dSYMs not uploaded to Crashlytics"
+            exit 0
+          fi
+          "${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run"
+        inputFiles:
+          - ${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Resources/DWARF/${TARGET_NAME}
+          - $(SRCROOT)/$(BUILT_PRODUCTS_DIR)/$(INFOPLIST_PATH)
+          - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/GoogleService-Info.plist
+          - ${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Info.plist
+          - $(TARGET_BUILD_DIR)/$(EXECUTABLE_PATH)
+
+  ReferenceAppTests:
+    type: bundle.unit-test
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: Tests
+    dependencies:
+      - target: ReferenceApp
+      - package: CoreKit
+        product: CoreKitTesting
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.romulomga.referenceapp.tests
+        SWIFT_VERSION: "6.0"
+        SWIFT_STRICT_CONCURRENCY: complete
+        GENERATE_INFOPLIST_FILE: "YES"
+        DEVELOPMENT_TEAM: 385J8EY5CD
+        CODE_SIGN_STYLE: Automatic
+
+  ReferenceAppUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: UITests
+      - path: Shared/A11y
+    dependencies:
+      - target: ReferenceApp
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.romulomga.referenceapp.uitests
+        SWIFT_VERSION: "6.0"
+        GENERATE_INFOPLIST_FILE: "YES"
+        DEVELOPMENT_TEAM: 385J8EY5CD
+        CODE_SIGN_STYLE: Automatic
+        TEST_TARGET_NAME: ReferenceApp
