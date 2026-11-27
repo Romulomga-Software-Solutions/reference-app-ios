@@ -5,6 +5,10 @@ App de exemplo do padrão.
 - **Arquitetura: [`ARQUITETURA.md`](ARQUITETURA.md)** (camadas, pastas, DI, navegação, dados, testes, onde pôr uma
   coisa nova). É a fonte do padrão: o `CLAUDE.md` global aponta para cá.
   Mudou a organização ou uma regra, atualize lá, no `DECISOES.md` e no teste de arquitetura. Este arquivo fica só com o que é deste projeto.
+- **Gêmeos (dono, 27/11):** uma sessão trabalha só em `iOS/` ou só em `Android/`, e a tarefa que vale para o outro lado
+  termina com o "Prompt para o gêmeo" (regra global). O `ARQUITETURA.md`, o `DECISOES.md` e este arquivo, na raiz, são
+  comuns: a sessão que muda uma regra muda o texto deles, e o prompt leva a implementação do outro lado. Vale até o
+  repositório se dividir em dois.
 - Esqueleto gerado pela skill `novo-app-ios` em 2026-11-17. Bundle ID `com.romulomga.referenceapp`, time `385J8EY5CD`.
 
 ## Onde está cada regra

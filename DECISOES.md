@@ -769,7 +769,7 @@ Uma auditoria por leitura (sem build) apontou bugs e custos do molde. Conferido 
     arquivo em `.claude/rules/ios/` e `.claude/rules/android/`, com `paths:`, que o Claude Code carrega só quando lê ou
     edita um arquivo do escopo. A regra que uma ferramenta garante fica numa linha, com "(garantido: …)". O
     `ARQUITETURA.md` continua o desenho com o porquê. Uma pasta por plataforma (dono, 26/11), mesmo com as duas no mesmo
-    repositório; app em dois repositórios (o Homer) tem a regra comum em arquivos gêmeos, conferidos pelo hook.
+    repositório; app em dois repositórios (o Homer) tem a regra comum em arquivos gêmeos, que o hook compara (desde a 45, só avisa).
   - **As regras de arquitetura rodam sem o app.** iOS: `iOS/Tools/ArchitectureRules`, pacote de macOS sobre o
     `CoreKitArchitecture` (produto novo do CoreKit 0.1.26, só `Foundation`; a 0.1.27 compila cada regex uma vez) e o
     Harmonize 1.3.0 para as regras de estrutura. Android: o módulo JVM `:architecture`, com o Konsist 0.18.1. Os dois
@@ -795,6 +795,21 @@ Uma auditoria por leitura (sem build) apontou bugs e custos do molde. Conferido 
 - **Nos apps:** o Homer iOS e o Android foram os pilotos (26/11, com baselines). Os outros (ReciboJá, Canetto,
   MagicPick, Minha Micro Área) na próxima vez que alguém mexer neles: CoreKit ≥ 0.1.27, o pacote ou o módulo de regras,
   o SwiftLint com baseline, `.claude/rules`, os hooks e o `CLAUDE.md` curto. A skill `novo-app-ios` já copia tudo.
+
+## 45. Uma plataforma por sessão, com o prompt do gêmeo no fim (27/11)
+
+- **Decisão (dono):** uma sessão do Claude Code trabalha só no repositório (aqui, na pasta `iOS/` ou `Android/`) em que
+  foi aberta. A tarefa que vale para o outro lado termina com um bloco "Prompt para o gêmeo", pronto para colar numa
+  sessão nova no outro repositório: o comportamento que mudou, os casos de teste aprovados, os textos e eventos exatos,
+  o que é só de uma plataforma, os arquivos e o commit de referência, o texto novo dos arquivos gêmeos e o pronto de lá.
+  O texto está no `CLAUDE.md` global.
+- **Por quê:** o dono quer uma esteira por plataforma, do pedido ao pronto, sem a sessão do iOS escrever Kotlin (ou o
+  contrário) no meio; os casos de teste aprovados atravessam o prompt, então a segunda plataforma não pergunta de novo.
+- **Descartado:** as duas implementações na mesma sessão (a regra até 26/11); copiar só os textos gêmeos para o outro
+  repositório na mesma sessão (uma exceção à regra por pouco ganho).
+- **Nos apps:** os `CLAUDE.md` do Homer, do Recibo Já e do Canetto, dos dois lados, dizem isso. No Homer, o hook do fim
+  da tarefa deixou de bloquear quando o `ARQUITETURA.md` ou uma "regra comum" fica diferente do gêmeo: avisa, e o texto
+  vai no prompt. O "Pronto significa" pede o prompt entregue.
 
 ## Pendências fora do ReferenceApp
 
