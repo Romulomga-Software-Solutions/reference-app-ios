@@ -783,6 +783,21 @@ e `holdsThroughout` (para "isso não acontece"), os três do CoreKitTesting; nun
 `RecordingAnalyticsClient` do CoreKitTesting (eventos, erros, telas, a chave). Testes espelham as pastas de código, com o nome da tela ou da parte, nunca o
 da rodada.
 
+**Mutação (dono, 27/11; decisão 47).** Um teste que passa não prova que ele pega um erro: a mutação
+troca uma linha do código (`<` por `<=`, `true` por `false`, uma chamada tirada) e confere se algum teste falha. No fim
+da feature, `Scripts/mutation.sh` (iOS) e `scripts/mutation.sh` (Android) rodam só nos arquivos mudados do escopo (domínio, ViewModels e, em
+Data, repositórios, DTOs e o que tem regra), numa cópia do repositório, nunca no de trabalho. Meta: 80 % por arquivo
+(mortos ÷ mortos + sobreviventes + sem cobertura) e nenhum sobrevivente novo num arquivo que já estava em 100 %
+(`mutation-perfect.txt`). Cada sobrevivente sai com arquivo, linha, a mutação e o teste espelho que devia pegá-lo, e se
+resolve com teste novo ou asserção mais forte, nunca mudando o código de produção. Um mutante equivalente (a troca não
+muda nada que um teste veja) só entra em `mutation-equivalents.tsv`, com o motivo, com o ok do dono; o Claude Code
+pergunta antes de editar essa lista. Ferramentas: o swift-mutation-testing (compilado de uma tag, cerca de 3 min por
+mutante: cada um abre o app no simulador; o script para acima de 30 min estimados até o ok do dono) e o PIT pelo
+convention plugin `<app>.mutation`, um arquivo por vez só com o teste espelho (segundos). Função de uma linha não vira
+mutante no iOS: lá a garantia continua sendo o teste espelho. Uma morte em que o código mutado nem rodou (o simulador não
+falou com o teste) é "sem veredito", nunca nota. O fluxo inteiro, dos casos aprovados à mutação, é a skill
+`testes-primeiro` de cada repositório; o job de CI está escrito e desligado.
+
 ## Teste de arquitetura
 
 `Tools/ArchitectureRules/Tests/ArchitectureRulesTests/ArchitectureTests.swift` usa o `ArchitectureCheck` do

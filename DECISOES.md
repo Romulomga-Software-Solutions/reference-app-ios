@@ -827,6 +827,26 @@ Uma auditoria por leitura (sem build) apontou bugs e custos do molde. Conferido 
   tarefa acha o gêmeo pelo nome da pasta (`-ios` ↔ `-android`) e avisa, sem bloquear, quando o `ARQUITETURA.md` ou o
   `DECISOES.md` fica diferente. Os apps existentes não mudam.
 
+## 47. Mutação nos arquivos mudados e a skill `testes-primeiro` (27/11)
+
+- **Decisão (dono):** antes do pronto, a mutação roda nos arquivos mudados do escopo (domínio, ViewModels, Data com
+  regra), numa cópia do repositório: `Scripts/mutation.sh` (swift-mutation-testing v1.7.1, compilado de uma tag) e
+  `scripts/mutation.sh` (PIT pelo convention plugin `<app>.mutation`). Meta: 80 % por arquivo e nenhum sobrevivente novo
+  num arquivo em 100 %. Sobrevivente se resolve com teste, nunca mudando o código; equivalente só com o ok do dono, numa
+  lista que o Claude Code pergunta antes de editar. A skill `testes-primeiro` é o fluxo: casos em linguagem natural
+  aprovados pelo dono, testes escritos por um subagente Sonnet que não vê a implementação (o Opus na segunda falha
+  seguida), implementação sem mexer neles, mutação. Manual, nunca num hook; o job de CI está escrito e desligado.
+- **Por quê:** teste que passa sem pegar erro (asserção fraca, caso que falta) só aparece quando alguém muda a linha
+  testada. No piloto (Events do Homer), a nota de cobertura parecia boa e a mutação achou o preço `"0"`, o limite de
+  `isPast` e uma asserção que não via a primeira aparição.
+- **Descartado:** o Muter (4 operadores, 13 mutantes contra 28, e um patch local para respeitar o `-only-testing`); o
+  Arcmutate no Android (os filtros do PIT tiram o lixo do Kotlin de 41 % para 2 %); a mutação num hook (cerca de 1 h por
+  feature no iOS).
+- **Nos apps:** o Homer iOS e o Android foram os pilotos (27/11, Events). Os outros, quando migrarem para o padrão; a
+  skill `novo-app-ios` já copia os scripts, as listas e a skill. Achado do caminho: no iOS, o executor do Xcode às vezes
+  não fala com o simulador depois do build próprio de um mutante, e a ferramenta conta esse mutante como morto; o
+  script trata como "sem veredito", repete o arquivo uma vez e sai com 2.
+
 ## Pendências fora do ReferenceApp
 
 - Os `ARQUITETURA.md`/`CLAUDE.md` de cada app: reescrever a partir deste repositório. Feito: o `CLAUDE.md` global

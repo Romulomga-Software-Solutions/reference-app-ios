@@ -102,6 +102,11 @@ def snapshot():
 
 def prepare_worktree():
     os.makedirs(CACHE, exist_ok=True)
+    # Spotlight indexing every copy, build and simulator clone a run makes froze the Mac (27/11): never index them.
+    for folder in (CACHE, os.path.expanduser("~/Library/Developer/XCTestDevices"),
+                   os.path.join(os.environ.get("TMPDIR", "/tmp"), "swift-mutation-testing")):
+        os.makedirs(folder, exist_ok=True)
+        open(os.path.join(folder, ".metadata_never_index"), "a").close()
     if os.path.exists(WORKTREE):
         run(["git", "worktree", "remove", "--force", WORKTREE], check=False)
         shutil.rmtree(WORKTREE, ignore_errors=True)
@@ -367,7 +372,11 @@ def main():
         say("O repositório ainda não tem commit: a mutação roda numa cópia do último commit. Faça o primeiro antes.")
         return 64
     if args.files:
-        targets = in_scope(args.files)
+        # A path from anywhere (absolute, or relative to where the script was called) becomes repository-relative.
+        targets = in_scope([os.path.relpath(os.path.abspath(f), ROOT) for f in args.files])
+        if not targets:
+            say("Nenhum desses arquivos está no escopo da mutação: " + ", ".join(args.files))
+            return 64
     elif args.all:
         targets = in_scope(git("ls-files", APP).split())
     else:

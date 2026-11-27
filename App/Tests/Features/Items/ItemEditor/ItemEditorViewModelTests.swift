@@ -76,4 +76,13 @@ struct ItemEditorViewModelTests {
         #expect(viewModel.isMissing)
         #expect(store.items().isEmpty)
     }
+
+    @Test func theScreenTitleSaysNewItemOrEditItem() throws {
+        let newItem = ItemEditorViewModel(itemID: nil, store: store)
+        #expect(newItem.screenTitle == "Novo item")
+
+        let item = try #require(store.createItem(title: "Antigo", note: ""))
+        let existing = ItemEditorViewModel(itemID: item.id, store: store)
+        #expect(existing.screenTitle == "Editar item")
+    }
 }

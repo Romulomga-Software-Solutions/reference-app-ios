@@ -102,6 +102,17 @@ o que fica fora da v1. -->
   `status` e `groups` (só leitura), `build` (build = último do TestFlight + 1), `upload`, `beta` (build + upload) e
   `release` (liga o build à versão e manda para revisão). Antes de `upload`, `beta` ou `release`, confirmar com o dono.
 
+## Mutação numa máquina nova
+
+- **A ferramenta** (uma vez, ~3 min): `git clone --depth 1 --branch v1.7.1 https://github.com/ericodx/swift-mutation-testing.git /tmp/smt && (cd /tmp/smt && swift build -c release) && mkdir -p ~/.local/bin && cp /tmp/smt/.build/release/swift-mutation-testing ~/.local/bin/`.
+  Sem ela, o `Scripts/mutation.sh` para e mostra este comando.
+- **O resto o script faz:** a cópia de trabalho em `~/Library/Caches/referenceapp-mutation`, o simulador "ReferenceApp Mutation" (criado se
+  faltar; um simulador já usado pesa gigabytes que cada clone copia), a conferência de disco (6 GB livres), o
+  marcador que tira do Spotlight a cópia, os builds e os clones (indexá-los travou o Mac em 27/11) e a limpeza dos
+  clones no fim.
+- **A primeira rodada é fria** (~10 min só de build); as seguintes reaproveitam o build e o cache.
+- **Um trabalho pesado por vez:** a mutação do iOS com um Gradle rodando ao lado travou o Mac (27/11).
+
 ## Comandos
 
 ```sh

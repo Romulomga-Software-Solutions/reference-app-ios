@@ -15,4 +15,8 @@ struct ItemTitleTests {
     @Test func tooLongIsNotATitle() {
         #expect(!ItemTitle.isValid(String(repeating: "a", count: ItemTitle.maxLength + 1)))
     }
+
+    @Test func aTitleOfExactlyTheMaximumLengthIsValid() {
+        #expect(ItemTitle.isValid(String(repeating: "a", count: ItemTitle.maxLength)))
+    }
 }
