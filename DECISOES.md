@@ -716,6 +716,24 @@ Uma auditoria por leitura (sem build) apontou bugs e custos do molde. Conferido 
   `:sample` do DSKit-Android já é o catálogo).
 - **Nos apps:** nada a fazer além de não adotar; quem quiser um destes abre uma decisão nova aqui.
 
+## 42. Extensão que não se justifica no app também não vai para o DSKit (25/11)
+
+- **O achado:** a regra das extensões (`ARQUITETURA.md`, "Onde mora cada tipo de regra") dizia que renomear uma
+  chamada de uma linha não se justifica, citando `screenBackground()`, e na mesma frase mandava para o DSKit a
+  "necessidade de todo app (fundo de tela, largura legível no iPad)". As duas partes se contradiziam: o Minha Micro
+  Área tinha `screenBackground()` e `readableWidth()` e as listava como pendência a subir para o DSKit.
+- **Mudou:** um critério só, onde quer que a extensão more. O DSKit recebe, com tag nova, a extensão que já se
+  justifica (esconde uma decisão que pode mudar, junta vários passos repetidos ou dá nome ao que não é óbvio) e que
+  todo app usaria; o que não se justifica num app não se justifica no DSKit. Fundo de tela e largura legível no iPad
+  são uma linha cada e ficam escritos na tela.
+- **Por quê:** levar para a lib não muda o custo de quem lê (abrir outro arquivo, agora em outro repositório) e ainda
+  pede tag nova e o gêmeo no DSKit-Android.
+- **Descartado:** subir `screenBackground` e `readableWidth` para o DSKit e o DSKit-Android; manter as duas só no
+  app.
+- **Nos apps:** extensão de uma linha volta a ser escrita na tela. Minha Micro Área: feito em 25/11 (54 usos, as duas
+  extensões apagadas, a pendência tirada do `ARQUITETURA.md` dele). Os outros apps, na próxima vez que alguém mexer
+  neles.
+
 ## 43. Android: a tela fixa a língua em pt-BR, sem copiar os textos das bibliotecas (25/11)
 
 - **Problema:** o app é só pt-BR, mas o padrão (`values/`) do DSKit-Android e do Material 3 é inglês. Num aparelho em
