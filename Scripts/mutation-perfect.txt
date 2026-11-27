@@ -1,1 +1,3 @@
 App/Sources/Data/Items/Store+Items.swift
+App/Sources/Domain/Items/ItemTitle.swift
+App/Sources/Features/Items/ItemEditor/ItemEditorViewModel.swift

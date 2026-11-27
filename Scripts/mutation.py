@@ -334,17 +334,44 @@ def mark_perfect(rows):
 
 # MARK: one run of the tool
 
+MIN_SWAP_FREE_MB = 300
+
+
+def swap_free_mb():
+    text = run(["sysctl", "-n", "vm.swapusage"], check=False).stdout
+    found = re.search(r"free = ([0-9]+)[.,]?([0-9]*)M", text)  # the decimal mark follows the Mac's locale
+    return float(f"{found.group(1)}.{found.group(2) or 0}") if found else None
+
+
+def guarded(command, cwd):
+    """Run the tool, and stop it when memory runs out: Gradle, two simulators and Spotlight together exhausted the
+    swap and froze the Mac (27/11). The load average is no guide here: a run alone reaches 170 and the Mac is fine."""
+    process = subprocess.Popen(command, cwd=cwd, text=True)
+    while True:
+        try:
+            return process.wait(timeout=20)
+        except subprocess.TimeoutExpired:
+            free = swap_free_mb()
+            if free is not None and free < MIN_SWAP_FREE_MB:
+                process.terminate()
+                say(f"\nPARADO: a troca de memória ficou com {free:.0f} MB livres. Feche o que estiver pesado (um Gradle, "
+                    "outro simulador) e rode de novo.")
+                process.wait()
+                return None
+
+
 def run_tool(udid, targets, workers):
     out = os.path.join(CACHE, "last")
     shutil.rmtree(out, ignore_errors=True)
     os.makedirs(out)
     report = os.path.join(out, "report.json")
-    result = run(tool_command(udid, targets, workers=workers) + ["--output", report, "--keep-logs",
-                                                                 os.path.join(out, "logs"), "--timing"],
-                 cwd=WORKTREE, check=False, capture=False)
+    returncode = guarded(tool_command(udid, targets, workers=workers) + ["--output", report, "--keep-logs",
+                                                                         os.path.join(out, "logs"), "--timing"], WORKTREE)
+    if returncode is None:
+        return None, None, None, report
     keep_cache()
     if not os.path.exists(report):
-        say(f"A ferramenta não gerou relatório (saída {result.returncode}); os logs estão em {out}/logs.")
+        say(f"A ferramenta não gerou relatório (saída {returncode}); os logs estão em {out}/logs.")
         return None, None, None, report
     failed, rows, outside = verdict(report, targets)
     return failed, rows, outside, report
@@ -394,6 +421,10 @@ def main():
     say("Arquivos no escopo:\n" + "\n".join(f"  {t}" for t in targets))
 
     if not enough_disk():
+        return 2
+    free = swap_free_mb()
+    if free is not None and free < MIN_SWAP_FREE_MB * 2:
+        say(f"A troca de memória tem só {free:.0f} MB livres: feche o que estiver pesado antes da mutação.")
         return 2
     before, before_status = snapshot(), status_lines()
     code = 2
