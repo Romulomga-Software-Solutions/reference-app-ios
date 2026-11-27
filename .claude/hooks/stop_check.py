@@ -23,7 +23,8 @@ def git(*args):
 
 def changed_files(since):
     """Every file the task touched (working tree plus commits since the last pass), and the ones the checks read."""
-    files = [line[3:].split(" -> ")[-1].strip('"') for line in git("status", "--porcelain", "--untracked-files=all").splitlines()]
+    # unstripped: line[3:] needs the leading status column
+    files = [line[3:].split(" -> ")[-1].strip('"') for line in subprocess.run(["git", "status", "--porcelain", "--untracked-files=all"], cwd=ROOT, capture_output=True, text=True).stdout.splitlines()]
     base = since or git("rev-parse", "--verify", "--quiet", "@{upstream}")
     if base and base != git("rev-parse", "HEAD"):
         files += git("diff", "--name-only", f"{base}..HEAD").splitlines()
