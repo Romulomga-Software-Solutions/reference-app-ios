@@ -363,6 +363,9 @@ def main():
             ".build/release/swift-mutation-testing ~/.local/bin/")
         return 2
 
+    if run(["git", "rev-parse", "--verify", "--quiet", "HEAD"], check=False).returncode != 0:
+        say("O repositório ainda não tem commit: a mutação roda numa cópia do último commit. Faça o primeiro antes.")
+        return 64
     if args.files:
         targets = in_scope(args.files)
     elif args.all:
