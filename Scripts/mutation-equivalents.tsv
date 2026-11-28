@@ -1,2 +1,3 @@
 # Mutantes equivalentes: a mutação não muda nada que um teste consiga ver. Só entra com o ok do dono.
-# caminho<TAB>operador<TAB>a linha do código (sem os espaços das pontas)<TAB>o motivo, em uma linha
+# caminho<TAB>operador<TAB>a linha do código (sem os espaços das pontas)<TAB>o motivo, em uma linha[<TAB>a linha anterior,
+# quando o texto da linha se repete no arquivo]

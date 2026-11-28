@@ -229,8 +229,11 @@ def equivalents():
     if os.path.exists(EQUIVALENTS):
         for line in open(EQUIVALENTS, encoding="utf-8"):
             if line.strip() and not line.startswith("#"):
-                path, operator, code, reason = line.rstrip("\n").split("\t")
-                found.append((path, operator, code.strip(), reason))
+                # An optional fifth column holds the line before, for a line whose text appears twice in the file.
+                fields = line.rstrip("\n").split("\t")
+                path, operator, code, reason = fields[:4]
+                before = fields[4].strip() if len(fields) > 4 else None
+                found.append((path, operator, code.strip(), reason, before))
     return found
 
 
@@ -261,8 +264,10 @@ def verdict(report_path, targets):
             if status in ("CompileError", "RuntimeError", "Ignored"):
                 counts["unviable"] += 1
                 continue
-            if status in ("Survived", "NoCoverage") and any(p == target and o == mutant["mutatorName"] and c == code
-                                                             for p, o, c, _ in known):
+            previous = lines[line - 2].strip() if 1 < line <= len(lines) else ""
+            if status in ("Survived", "NoCoverage") and any(
+                    p == target and o == mutant["mutatorName"] and c == code and (b is None or b == previous)
+                    for p, o, c, _, b in known):
                 counts["equivalent"] += 1
                 continue
             if status in ("Killed", "Timeout") and mutant.get("activated") is False:
