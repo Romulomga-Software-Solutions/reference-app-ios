@@ -360,8 +360,14 @@ def guarded(command, cwd):
                 return None
 
 
-def run_tool(udid, targets, workers):
-    out = os.path.join(CACHE, "last")
+def drop_tool_cache():
+    """The tool caches verdicts, the false kills too, in the copy and in our cache folder: drop both."""
+    shutil.rmtree(os.path.join(CACHE, "tool-cache"), ignore_errors=True)
+    shutil.rmtree(os.path.join(WORKTREE, ".swift-mutation-testing-cache"), ignore_errors=True)
+
+
+def run_tool(udid, targets, workers, folder="last"):
+    out = os.path.join(CACHE, folder)
     shutil.rmtree(out, ignore_errors=True)
     os.makedirs(out)
     report = os.path.join(out, "report.json")
@@ -449,10 +455,10 @@ def main():
             # retried those kills once. One more pass, only on those files, one simulator, nothing from the cache.
             say("\nMortes sem o código mutado rodar em " + ", ".join(retry) + ": repetindo esses arquivos uma vez, "
                 "com um simulador e sem cache.")
-            shutil.rmtree(os.path.join(CACHE, "tool-cache"), ignore_errors=True)
+            drop_tool_cache()
             shutil.rmtree(os.path.join(os.environ.get("TMPDIR", "/tmp"), "swift-mutation-testing"), ignore_errors=True)
             remove_clones()
-            _, again, again_outside, report = run_tool(udid, retry, 1)
+            _, again, again_outside, report = run_tool(udid, retry, 1, folder="last-retry")
             if again is None:
                 return 2
             redone = {t: (d, n) for t, d, n in again}
@@ -463,7 +469,7 @@ def main():
         mark_perfect(rows)
         say(f"\nRelatório completo: {report}")
         if unreliable_targets(rows):
-            shutil.rmtree(os.path.join(CACHE, "tool-cache"), ignore_errors=True)
+            drop_tool_cache()
             say("\nSEM VEREDITO (não é falta de teste): " + ", ".join(unreliable_targets(rows)) + " ainda têm mortes em que "
                 "o código mutado não rodou, porque o simulador não falou com o teste. Não escreva teste por isso: rode "
                 "de novo mais tarde (o Simulator fechado ajuda).")
