@@ -28,12 +28,17 @@ passos seguintes não acrescentam nem tiram caso sem perguntar.
    implementação: recebe os casos e as assinaturas, nunca o plano nem o corpo do código que vai mudar.
 3. Rode só esses testes (`xcodebuild test -project App/ReferenceApp.xcodeproj -scheme ReferenceApp -destination 'platform=iOS Simulator,id=<UUID>' -only-testing:ReferenceAppTests/<Suíte>`) e confira **um por um** que falham **por asserção** (`#expect` com o valor
    esperado e o obtido), nunca por erro de compilação, crash ou dublê ausente. Mostre o trecho da saída na resposta.
-4. Teste que não compila, que passa antes da implementação ou que perde um caso aprovado: devolva ao subagente com o
-   motivo. **Na segunda vez seguida**, refaça o passo com o modelo `opus`.
+4. Teste que não compila, que perde um caso aprovado ou que passa antes da implementação sem ser caso negativo: devolva
+   ao subagente com o motivo. **Na segunda vez seguida**, refaça o passo com o modelo `opus`.
+5. Caso negativo que passa antes da implementação está certo (dono, 28/11): contra o corpo neutro, o teste que diz
+   "não acontece" (`false`, vazio, nulo) ou que descreve o que o código já faz não tem como falhar. Ele não volta ao
+   subagente: liste esses testes na resposta, e quem prova que eles pegam erro é a mutação do passo 4.
 
 ```text
 Responda e escreva o relatório em pt-BR. Você escreve testes de iOS para o ReferenceApp, antes do código existir.
 Escreva SÓ os testes; não leia nem altere código de produção além das assinaturas abaixo.
+Grave cada arquivo só pela ferramenta Write ou Edit, nunca por script (Python, sed, heredoc): os hooks do repositório
+só veem essas duas, e a gravação por script escapa do lint.
 
 Casos aprovados pelo dono (cada um vira um ou mais testes; não acrescente nem tire caso):
 <os casos do passo 1, como foram aprovados>
@@ -50,6 +55,9 @@ No fim: a lista "caso -> teste(s)" e o que você não conseguiu cobrir, com o mo
 
 ## 3. Implementação, sem mexer nesses testes
 
+Grave todo `.swift` só por `Write` ou `Edit`, nunca por script: os hooks de antes e depois de gravar só veem essas
+duas ferramentas (dono, 28/11).
+
 Implemente até os testes do passo 2 passarem. **Não altere nenhum deles**: nem a asserção, nem o valor esperado, nem o
 nome, nem um `.disabled`/`@Ignore`. Se um teste parecer errado (contradiz um caso aprovado ou uma regra do projeto),
 **pare** e diga ao dono qual teste, qual caso e por quê; só mude com o ok dele. Rode a suíte inteira (os comandos do `CLAUDE.md`) no
@@ -58,7 +66,8 @@ fim: nada que já passava pode quebrar.
 ## 4. Mutação nos arquivos mudados
 
 Rode `Scripts/mutation.sh` nos arquivos mudados. No iOS ela demora (cerca de 3 min por mutante): rode no fim da feature; acima de 30 min estimados o script para, e só com o ok do dono vai o `--yes`. A ferramenta escolhe os testes pela cobertura, então a saída também lista o mutante morto por teste de outro arquivo: reforce o espelho nesses casos. Para cada sobrevivente da saída (arquivo, linha, mutação, o
-teste espelho que devia pegar):
+teste espelho que devia pegar). Numa branch feita a partir de outra branch de trabalho, passe `--base <branch de
+trabalho>` ou os arquivos: o padrão (`origin/develop`) traria a branch-mãe inteira (dono, 28/11).
 
 - escreva o teste que falta ou deixe a asserção mais forte, no teste espelho, e rode o arquivo de novo
   (`Scripts/mutation.sh <arquivo>`);

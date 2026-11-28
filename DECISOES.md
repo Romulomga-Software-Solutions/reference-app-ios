@@ -846,6 +846,13 @@ Uma auditoria por leitura (sem build) apontou bugs e custos do molde. Conferido 
   skill `novo-app-ios` já copia os scripts, as listas e a skill. Achado do caminho: no iOS, o executor do Xcode às vezes
   não fala com o simulador depois do build próprio de um mutante, e a ferramenta conta esse mutante como morto; o
   script trata como "sem veredito", repete o arquivo uma vez e sai com 2.
+- **Ajustes de 28/11 (dono, um teste da esteira de ponta a ponta com uma feature descartada no Homer iOS):** os
+  testes e o código se gravam só por `Write`/`Edit`, porque os hooks de gravação não veem um script (o subagente
+  gravou por Python e escapou do lint); um caso negativo que passa contra o corpo neutro não volta ao subagente, e quem
+  o prova é a mutação; numa branch feita a partir de outra branch de trabalho, a mutação leva `--base` ou a lista de
+  arquivos. Só no iOS: o `Scripts/mutation.py` para quando há um simulador de pé sem aparelho (um do Xcode Previews,
+  órfão desde 23/11, segurava 101 processos e quase toda a swap, e o `simctl` não o listava), mostrando o pid e o
+  `kill -TERM`; e o comando da skill do Homer iOS usa o iPhone do `Scripts/test.sh` (o Xcode 27 não traz o 17 Pro).
 
 ## Pendências fora do ReferenceApp
 

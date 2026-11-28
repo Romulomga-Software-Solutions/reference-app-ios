@@ -342,6 +342,29 @@ def mark_perfect(rows):
 MIN_SWAP_FREE_MB = 300
 
 
+def orphan_simulators():
+    """Simulators still running whose device no longer exists in any device set: a Previews simulator from 23/11
+    kept 101 processes and most of the swap alive after Xcode closed, and `simctl` no longer lists it (28/11)."""
+    known = set()
+    for device_set in ([], ["--set", os.path.expanduser("~/Library/Developer/XCTestDevices")], ["--set", "previews"]):
+        listed = run(["xcrun", "simctl", *device_set, "list", "devices", "-j"], check=False)
+        try:
+            known |= {d["udid"] for entries in json.loads(listed.stdout)["devices"].values() for d in entries}
+        except (ValueError, KeyError):
+            continue
+    orphans = []
+    for line in run(["ps", "-axo", "pid=,command="], check=False).stdout.splitlines():
+        found = re.match(r"\s*(\d+) launchd_sim (.*/([0-9A-F-]{36})/data/var/run/launchd_bootstrap\.plist)", line)
+        if found and found.group(3) not in known:
+            orphans.append((found.group(1), found.group(2)))
+    return orphans
+
+
+def describe_orphans(orphans):
+    return "\n".join(f"  pid {pid}: {path}\n    encerre com: kill -TERM {pid}" for pid, path in orphans)
+
+
+
 def swap_free_mb():
     text = run(["sysctl", "-n", "vm.swapusage"], check=False).stdout
     found = re.search(r"free = ([0-9]+)[.,]?([0-9]*)M", text)  # the decimal mark follows the Mac's locale
@@ -359,8 +382,10 @@ def guarded(command, cwd):
             free = swap_free_mb()
             if free is not None and free < MIN_SWAP_FREE_MB:
                 process.terminate()
+                orphans = orphan_simulators()
                 say(f"\nPARADO: a troca de memória ficou com {free:.0f} MB livres. Feche o que estiver pesado (um Gradle, "
-                    "outro simulador) e rode de novo.")
+                    "outro simulador, um simulador órfão do Previews) e rode de novo."
+                    + (f"\nSimuladores órfãos ainda de pé:\n{describe_orphans(orphans)}" if orphans else ""))
                 process.wait()
                 return None
 
@@ -432,6 +457,11 @@ def main():
     say("Arquivos no escopo:\n" + "\n".join(f"  {t}" for t in targets))
 
     if not enough_disk():
+        return 2
+    orphans = orphan_simulators()
+    if orphans:
+        say("Simulador de pé sem aparelho (o Xcode fechou sem desligá-lo; ele segura memória e swap):\n"
+            f"{describe_orphans(orphans)}\nEncerre e rode de novo.")
         return 2
     free = swap_free_mb()
     if free is not None and free < MIN_SWAP_FREE_MB * 2:
