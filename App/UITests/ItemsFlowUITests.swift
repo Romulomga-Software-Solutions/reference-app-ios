@@ -6,10 +6,13 @@ import XCTest
 /// A sheet leaves the screen under it in the accessibility tree, with the same identifiers: a row is looked up among the
 /// elements that can be tapped, never by `exists` alone.
 final class ItemsFlowUITests: XCTestCase {
-    private lazy var app = XCUIApplication()
+    /// A proxy of the app under test: any instance reaches the one `setUp` launched. Computed, because `XCUIApplication`
+    /// is main-actor isolated and can't be a stored property's default value here.
+    private var app: XCUIApplication { XCUIApplication() }
 
     override func setUp() {
         continueAfterFailure = false
+        let app = XCUIApplication()
         app.launchArguments = ["--uitests", "-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR"]
         app.launch()
     }
