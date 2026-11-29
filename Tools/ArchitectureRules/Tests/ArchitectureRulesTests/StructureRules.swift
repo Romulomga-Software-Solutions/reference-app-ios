@@ -39,7 +39,8 @@ import Testing
             description: "Every screen (`struct <Tela>View: View` in `<Tela>View.swift` under Features/) has `<Tela>ViewModel` in the same folder.",
             rationale: "The view only draws; state and rules live in the view model, built by the route in Navigation/.",
             fixHint: "Create `<Tela>ViewModel.swift` next to the view (`@MainActor @Observable final class`) "
-                + "and build it in `Navigation/<Feature>Navigation.swift`.",
+                + "and build it in its route: `Navigation/Destination.swift` (or `Navigation/<Feature>Navigation.swift` "
+                + "once the routes split by feature).",
             goodExample: "Features/Holidays/HolidaysView.swift + HolidaysViewModel.swift"
         )) { screen in
             screen.siblingExists(named: screen.name.dropLast("View".count) + "ViewModel.swift")
