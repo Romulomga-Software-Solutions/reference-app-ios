@@ -917,6 +917,27 @@ Uma auditoria por leitura (sem build) apontou bugs e custos do molde. Conferido 
   fastlane quando migrarem. No Android, o item 12 (CI adiado) continua até uma sessão de lá montar o gêmeo (`./gradlew` com
   `-Proborazzi.test.verify=false`, como diz o item).
 
+## 51. O `.xcodeproj` fica fora do git, menos o `Package.resolved` (29/11)
+
+- **Decisão (dono):** o projeto gerado pelo XcodeGen sai do git (`project.pbxproj`, o `contents.xcworkspacedata` e os
+  dois schemes, que o `project.yml` já define). Fica só o `Package.resolved`
+  (`App/ReferenceApp.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/`), reincluído no `.gitignore`. Quem clona
+  ou troca de branch roda `xcodegen generate` antes de abrir o Xcode; o CI, o fastlane e a mutação já rodam. No CI,
+  o passo "Projeto e pacotes" resolve os pacotes com `-onlyUsePackageVersionsFromResolvedFile` (falha quando o
+  `Package.resolved` não atende ao `project.yml`) e falha se a resolução o reescreve (a versão nova não foi commitada).
+- **Por quê:** o projeto é gerado: commitá-lo só dá diff ilegível do `.pbxproj` a cada mudança no `project.yml` e o
+  risco de um projeto commitado diferente do gerado. O `Package.resolved` é a exceção porque o `project.yml` pede
+  `minorVersion`: sem ele, cada clone (o CI incluído) resolveria a última versão compatível do CoreKit, do DSKit e
+  do Firebase, e a máquina do dono e o CI compilariam versões diferentes sem ninguém ver.
+- **Descartado:** manter o projeto commitado com uma conferência de que é igual ao gerado (funciona, mas guarda um
+  arquivo que ninguém lê); tirar o projeto inteiro, o `Package.resolved` junto (as versões deixariam de ser do commit);
+  versões exatas (`exactVersion`) no `project.yml` (cada atualização do CoreKit viraria uma edição no `project.yml`, que
+  pede o ok do dono).
+- **Nos apps:** a skill `novo-app-ios` já não copia o `.xcodeproj`; o app novo herda o `.gitignore` e o passo do CI, e
+  precisa commitar o `Package.resolved` gerado na primeira abertura. Nos apps existentes, na migração: `git rm
+  --cached` do projeto, o `.gitignore` e o primeiro `Package.resolved` no git. Só do iOS: o Android não tem projeto
+  gerado (o `gradle/libs.versions.toml` já fixa as versões).
+
 ## Pendências fora do ReferenceApp
 
 - Os `ARQUITETURA.md`/`CLAUDE.md` de cada app: reescrever a partir deste repositório. Feito: o `CLAUDE.md` global

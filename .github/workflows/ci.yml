@@ -49,8 +49,20 @@ jobs:
       - name: SwiftLint
         run: swiftlint lint --strict --baseline .swiftlint.baseline.json --reporter github-actions-logging
 
-      - name: Projeto
-        run: cd App && xcodegen generate
+      # The .xcodeproj is generated, out of git, except Package.resolved (DECISOES 51). Resolving only from that file
+      # fails when project.yml asks for versions it does not pin; a resolve that rewrites it means it was not committed.
+      - name: Projeto e pacotes
+        run: |
+          (cd App && xcodegen generate)
+          resolved=App/ReferenceApp.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+          xcodebuild -resolvePackageDependencies -project App/ReferenceApp.xcodeproj -onlyUsePackageVersionsFromResolvedFile || {
+            echo "::error file=$resolved::O Package.resolved não atende ao project.yml: abra o projeto no Xcode (ou rode xcodebuild -resolvePackageDependencies) e commite o Package.resolved."
+            exit 1
+          }
+          git diff --exit-code -- "$resolved" || {
+            echo "::error file=$resolved::A resolução mudou o Package.resolved: commite a versão nova."
+            exit 1
+          }
 
       - name: Simulador
         id: sim

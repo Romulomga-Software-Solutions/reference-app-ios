@@ -1,6 +1,15 @@
 App/build/
 App/build-*/
-App/*.xcodeproj/xcuserdata/
+# O .xcodeproj é gerado pelo XcodeGen (DECISOES 51): fora do git, menos o Package.resolved, que trava as versões
+# exatas dos pacotes (sem ele, cada clone resolveria o CoreKit e o DSKit de novo, dentro do minorVersion).
+App/*.xcodeproj/*
+!App/*.xcodeproj/project.xcworkspace/
+App/*.xcodeproj/project.xcworkspace/*
+!App/*.xcodeproj/project.xcworkspace/xcshareddata/
+App/*.xcodeproj/project.xcworkspace/xcshareddata/*
+!App/*.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/
+App/*.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/*
+!App/*.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
 .DS_Store
 *.xcresult
 App/Resources/GoogleService-Info.plist

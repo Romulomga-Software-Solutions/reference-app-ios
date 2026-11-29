@@ -56,7 +56,10 @@ o que fica fora da v1. -->
 ## Armadilhas
 
 - **XcodeGen:** edite o `App/project.yml`, nunca o `.pbxproj`; criou, moveu ou apagou arquivo, rode
-  `xcodegen generate` em `App`. Esvaziou uma pasta (moveu ou apagou o último arquivo), apague a pasta antes de
+  `xcodegen generate` em `App`. O `.xcodeproj` fica fora do git (decisão 51): depois de clonar ou trocar de branch,
+  gere antes de abrir o Xcode. Só o `Package.resolved` dele é versionado; mudou a versão de um pacote no
+  `project.yml`, abra o projeto (ou `xcodebuild -resolvePackageDependencies`) e commite o `Package.resolved`, senão
+  o CI falha. Esvaziou uma pasta (moveu ou apagou o último arquivo), apague a pasta antes de
   gerar: o Finder deixa um `.DS_Store` nela, e o XcodeGen cria um grupo vazio para ela no projeto.
 - **Banco versionado (a versão atual é a do `CurrentSchema`):** cada versão carrega a própria cópia dos modelos.
   Mudança num `@Model` depois de publicado: copie os modelos da versão atual para uma nova (`SchemaV<n+1>`), acrescente
