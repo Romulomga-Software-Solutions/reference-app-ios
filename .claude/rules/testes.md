@@ -16,7 +16,7 @@ paths:
   asserção mais forte no teste espelho, nunca mudando o código de produção; equivalente só entra no
   `Scripts/mutation-equivalents.tsv` (uma linha de motivo) com o ok do dono. Acima de 30 min estimados o script para:
   pergunte ao dono antes do `--yes`. Nunca num hook. O fluxo inteiro (casos, testes primeiro, implementação,
-  mutação) é a skill `testes-primeiro`.
+  mutação) é a skill `testes-primeiro`, que também diz como instalar a ferramenta numa máquina nova.
 - Swift Testing; `Tests/` espelha `Sources/`, com o nome da tela ou da parte; `Mocks/` só dublês. Toda ViewModel tem o
   seu teste no espelho (garantido: Harmonize).
 - O teste da ViewModel fica com o que é dela (estado derivado, textos, validação, qual ação chama o quê, trava, falha
@@ -30,5 +30,10 @@ paths:
 - **Regra de arquitetura nova** entra em `Tools/ArchitectureRules` (texto pelo `ArchitectureCheck`, estrutura pelo
   Harmonize) junto com o texto do arquivo de regra e do `ARQUITETURA.md`, com a violação plantada que a prova e a forma
   permitida; violação antiga vai para uma baseline que só diminui.
+- **Prova de regra:** plante a violação num arquivo, rode `swift test --package-path Tools/ArchitectureRules` e
+  desfaça; confira que o arquivo plantado voltou ao original antes de commitar (um `git checkout` encadeado já desfez
+  edição não commitada, e não desfaz arquivo novo).
+- **Harmonize em paralelo trava:** as suítes que usam o Harmonize sobre o disco são `@Suite(.serialized)` (o cache de
+  arquivos dele roda em `concurrentPerform`); um teste novo dele entra numa dessas suítes.
 
 Fonte: `ARQUITETURA.md`, "Testes" e "Teste de arquitetura".

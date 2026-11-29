@@ -10,7 +10,7 @@ for tool in xcodegen swiftlint python3; do
 done
 
 if [ "$1" = "mutation" ] && ! command -v swift-mutation-testing >/dev/null; then
-  echo "::error::swift-mutation-testing não está em ~/.local/bin no runner: o comando está no CLAUDE.md, 'Mutação numa máquina nova'"
+  echo "::error::swift-mutation-testing não está em ~/.local/bin no runner: o comando está na skill testes-primeiro, 'Numa máquina nova' (.claude/skills/testes-primeiro/SKILL.md)"
   missing=1
 fi
 

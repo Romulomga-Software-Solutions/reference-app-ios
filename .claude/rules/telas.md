@@ -20,7 +20,8 @@ Modelo a copiar: `Features/Holidays/HolidaysView.swift` (leitura online) e `Feat
   `onFirstAppear` (garantido: AT). O estado "ainda não li" desenha nada, nunca vazio nem spinner.
 - O aviso é da ViewModel: a View só liga `.dsToast(Bindable(viewModel).notice)` e nunca o copia para um `@State` seu
   (garantido: AT). A tela navega pelo `Coordinator` da sua pilha, no ambiente; a ViewModel devolve a rota.
-- O título da barra fica no nível de fora da tela (`.navigationTitle` no `body`, não dentro de um `if`).
-- Layout só por token do DSKit; ver `ios/design-system.md`.
+- O título da barra fica no nível de fora da tela (`.navigationTitle` no `body`, não dentro de um `if`), senão o título
+  grande nasce pequeno.
+- Layout só por token do DSKit; ver `.claude/rules/design-system.md`.
 
-Fonte: `ARQUITETURA.md`, "Telas e ViewModels", "Dados" (A tela) e "Teste de arquitetura"; `CLAUDE.md`, "Armadilhas".
+Fonte: `ARQUITETURA.md`, "Telas e ViewModels", "Dados" (A tela) e "Teste de arquitetura".

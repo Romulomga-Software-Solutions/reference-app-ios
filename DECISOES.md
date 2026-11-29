@@ -6,6 +6,67 @@ nuances no próprio `CLAUDE.md`. Cada decisão abaixo tem o que mudou, por quê,
 em cada app ao migrar ("Nos apps"); o Homer aparece como exemplo porque é o maior. O desenho final está no
 [`ARQUITETURA.md`](ARQUITETURA.md); este arquivo é o registro do caminho.
 
+
+## Índice
+
+A coluna "Relação" vem das referências que as decisões fazem umas às outras: quando uma mudou ou completou outra, as
+duas leem juntas. A data é a da decisão (as sem data são da revisão de 17 e 18/11). O detalhe de cada uma, com o
+porquê e o que foi descartado, vem depois.
+
+| Nº | Decisão | Área | Data | Relação |
+|---|---|---|---|---|
+| 1 | `App/` só com a raiz | Composição | 17–18/11 |  |
+| 2 | `App/DependencyContainer/` | Composição | 17–18/11 |  |
+| 3 e 4 | Sem `ScreenBuilder`: a raiz passa uma closure | Composição | 17–18/11 |  |
+| 5 | Toda tela tem ViewModel | Telas | 17–18/11 |  |
+| 6 | Toda ViewModel é montada em `Navigation/` | Navegação | 17–18/11 | pasta renomeada pela 16 |
+| 7 | `Navigator` do CoreKit 0.1.6 | Navegação | 17–18/11 |  |
+| 8 | Cada rota diz como aparece: `presentation` (CoreKit 0.1.7, `a2f8a97`) | Navegação | 17–18/11 |  |
+| 9 | Telas na telemetria pela navegação | Analytics | 17–18/11 |  |
+| 10 | O aviso de falha é da tela que gravou | Telas | 17–18/11 |  |
+| 11 | `.dsTheme(.default)` | Visual | 17–18/11 |  |
+| 12 | `DesignSystem/` e `Symbol` | Visual | 17–18/11 |  |
+| 13 | Textos e localização (documentado nesta revisão; sem mudança de código) | Textos | 17–18/11 |  |
+| 14 | Tudo no `Destination`, sem builder por feature | Navegação | 17–18/11 |  |
+| 15 | A casca das abas mora em `Navigation/`, sem genérico | Navegação | 17–18/11 | pasta renomeada pela 16 |
+| 16 | `Coordinator/` vira `Navigation/` | Navegação | 17–18/11 | renomeia a pasta das 6 e 15 |
+| 17 | `Domain/`: modelos de negócio e regras, sem pacote; o `@Model` só em `Data/` | Domínio | 17–18/11 |  |
+| 18 | Extensões precisam se justificar; sai o `Layout.swift` | Visual | 17–18/11 |  |
+| 19 | Sem `AppClock`: o tempo entra como `now: () -> Date` | Domínio | 17–18/11 |  |
+| 20 | Analytics é do CoreKit; o app guarda só os eventos | Analytics | 17–18/11 |  |
+| 21 | `Data/` só com pastas: `Store/`, um arquivo por assunto, `Settings/` | Dados | 17–18/11 |  |
+| 22 | `AppSettings` mora em `Services/Settings/` | Serviços | 17–18/11 |  |
+| 23 | Feature de uma tela sem subpasta; `Mocks/` só com dublês | Testes | 17–18/11 |  |
+| 24 | CoreKit pensado para um app qualquer, e a rede entra nele | CoreKit | 17–18/11 |  |
+| 25 | Os três jeitos de um assunto: offline, online e meio a meio | Dados | 17–18/11 |  |
+| 26 | Num app com login, o `Navigator` mora na raiz (CoreKit 0.1.16 e 0.1.17) | Navegação | 17–18/11 |  |
+| 27 | Auditoria externa de 18/11: o que entrou e o que ficou de fora | Auditoria | 17–18/11 |  |
+| 28 | O `init` da ViewModel não lê nada (segunda auditoria, 18/11) | Telas | 17–18/11 |  |
+| 29 | O fluxo de uma tela segue só o seu assunto | Dados | 18/11 |  |
+| 30 | O `apply` do sync fica na thread principal, medido | Dados | 18/11 |  |
+| 31 | O banco abre fora do `init` do `App` | Composição | 18/11 |  |
+| 32 | Um enum de conteúdo por tela, sem genérico | Telas | 18/11 |  |
+| 33 | Texto que o String Catalog não enxerga | Textos | 18/11 |  |
+| 34 | Regras que vieram das auditorias do Homer | Auditoria | 21/11 |  |
+| 35 | O que a sexta auditoria do Homer achou que vale para qualquer app | Auditoria | 21/11 |  |
+| 36 | O contador na aba é de uma ViewModel; a casca só desenha | Navegação | 22/11 |  |
+| 37 | Build do Android em convention plugins, com catálogo e ktlint | Android | 25/11 |  |
+| 38 | Capturas de tela com Roborazzi | Android | 25/11 |  |
+| 39 | Baseline profile e macrobenchmark | Android | 25/11 |  |
+| 40 | Dublês à mão, sem mock; estado de tela pelo `stateInScreen` | Android | 25/11 |  |
+| 41 | O que do Now in Android fica de fora, e por quê | Android | 25/11 |  |
+| 42 | Extensão que não se justifica no app também não vai para o DSKit | Visual | 25/11 |  |
+| 43 | Android: a tela fixa a língua em pt-BR, sem copiar os textos das bibliotecas | Android | 25/11 |  |
+| 44 | O Claude Code acerta de primeira: regras por assunto, hooks e regras de arquitetura em segundos | Claude Code | 26/11 | pastas das regras: 46 e 52 |
+| 45 | Uma plataforma por sessão, com o prompt do gêmeo no fim | Processo | 27/11 | repositórios: 46 |
+| 46 | Dois repositórios: `reference-app-ios` e `reference-app-android` | Processo | 27/11 |  |
+| 47 | Mutação nos arquivos mudados e a skill `testes-primeiro` | Testes | 27/11 | frase do CI corrigida pela 50 |
+| 48 | As regras de tamanho do SwiftLint ficam desligadas | Lint | 28/11 |  |
+| 49 | Toda tela abre pela rota, e uma rota pode devolver um valor | Navegação | 29/11 | completa a 9 |
+| 50 | CI no GitHub Actions, num runner self-hosted, sem envio para a loja | Processo | 29/11 | corrige a 47 |
+| 51 | O `.xcodeproj` fica fora do git, menos o `Package.resolved` | Projeto | 29/11 |  |
+| 52 | Documentação em camadas para o Claude Code, e caminho citado que não existe falha | Claude Code | 29/11 | completa a 44 |
+
 **Como o Claude Code fica configurado (ordem combinada):**
 
 1. Terminar a revisão aqui.
@@ -937,6 +998,30 @@ Uma auditoria por leitura (sem build) apontou bugs e custos do molde. Conferido 
   precisa commitar o `Package.resolved` gerado na primeira abertura. Nos apps existentes, na migração: `git rm
   --cached` do projeto, o `.gitignore` e o primeiro `Package.resolved` no git. Só do iOS: o Android não tem projeto
   gerado (o `gradle/libs.versions.toml` já fixa as versões).
+
+## 52. Documentação em camadas para o Claude Code, e caminho citado que não existe falha (29/11)
+
+- **Decisão (dono):** cada camada carrega só o que precisa. O `CLAUDE.md` do projeto fica com o que vale em toda
+  tarefa (verificação, as armadilhas que atravessam o app, flags, comandos): de 133 para 70 linhas. As armadilhas de um
+  assunto vão para o `.claude/rules/` dele, que só carrega quando o Claude Code toca num arquivo do escopo (banco,
+  `@Model` e cancelamento em `dados.md`, abertura e segundo plano em `composicao.md`, prova de regra e Harmonize em
+  `testes.md`, XcodeGen e CI em `projeto.md`, que passa a cobrir `.github/` e `Scripts/`). Um procedimento de uma vez
+  por máquina vira passo de skill (a instalação da mutação, na `testes-primeiro`). O `ARQUITETURA.md` ganha no topo
+  "O padrão em uma página" e um sumário; este arquivo, o índice. Regra nova no teste de arquitetura
+  (`DocumentedPathsTests`): todo caminho citado entre crases no `CLAUDE.md`, no `ARQUITETURA.md`, no `README.md`, nas
+  rules e nas skills existe; só os caminhos das pastas do iOS (este arquivo e o `ARQUITETURA.md` também citam as do
+  Android), com o que fica fora do git de propósito numa lista curta.
+- **Por quê:** o `CLAUDE.md` entra em toda sessão; uma armadilha do banco ali ocupa contexto numa tarefa de texto. Os
+  dois documentos do padrão somam 1.875 linhas e não tinham por onde começar. E a documentação derivava sem ninguém ver:
+  `ios/textos.md` e `ios/design-system.md` (pastas de antes da divisão em dois repositórios), o caminho das flags no
+  `CLAUDE.md` e o "job de CI escrito e desligado" (decisão 50). O Claude Code lê o documento como verdade.
+- **Descartado:** dividir o `ARQUITETURA.md` em arquivos por seção (o hook compara o arquivo com o do Android, e a skill
+  `novo-app-ios` o copia inteiro); uma decisão por arquivo no `DECISOES.md` (o índice resolve o "por onde começar"
+  sem mudar o histórico); `@import` do `ARQUITETURA.md` no `CLAUDE.md` (carregaria 900 linhas em toda sessão).
+- **Nos apps:** o `CLAUDE.md` de cada app passa a ter só o que vale em toda tarefa, e as armadilhas vão para as rules
+  do assunto; a skill `novo-app-ios` copia este repositório, então o app novo já nasce assim. No Android, o
+  equivalente numa sessão de lá: o `CLAUDE.md` enxuto, as armadilhas nas rules e a mesma conferência de caminhos no
+  teste de arquitetura dele.
 
 ## Pendências fora do ReferenceApp
 
