@@ -30,8 +30,21 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           Scripts/ci_tools.sh
 
+      # The package's build (1.8 GB, mostly SwiftSyntax through Harmonize) lives outside the checkout, which wipes
+      # ignored files every run, so a run only recompiles what changed. One folder per repository and per runner: two
+      # runners on the same Mac never share it, and one runner runs one job at a time. Only the build is retried, with
+      # the folder wiped (a module left by an older Swift after an Xcode update); a broken rule fails at once.
       - name: Regras de arquitetura
-        run: swift test --package-path Tools/ArchitectureRules
+        run: |
+          scratch="$HOME/Library/Caches/ci/${GITHUB_REPOSITORY#*/}/$RUNNER_NAME/ArchitectureRules"
+          mkdir -p "$scratch" && touch "$(dirname "$scratch")/.metadata_never_index"
+          build() { swift build --build-tests --package-path Tools/ArchitectureRules --scratch-path "$scratch"; }
+          if ! build; then
+            echo "::warning::O build das regras de arquitetura falhou com a pasta guardada: apagando e compilando do zero."
+            rm -rf "$scratch" && mkdir -p "$scratch"
+            build
+          fi
+          swift test --skip-build --package-path Tools/ArchitectureRules --scratch-path "$scratch"
 
       - name: SwiftLint
         run: swiftlint lint --strict --baseline .swiftlint.baseline.json --reporter github-actions-logging
