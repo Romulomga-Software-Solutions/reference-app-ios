@@ -4,7 +4,7 @@
 #   Scripts/mutation.sh                 os arquivos do escopo que mudaram desde o origin/develop (ou origin/main, origin/master)
 #   Scripts/mutation.sh --base <ramo>   compara com outro ramo
 #   Scripts/mutation.sh <arquivo>...    só esses arquivos (para reconferir um arquivo depois de um teste novo)
-#   Scripts/mutation.sh --all           o escopo inteiro (a rodada noturna, quando houver CI)
+#   Scripts/mutation.sh --all           o escopo inteiro (algumas horas: só com o ok do dono, fora do CI)
 #   Scripts/mutation.sh --yes           roda mesmo acima de 30 min estimados (só com o ok do dono)
 #   Scripts/mutation.sh --workers 1     um simulador só (mais lento, mais estável)
 #

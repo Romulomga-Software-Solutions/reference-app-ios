@@ -17,6 +17,18 @@ xcodebuild -project ReferenceApp.xcodeproj -scheme ReferenceApp \
 swift test --package-path Tools/ArchitectureRules              # as regras de arquitetura (na raiz do repositório)
 ```
 
+## CI
+
+GitHub Actions num runner self-hosted (labels `self-hosted`, `macOS`), com Xcode, `xcodegen`, `swiftlint` e, para a
+mutação, o `swift-mutation-testing` em `~/.local/bin` (comando no `CLAUDE.md`).
+
+- **CI** (`.github/workflows/ci.yml`): em todo PR e pelo botão. Regras de arquitetura, SwiftLint e testes de unidade.
+- **Pesado** (`.github/workflows/heavy.yml`): só pelo botão (Actions > Pesado > Run workflow). Testes de UI e a
+  mutação nos arquivos mudados contra a main.
+
+Branches: GitHub flow. Trabalho numa branch curta, PR para a `main` com o CI verde (obrigatório) e merge. Cada build
+do TestFlight é a tag `v<versão>+<build>`; o build mandado para revisão, a `v<versão>`.
+
 Flags de launch (Debug): a lista fica no [`CLAUDE.md`](CLAUDE.md), num lugar só.
 
 Todos os direitos reservados.

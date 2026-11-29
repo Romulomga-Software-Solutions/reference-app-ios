@@ -835,7 +835,7 @@ Uma auditoria por leitura (sem build) apontou bugs e custos do molde. Conferido 
   num arquivo em 100 %. Sobrevivente se resolve com teste, nunca mudando o código; equivalente só com o ok do dono, numa
   lista que o Claude Code pergunta antes de editar. A skill `testes-primeiro` é o fluxo: casos em linguagem natural
   aprovados pelo dono, testes escritos por um subagente Sonnet que não vê a implementação (o Opus na segunda falha
-  seguida), implementação sem mexer neles, mutação. Manual, nunca num hook; o job de CI está escrito e desligado.
+  seguida), implementação sem mexer neles, mutação. Manual, nunca num hook; no iOS, também pelo botão do CI (decisão 50).
 - **Por quê:** teste que passa sem pegar erro (asserção fraca, caso que falta) só aparece quando alguém muda a linha
   testada. No piloto (Events do Homer), a nota de cobertura parecia boa e a mutação achou o preço `"0"`, o limite de
   `isPast` e uma asserção que não via a primeira aparição.
@@ -884,6 +884,38 @@ Uma auditoria por leitura (sem build) apontou bugs e custos do molde. Conferido 
   29/11. Os outros (Canetto, MagicPick, Homer, Minha Micro Área) quando passarem pela regra. No Android, o
   CoreKit-Android ganha o gêmeo por conceito numa sessão de lá, e o `ARQUITETURA.md` do reference-app-android recebe
   este mesmo texto.
+
+## 50. CI no GitHub Actions, num runner self-hosted, sem envio para a loja (29/11)
+
+- **Decisão (dono):** o iOS ganha CI no GitHub Actions, num runner self-hosted (um Mac à parte, já instalado). O
+  `ci.yml` roda em todo PR e pelo botão: `swift test --package-path Tools/ArchitectureRules`, `swiftlint lint
+  --strict --baseline` e os testes de unidade. Um push novo no mesmo PR cancela a rodada anterior. O `heavy.yml`
+  ("Pesado") só roda pelo botão, escolhendo a branch: os testes de UI e depois `Scripts/mutation.sh --base
+  origin/main`, um job depois do outro. Rodar acima de 30 min estimados é uma caixa do botão (o `--yes`), marcada
+  só pelo dono. O simulador é um aparelho com nome, "ReferenceApp CI", criado no runtime mais novo do runner se
+  faltar e desligado no fim (`Scripts/ci_simulator.py`); nunca um UUID fixo.
+- **Branches (dono): GitHub flow com tags.** A `main` está sempre pronta para a loja e só recebe PR com o CI verde
+  (branch protection, que o dono pode furar numa urgência); o trabalho vai em branches curtas, apagadas no merge. O
+  fastlane só gera build de uma árvore limpa com o commit no GitHub e marca o commit: `v<versão>+<build>` no `upload`
+  (nunca se move) e `v<versão>` no `release` (passa para o build novo quando a versão volta da rejeição; o `release`
+  recusa um build sem a tag dele). Correção de uma versão da loja com a `main` à frente: branch a partir da tag.
+- **Por quê:** os hooks do Claude Code só valem numa sessão dele; o CI confere o mesmo em todo PR, venha de onde vier.
+  Num Mac à parte, o CI não disputa a máquina de trabalho (dois trabalhos pesados juntos travaram o Mac em 27/11). O
+  GitHub flow porque um dono só, sem versões estabilizando em paralelo, não usa a `develop` (seria uma cópia atrasada
+  da `main`) nem a `release/*` (a revisão da Apple já segura o build); a tag diz qual commit está em cada build.
+- **Descartado:** CD (o `fastlane beta` por botão ou por tag), porque o envio para a loja continua à mão e com
+  confirmação, e assim o CI não guarda segredo nenhum; runner hosted do GitHub (minutos de macOS pagos e o build frio a
+  cada rodada); `push` na main (o PR já roda o mesmo); a mutação `--all` (algumas horas: à mão, com o ok do dono); os
+  testes de UI em todo PR (lentos demais para cada push); o gitflow (`develop`, `release/*`, `hotfix/*`: dois merges
+  por versão para um ganho que só aparece com versões em paralelo; migrável depois, criando a `develop` da `main`).
+- **Corrige:** o "job de CI escrito e desligado" das decisões 47 e do `ARQUITETURA.md` nunca existiu num arquivo; o
+  texto agora aponta para este CI.
+- **Nos apps:** a skill `novo-app-ios` copia o `.github/` com o resto do commit (`git archive`), então o app novo
+  nasce com o CI; ele usa o mesmo runner quando o runner atende o repositório novo (um runner da organização
+  atende todos os repositórios do grupo dele). A branch protection da `main` é do GitHub, não do código: cada
+  repositório novo liga a dele depois do primeiro PR verde. Os apps existentes ganham o CI, as tags do fastlane e a
+  branch protection quando migrarem. No Android, o item 12 (CI adiado) continua até uma sessão de lá montar o gêmeo (`./gradlew` com
+  `-Proborazzi.test.verify=false`, como diz o item).
 
 ## Pendências fora do ReferenceApp
 

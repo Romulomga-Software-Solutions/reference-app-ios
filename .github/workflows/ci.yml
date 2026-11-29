@@ -1,0 +1,68 @@
+# CI do iOS (DECISOES 50): em todo PR e pelo botão. Roda no runner self-hosted (um Mac), nunca num hosted.
+# O que roda é o mesmo da tabela "Verificação automática" do CLAUDE.md: regras de arquitetura, lint e testes de unidade.
+# Sem segredos: os testes sobem no container de preview, sem Firebase nem a chave da loja.
+name: CI
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+# Um push novo no mesmo PR cancela a rodada anterior: o runner é uma máquina só.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Arquitetura, lint e testes de unidade
+    runs-on: [self-hosted, macOS]
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ferramentas
+        run: |
+          # O LaunchAgent do runner não lê o perfil do shell: o Homebrew e o ~/.local/bin entram aqui.
+          echo "/opt/homebrew/bin" >> "$GITHUB_PATH"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          export PATH="/opt/homebrew/bin:$PATH"
+          for tool in xcodegen swiftlint python3; do
+            command -v "$tool" >/dev/null || { echo "::error::$tool não está instalado no runner (brew install $tool)"; exit 1; }
+          done
+          xcodebuild -version
+
+      - name: Regras de arquitetura
+        run: swift test --package-path Tools/ArchitectureRules
+
+      - name: SwiftLint
+        run: swiftlint lint --strict --baseline .swiftlint.baseline.json --reporter github-actions-logging
+
+      - name: Projeto
+        run: cd App && xcodegen generate
+
+      - name: Simulador
+        id: sim
+        run: echo "udid=$(python3 Scripts/ci_simulator.py up)" >> "$GITHUB_OUTPUT"
+
+      - name: Testes de unidade
+        run: |
+          xcodebuild -project App/ReferenceApp.xcodeproj -scheme ReferenceApp \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
+            -resultBundlePath "$RUNNER_TEMP/unit-tests.xcresult" \
+            test
+
+      - name: Desliga o simulador
+        if: always()
+        run: python3 Scripts/ci_simulator.py down
+
+      - name: Resultado dos testes
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-tests-xcresult
+          path: ${{ runner.temp }}/unit-tests.xcresult
+          retention-days: 7
+          if-no-files-found: ignore

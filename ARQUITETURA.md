@@ -581,7 +581,18 @@ guarda só a lista de eventos. Não há protocolo, classe nem espião de analyti
 ## Projeto
 
 - **iOS:** XcodeGen (`project.yml`; o `.xcodeproj` não se edita), Swift 6 com concorrência estrita (`complete`),
-  iOS 17, String Catalog. Publicação por fastlane (lanes no `CLAUDE.md`).
+  iOS 17, String Catalog. Publicação por fastlane (lanes no `CLAUDE.md`), sempre à mão, nunca pelo CI.
+  - **Branches (GitHub flow):** a `main` está sempre pronta para a loja e só recebe PR com o CI verde (branch
+    protection); todo trabalho é uma branch curta (`feat/…`, `fix/…`, `chore/…`) que nasce da `main` e é apagada no
+    merge. Sem `develop` nem `release/*`. O build sai de uma árvore limpa com o commit já no GitHub, e o fastlane marca
+    o commit: `v<versão>+<build>` em cada build que sobe ao TestFlight (nunca se move) e `v<versão>` no build mandado
+    para revisão (passa para o build novo quando a versão volta da rejeição). Correção de uma versão da loja com a
+    `main` já à frente: branch a partir da tag, envio dela e merge na `main`.
+  - **CI:** GitHub Actions num runner self-hosted (um Mac à parte do de trabalho; decisão 50). O `ci.yml` roda
+    em todo PR e pelo botão: regras de arquitetura, SwiftLint `--strict` com a baseline e os testes de unidade. O
+    `heavy.yml` ("Pesado") só pelo botão: os testes de UI e depois a mutação nos arquivos mudados contra a main, nunca
+    os dois juntos. O simulador é o "ReferenceApp CI", criado no runtime mais novo se faltar e desligado no fim
+    (`Scripts/ci_simulator.py`). Sem segredos: os testes sobem no container de preview.
 - **Android:** Gradle com Kotlin DSL, JDK 21, minSdk 30, Kotlin e AGP iguais aos do DSKit-Android e do
   CoreKit-Android (entram por `includeBuild`, como submódulos numa tag, e o AGP não aceita duas versões no mesmo
   build). Os passos do Now in Android (decisões 37 a 41):
@@ -807,7 +818,7 @@ mutante: cada um abre o app no simulador; o script para acima de 30 min estimado
 convention plugin `<app>.mutation`, um arquivo por vez só com o teste espelho (segundos). Função de uma linha não vira
 mutante no iOS: lá a garantia continua sendo o teste espelho. Uma morte em que o código mutado nem rodou (o simulador não
 falou com o teste) é "sem veredito", nunca nota. O fluxo inteiro, dos casos aprovados à mutação, é a skill
-`testes-primeiro` de cada repositório; o job de CI está escrito e desligado.
+`testes-primeiro` de cada repositório. No iOS, o CI também a roda, pelo botão (`heavy.yml`); no Android, ainda sem CI.
 
 ## Teste de arquitetura
 
