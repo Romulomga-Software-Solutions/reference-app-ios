@@ -6,7 +6,8 @@ App de exemplo do padrão, iOS. O gêmeo Android é o [`reference-app-android`](
 |---|---|
 | [`ARQUITETURA.md`](ARQUITETURA.md) | Camadas, pastas, DI, navegação, dados e testes, no iOS e no Android, e onde pôr uma coisa nova |
 | [`DECISOES.md`](DECISOES.md) | O porquê de cada escolha, o que foi descartado e o que muda nos apps |
-| [`CLAUDE.md`](CLAUDE.md) | Decisões da entrevista, flags de launch e armadilhas deste projeto |
+| [`CLAUDE.md`](CLAUDE.md) | O que vale em toda tarefa do Claude Code: verificação, flags de launch e comandos |
+| [`.claude/rules/`](.claude/rules) | Uma regra por assunto, com as armadilhas dele, carregada quando o Claude Code toca num arquivo do escopo |
 
 ## Rodar
 
@@ -20,7 +21,7 @@ swift test --package-path Tools/ArchitectureRules              # as regras de ar
 ## CI
 
 GitHub Actions num runner self-hosted (labels `self-hosted`, `macOS`), com Xcode, `xcodegen`, `swiftlint` e, para a
-mutação, o `swift-mutation-testing` em `~/.local/bin` (comando no `CLAUDE.md`).
+mutação, o `swift-mutation-testing` em `~/.local/bin` (comando na skill `testes-primeiro`).
 
 - **CI** (`.github/workflows/ci.yml`): em todo PR e pelo botão. Regras de arquitetura, SwiftLint e testes de unidade.
 - **Pesado** (`.github/workflows/heavy.yml`): só pelo botão (Actions > Pesado > Run workflow). Testes de UI e a

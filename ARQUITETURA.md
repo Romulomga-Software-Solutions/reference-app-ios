@@ -3,7 +3,8 @@
 Como o app é organizado, onde mora cada tipo de regra e onde pôr uma coisa nova. **O ReferenceApp é o esqueleto de
 todos os apps e a fonte do padrão:** o `CLAUDE.md` global aponta para cá, a skill `novo-app-ios` copia o último commit
 deste repositório (não tem cópia própria) e cada app segue o que está aqui; o que um app tem a
-mais (rede, login, widget) entra no `ARQUITETURA.md` dele, e as nuances (flags, armadilhas, decisões) no `CLAUDE.md`.
+mais (rede, login, widget) entra no `ARQUITETURA.md` dele, as nuances (flags, decisões da entrevista) no `CLAUDE.md` e
+as armadilhas de cada assunto no `.claude/rules/` dele.
 Quem muda a organização, ou uma regra, muda na mesma entrega o código, este documento, o `DECISOES.md` e o teste de
 arquitetura, com as suítes verdes. As decisões tomadas na revisão de 2026-11-17, com
 o porquê, o que foi descartado e o que conferir em cada app, estão em [`DECISOES.md`](DECISOES.md).
@@ -13,10 +14,60 @@ o porquê, o que foi descartado e o que conferir em cada app, estão em [`DECISO
 > fica diferente do outro). As partes "Android" descrevem o que existe lá, ao lado do iOS; o que muda por plataforma
 > está dito onde aparece. Cada app tem uma cópia deste arquivo com o que ele tem a mais.
 
-O `CLAUDE.md` do projeto guarda o que é só dele (decisões, flags, armadilhas); aqui fica a forma, com o porquê. As
-regras que o Claude Code precisa ao mexer num arquivo moram em `.claude/rules/ios/` e `.claude/rules/android/`, um
-assunto por arquivo, cada um limitado às pastas dele e dizendo de que seção daqui veio; as que uma ferramenta garante
-(lint, teste de arquitetura, hook) aparecem lá numa linha, com "(garantido: …)". Decisão 44.
+O `CLAUDE.md` do projeto guarda só o que vale em toda tarefa (verificação, flags, comandos e as armadilhas que
+atravessam o app); aqui fica a forma, com o porquê. As regras que o Claude Code precisa ao mexer num arquivo moram em
+`.claude/rules/` de cada repositório, um assunto por arquivo, cada um limitado às pastas dele, com as armadilhas do
+assunto e dizendo de que seção daqui veio; as que uma ferramenta garante (lint, teste de arquitetura, hook) aparecem lá
+numa linha, com "(garantido: …)". Decisões 44 e 52.
+
+## O padrão em uma página
+
+Quem chega lê isto; o resto do arquivo é o detalhe de cada linha, com o porquê.
+
+1. **Camadas:** a View só desenha → a ViewModel tem o estado e as regras da tela → o store ou o repositório é a fonte
+   da verdade e entrega um fluxo → serviço e rede → o domínio, só modelos e regras puras (`Foundation`). A dependência
+   só desce. ([Camadas](#camadas))
+2. **Toda tela tem ViewModel**, montada só na navegação; o `init` não lê nada. Sem singleton nem service locator;
+   protocolo só onde há troca real. ([Telas e ViewModels](#telas-e-viewmodels), [DI](#di))
+3. **A tela segue um fluxo** do store: nunca guarda a lista "dela" nem segura modelo do banco ou DTO.
+   ([Dados](#dados-o-store-é-a-fonte-da-verdade))
+4. **Cada assunto escolhe um dos três jeitos:** offline, online ou meio a meio com sync; na dúvida, offline.
+   ([Os três jeitos de um assunto](#os-três-jeitos-de-um-assunto))
+5. **Toque duplo:** toda ação assíncrona que grava, envia, apaga, abre ou pergunta passa por `SingleFlight`; o botão lê
+   `isRunning`. ([Toque duplo](#toque-duplo-singleflight))
+6. **Salvar que falha** mantém a tela com o digitado e avisa; nunca fecha calado. Cancelamento não é falha.
+   ([Uma ação de ponta a ponta](#uma-ação-de-ponta-a-ponta-salvar-item))
+7. **Toda tela abre pela rota**, e uma rota pode devolver um valor; a ViewModel nunca segura a navegação.
+   ([Navegação](#navegação))
+8. **O tempo entra por parâmetro:** nada lê `Date()` numa View, numa ViewModel ou no domínio.
+   ([Onde mora cada tipo de regra](#onde-mora-cada-tipo-de-regra))
+9. **Textos** no String Catalog (pt-BR); texto que depende de decisão sai da ViewModel e é testado ali. **Telemetria**
+   nunca identifica alguém, e uma chave nos Ajustes desliga tudo. ([Textos](#textos-e-localização),
+   [Analytics](#analytics-firebase-e-o-que-mais-o-app-usar))
+10. **Base comum:** o não visual no CoreKit, o visual no DSKit (e os gêmeos Android); nunca recriar no app o que eles
+    têm. ([Projeto](#projeto))
+11. **Regra verificável é garantida por ferramenta:** lint, teste de arquitetura em segundos (cada regra provada por
+    uma violação plantada), hooks do Claude Code e CI em todo PR; violação antiga vai para uma baseline que só diminui.
+    ([Teste de arquitetura](#teste-de-arquitetura), [Testes](#testes-cada-regra-testada-uma-vez-onde-ela-mora))
+12. **Processo:** GitHub flow (branch curta, PR com CI verde, squash); cada build enviado é uma tag; uma sessão do
+    Claude Code mexe numa plataforma só e entrega o prompt para o gêmeo. ([Projeto](#projeto))
+
+Coisa nova e não sabe onde pôr: [Onde pôr uma coisa nova](#onde-pôr-uma-coisa-nova). Por que algo é assim: o índice
+do [`DECISOES.md`](DECISOES.md).
+
+## Sumário
+
+- [Camadas](#camadas) · [Composição](#composição-app) · [Domínio](#domínio-o-negócio-sem-infraestrutura) ·
+  [Dados](#dados-o-store-é-a-fonte-da-verdade) · [Os três jeitos de um assunto](#os-três-jeitos-de-um-assunto) ·
+  [Sessão](#sessão-app-com-conta)
+- [Telas e ViewModels](#telas-e-viewmodels) · [Textos e localização](#textos-e-localização) ·
+  [Ícones](#ícones-designsystemsymbolswift) · [DI](#di) · [Navegação](#navegação) ·
+  [Analytics](#analytics-firebase-e-o-que-mais-o-app-usar)
+- [Projeto](#projeto) · [Mapa das pastas (iOS)](#mapa-das-pastas-ios) ·
+  [Mapa das pastas (Android)](#mapa-das-pastas-android)
+- [Uma ação de ponta a ponta](#uma-ação-de-ponta-a-ponta-salvar-item) · [Toque duplo](#toque-duplo-singleflight) ·
+  [Onde pôr uma coisa nova](#onde-pôr-uma-coisa-nova)
+- [Testes](#testes-cada-regra-testada-uma-vez-onde-ela-mora) · [Teste de arquitetura](#teste-de-arquitetura)
 
 ## Camadas
 
@@ -856,6 +907,8 @@ com arquivo e linha quando:
   um repositório), contando comentário, texto e `#if DEBUG` como fora (`DomainKnowsNoOneTests`);
 - uma classe de `Data/` com `clear()` não é `SessionCache`, ou o container a monta fora de `sessionCaches.keep(...)`
   (`SessionCacheRegistrationTests`, que lê `Data/` e o container);
+- um caminho citado entre crases no `CLAUDE.md`, no `ARQUITETURA.md`, no `README.md`, nas rules ou nas skills não
+  existe (`DocumentedPathsTests`; só os caminhos das pastas do iOS, porque este arquivo também cita as do Android);
 - um ternário de dois literais é atribuído a uma propriedade, ou um literal entra numa tupla (o texto não chega ao
   catalog; ver "Textos e localização"). Essa regra atravessa linhas e lê o arquivo inteiro, fora do
   `ArchitectureCheck`;
