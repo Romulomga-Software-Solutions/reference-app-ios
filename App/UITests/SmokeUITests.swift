@@ -2,10 +2,13 @@ import XCTest
 
 /// The main path, end to end: create an item and see it in the list. `--uitests` starts with an empty in-memory store.
 final class SmokeUITests: XCTestCase {
-    private lazy var app = XCUIApplication()
+    /// A proxy of the app under test: any instance reaches the one `setUp` launched. Computed, because `XCUIApplication`
+    /// is main-actor isolated and can't be a stored property's default value here.
+    private var app: XCUIApplication { XCUIApplication() }
 
     override func setUp() {
         continueAfterFailure = false
+        let app = XCUIApplication()
         app.launchArguments = ["--uitests", "-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR"]
         app.launch()
     }
