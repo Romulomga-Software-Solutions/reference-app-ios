@@ -38,14 +38,15 @@ struct DocumentedPathsTests {
     @Test func theRuleCatchesAStalePath() throws {
         let doc = """
         Modelo: `Features/Holidays/HolidaysView.swift`; ver `ios/textos.md` e `.claude/rules/textos.md`.
-        O erro é o `Domain/Server/ServerFailure`. Planted: `App/Sources/Planted/Gone.swift`, `Scripts/gone.sh`.
+        O erro é o `Domain/Server/ServerFailure`. Planted: `App/Sources/Planted/Gone.swift`, `Scripts/gone.sh`,
+        `App/sources/Features/Holidays/` (the case is wrong; the Mac's disk would take it).
         Fora: `Data/<Assunto>/Store+<Assunto>.swift`, `Features/**/*View.swift`, `~/Library/Caches/x`, `app/src/main/`,
         `gradle/libs.versions.toml`, `App/Resources/GoogleService-Info.plist`, `https://github.com/x/y.md`.
         """
 
         let missing = Self.cited(in: doc).filter { !Self.exists($0, in: Self.root) }
 
-        #expect(missing == ["ios/textos.md", "App/Sources/Planted/Gone.swift", "Scripts/gone.sh"])
+        #expect(missing == ["ios/textos.md", "App/Sources/Planted/Gone.swift", "Scripts/gone.sh", "App/sources/Features/Holidays/"])
     }
 
     // MARK: - Reading the docs
@@ -85,7 +86,22 @@ struct DocumentedPathsTests {
         if outOfGit.contains(path) { return true }
 
         return bases.contains { base in
-            [path, path + ".swift"].contains { FileManager.default.fileExists(atPath: root.appending(path: base + $0).path()) }
+            [path, path + ".swift"].contains { existsWithItsCase(base + $0, in: root) }
         }
+    }
+
+    /// Name by name, as the Android twin's `DocumentedPathsTest`: the Mac's disk does not tell `Sources/` from
+    /// `sources/`, so `fileExists` would take a path with the wrong case as true.
+    private static func existsWithItsCase(_ path: String, in root: URL) -> Bool {
+        var folder = root
+
+        for name in path.split(separator: "/").map(String.init) {
+            guard let names = try? FileManager.default.contentsOfDirectory(atPath: folder.path()), names.contains(name) else {
+                return false
+            }
+            folder = folder.appending(path: name)
+        }
+
+        return true
     }
 }
