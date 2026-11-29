@@ -43,6 +43,7 @@ jobs:
         run: |
           echo "/opt/homebrew/bin" >> "$GITHUB_PATH"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          Scripts/ci_tools.sh
 
       - name: Projeto
         run: cd App && xcodegen generate
@@ -87,6 +88,7 @@ jobs:
         run: |
           echo "/opt/homebrew/bin" >> "$GITHUB_PATH"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          Scripts/ci_tools.sh mutation
 
       # Saída: 0 meta atingida, 1 abaixo da meta, 2 sem veredito, 3 passa do orçamento (rode de novo com o ok).
       - name: Mutação

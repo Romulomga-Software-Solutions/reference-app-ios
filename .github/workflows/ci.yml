@@ -28,11 +28,7 @@ jobs:
           # O LaunchAgent do runner não lê o perfil do shell: o Homebrew e o ~/.local/bin entram aqui.
           echo "/opt/homebrew/bin" >> "$GITHUB_PATH"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-          export PATH="/opt/homebrew/bin:$PATH"
-          for tool in xcodegen swiftlint python3; do
-            command -v "$tool" >/dev/null || { echo "::error::$tool não está instalado no runner (brew install $tool)"; exit 1; }
-          done
-          xcodebuild -version
+          Scripts/ci_tools.sh
 
       - name: Regras de arquitetura
         run: swift test --package-path Tools/ArchitectureRules

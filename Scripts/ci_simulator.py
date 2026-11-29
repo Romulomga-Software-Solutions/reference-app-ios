@@ -43,7 +43,11 @@ def main():
         print(existing() or create())
         return 0
     if command == "down":
-        udid = existing()
+        # Cleanup never fails the job: with no simctl (the job already failed for it) there is nothing to shut down.
+        try:
+            udid = existing()
+        except (subprocess.CalledProcessError, FileNotFoundError):
+            return 0
         if udid:
             subprocess.run(["xcrun", "simctl", "shutdown", udid], capture_output=True)
         return 0
