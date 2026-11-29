@@ -1099,6 +1099,20 @@ Uma auditoria por leitura (sem build) apontou bugs e custos do molde. Conferido 
 - **Nos apps:** a skill `novo-app-ios` copia o lint e a baseline vazia, então o app novo nasce sem dívida. Nos
   existentes, zerar a baseline na migração, do mesmo jeito. No Android, o equivalente numa sessão de lá: zerar as
   baselines do ktlint e do Android Lint, sem desligar regra.
+- **No Android (29/11):** não havia baseline do ktlint nem do Android Lint, nem supressão no código (`@Suppress`,
+  `ktlint-disable`, `@SuppressLint`, `tools:ignore`). Duas regras do ktlint estavam desligadas desde o esqueleto
+  (`property-naming` e `filename`): ligadas, o código passa sem correção, e o dono as ligou para não deixar entrar
+  dívida nova. A tarefa `ktlint` não passava pelo `build-logic` nem pelos `*.gradle.kts` (só o hook, arquivo a arquivo), e
+  lá havia um import fora de ordem no `RoborazziConventionPlugin.kt`, corrigido. Agora o `.ktlint` confere, em cada
+  módulo, o `src/` e os `.kts` dele, e a raiz o aplica para conferir o `build-logic/` e os `.kts` dela, com o
+  `java-base` (sem ele o ktlint-cli tem duas variantes iguais para o Gradle) e o lock de versões da 53. No Android Lint continuam desligadas só as três de "há versão
+  mais nova" (`AndroidGradlePluginVersion`, `GradleDependency`, `NewerVersionAvailable`), que dependem do dia e não do
+  código. O carregamento já era o `DSLoadingState` do DSKit-Android, com legenda (`message`) ou sem, e a tela de abertura
+  troca o indicador pelo `LocalDSLoadingIndicator` (o `Color.onAccent` de lá). A regra de lint do DSKit-Android
+  (`DSProgressIndicator`) só pegava o `CircularProgressIndicator()` sem argumentos; o dono decidiu corrigi-la na lib,
+  para valer em todos os apps. Desde o DSKit-Android 0.1.19, todo indicador indeterminado do Material fora do DSKit é
+  erro, com ou sem argumentos; ficam livres o determinado (`progress = …`) e o escrito direto no
+  `LocalDSLoadingIndicator provides { … }` (um lambda guardado num `val` antes do `provides` é erro).
 
 ## 55. Todo texto de tela está no String Catalog (29/11)
 
@@ -1119,6 +1133,13 @@ Uma auditoria por leitura (sem build) apontou bugs e custos do molde. Conferido 
   que faltar no catálogo e manter. No Android, o equivalente numa sessão de lá, se fizer sentido: lá os textos moram
   no `strings.xml` e a tela os lê por `stringResource`; ver numa sessão de lá se o lint ou o teste de arquitetura já
   barra um literal no Compose.
+- **No Android (29/11):** a regra já existia no teste de arquitetura ("literal text in a screen", desde o esqueleto):
+  `Text("…")` e os argumentos `title`, `message`, `label`, `text`, `headline`, `supporting` e `contentDescription` com
+  literal, em `feature/`, `designsystem/` e `app/`. Lá não há o problema do `xcodebuild`: o `strings.xml` é o próprio
+  arquivo, e um `stringResource` com chave que não existe não compila. A brecha era o texto que um componente do
+  DSKit-Android recebe por posição (`DSButton("Salvar", …)`, `DSListItem("…")`), e a regra passou a pegá-lo, menos o
+  `DSPreview…` dos previews; o dado de exemplo (`XSamples`) não passa por um componente. Como as outras desse teste, ela
+  lê linha a linha: um literal na linha seguinte ao `DSButton(` escapa.
 
 ## Pendências fora do ReferenceApp
 

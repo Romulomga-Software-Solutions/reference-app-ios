@@ -660,7 +660,8 @@ guarda só a lista de eventos. Não há protocolo, classe nem espião de analyti
     eles, e o BOM do Compose. O DSKit-Android e o CoreKit-Android têm a faixa no catálogo e a tag do submódulo como
     lock. `python3 scripts/libs.py update` leva tudo à versão mais nova da faixa; o CI confere com o `check`
     (decisão 53).
-  - **ktlint** pelo plugin `.ktlint` (entra no `check`; `ktlintFormat` corrige); **Android Lint** com avisos como erro
+  - **ktlint** pelo plugin `.ktlint` (entra no `check`; `ktlintFormat` corrige; na raiz, confere o `build-logic/` e
+    os `.kts`); **Android Lint** com avisos como erro
     pelo `.lint` (`checkDependencies`, SARIF), com as regras do DSKit-Android vindas no AAR. Sem Detekt nem Spotless.
   - **Capturas** pelo `.roborazzi` (ver Testes) e **baseline profile** pelo `.baselineprofile`: o `:benchmarks`
     (`com.android.test`) tem um gerador para a abertura e um por aba, e as medições (abertura a frio, troca de aba).
@@ -966,7 +967,8 @@ o conteúdo proposto.
 **Android** (`architecture/`, módulo JVM desde a decisão 44): o `ArchitectureTest`, sobre o `ArchitectureCheck` do
 `corekit-testing`, tem as mesmas regras com os nomes do Android (`@Entity` no lugar de `@Model`, `Navigator`,
 `hiltViewModel`, `BuildConfig` só em `di/`, as flags lidas só em `di/`, `SharedPreferences` só em `core/` e `di/`,
-texto literal numa tela no lugar do catalog) e as da proposta Now in Android:
+texto literal numa tela no lugar do catalog, também o que um componente do DSKit recebe por posição) e as da proposta
+Now in Android:
 
 - um `stateIn(` em `feature/` (use `stateInScreen`), ou `SharingStarted.Eagerly`/`Lazily` em qualquer lugar;
 - uma ViewModel expõe `MutableStateFlow`/`MutableSharedFlow` sem `private`;
