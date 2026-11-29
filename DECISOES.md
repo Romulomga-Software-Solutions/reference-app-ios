@@ -68,6 +68,7 @@ porquê e o que foi descartado, vem depois.
 | 52 | Documentação em camadas para o Claude Code, e caminho citado que não existe falha | Claude Code | 29/11 | completa a 44 |
 | 53 | Android: faixa da minor no catálogo e o lock do Gradle | Android | 29/11 | completa a 51 |
 | 54 | A baseline do SwiftLint zerada | Lint | 29/11 | completa a 48 |
+| 55 | Todo texto de tela está no String Catalog | Textos | 29/11 | completa a 13 e a 33 |
 
 **Como o Claude Code fica configurado (ordem combinada):**
 
@@ -1098,6 +1099,26 @@ Uma auditoria por leitura (sem build) apontou bugs e custos do molde. Conferido 
 - **Nos apps:** a skill `novo-app-ios` copia o lint e a baseline vazia, então o app novo nasce sem dívida. Nos
   existentes, zerar a baseline na migração, do mesmo jeito. No Android, o equivalente numa sessão de lá: zerar as
   baselines do ktlint e do Android Lint, sem desligar regra.
+
+## 55. Todo texto de tela está no String Catalog (29/11)
+
+- **Decisão (dono):** regra nova no teste de arquitetura (`CatalogTextsTests`): todo texto que uma tela desenha está no
+  `Localizable.xcstrings`. Ela lê o primeiro literal de `Text`, `Button`, `Label`, `TextField`, `SecureField`, `Toggle`,
+  `navigationTitle` e `ProgressView`, e os literais de `title:` e `message:` (os componentes do DSKit), e deixa de fora
+  o `#if DEBUG` (previews e dados de exemplo), os comentários e o texto com interpolação (a chave dele é `%@`/`%lld`).
+  Junto, a regra do catálogo (decisão 33) pega também a propriedade ou a função `String` que devolve um ternário de
+  dois literais (o `screenTitle` do editor de Itens, que virou `LocalizedStringResource`), e o `ds_progress_view` pega
+  o `ProgressView` com legenda.
+- **Por quê:** o `xcodebuild` não grava o catálogo, só um build dentro do Xcode, e o Claude Code nunca compila lá. Em
+  29/11 faltavam quatro textos: "Editar item" (o ternário `String`, que o Xcode extrai só no primeiro ramo) e os três
+  do seletor de itens da decisão 49. Num app de uma língua só o texto aparece igual, e o erro só surge no dia de uma
+  tradução, ou no catálogo que o dono revisa.
+- **Descartado:** compilar no Xcode pelo MCP a cada texto novo (depende do Xcode aberto e não vale no CI); um script
+  que regera o catálogo (o formato é do Xcode, e um script que escreve nele briga com o próximo build).
+- **Nos apps:** o teste vem com a skill `novo-app-ios`. Nos apps existentes, na migração: rodar a regra, acrescentar o
+  que faltar no catálogo e manter. No Android, o equivalente numa sessão de lá, se fizer sentido: lá os textos moram
+  no `strings.xml` e a tela os lê por `stringResource`; ver numa sessão de lá se o lint ou o teste de arquitetura já
+  barra um literal no Compose.
 
 ## Pendências fora do ReferenceApp
 
