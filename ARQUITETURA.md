@@ -653,7 +653,13 @@ guarda só a lista de eventos. Não há protocolo, classe nem espião de analyti
     `.android.test`, `.jvm.library`, `.compose`, `.hilt`, `.ktlint`, `.lint`, `.roborazzi`, `.baselineprofile`). O
     `build.gradle.kts` de um módulo só aplica plugins e declara o que é dele (namespace, applicationId, build types,
     dependências). Nada de `buildSrc` nem de script aplicado com `apply(from = …)`.
-  - **Versões** só em `gradle/libs.versions.toml`, com as do `build-logic` e os ids dos convention plugins.
+  - **Versões** só em `gradle/libs.versions.toml`, com as do `build-logic` e os ids dos convention plugins. A
+    biblioteca pede uma faixa da minor (`"[1.13.0,1.14)"`, o `minorVersion` do iOS), e o que compila é o lock
+    (`<módulo>/gradle.lockfile`, no git), como o `Package.resolved`; a faixa nunca pega pré-lançamento, e a compilação
+    segue a versão da execução. Ficam exatos AGP, Kotlin e KSP (iguais aos dos submódulos), os plugins e o que anda com
+    eles, e o BOM do Compose. O DSKit-Android e o CoreKit-Android têm a faixa no catálogo e a tag do submódulo como
+    lock. `python3 scripts/libs.py update` leva tudo à versão mais nova da faixa; o CI confere com o `check`
+    (decisão 53).
   - **ktlint** pelo plugin `.ktlint` (entra no `check`; `ktlintFormat` corrige); **Android Lint** com avisos como erro
     pelo `.lint` (`checkDependencies`, SARIF), com as regras do DSKit-Android vindas no AAR. Sem Detekt nem Spotless.
   - **Capturas** pelo `.roborazzi` (ver Testes) e **baseline profile** pelo `.baselineprofile`: o `:benchmarks`
@@ -662,7 +668,17 @@ guarda só a lista de eventos. Não há protocolo, classe nem espião de analyti
     antes de cada versão de loja (`./gradlew :app:generateReleaseBaselineProfile`). As variantes do plugin
     (`nonMinifiedRelease`, `benchmarkRelease`) copiam o release, não são depuráveis e têm `applicationIdSuffix =
     ".benchmark"`, para nunca substituírem o app de loja no aparelho.
-  - **Sem CI por enquanto:** as tarefas rodam na máquina, antes de cada envio (os comandos estão no `README.md`).
+  - **Publicação** por fastlane (lanes no `CLAUDE.md`), sempre à mão, nunca pelo CI, com o mesmo GitHub flow e as
+    mesmas tags do iOS. O `build` gera o bundle assinado com a chave de upload (version code = o maior da Play + 1)
+    de uma árvore limpa com o commit no GitHub; o `upload` o sobe ao teste interno e marca `v<versão>+<build>`; o
+    `release` promove esse build à produção, que vai à revisão, e marca `v<versão>`. Aprovada, a versão espera o dono
+    publicar, como no iOS: a "Publicação gerenciada" do Play Console fica ligada em todo app.
+  - **CI:** o mesmo runner self-hosted (decisão 50). O `ci.yml`: `:build-logic:convention:check`,
+    `:architecture:test`, `ktlint`, `:app:lintDebug` e `:app:testDebugUnitTest -Proborazzi.test.verify=false` (o ATF
+    vale; a comparação de pixel fica no "Pesado" e no Mac do dono). O `heavy.yml`: o `verifyRoborazziDebug` e depois
+    a mutação nos arquivos mudados contra a main, com o mesmo orçamento e a mesma caixa do iOS. O build cache e as
+    dependências moram no `~/.gradle`, fora do checkout, e o Gradle trava o acesso de dois runners no mesmo Mac. O
+    perfil nunca é gerado no CI (é do aparelho de verdade).
 
 ## Mapa das pastas (iOS)
 
@@ -871,7 +887,7 @@ mutante: cada um abre o app no simulador; o script para acima de 30 min estimado
 convention plugin `<app>.mutation`, um arquivo por vez só com o teste espelho (segundos). Função de uma linha não vira
 mutante no iOS: lá a garantia continua sendo o teste espelho. Uma morte em que o código mutado nem rodou (o simulador não
 falou com o teste) é "sem veredito", nunca nota. O fluxo inteiro, dos casos aprovados à mutação, é a skill
-`testes-primeiro` de cada repositório. No iOS, o CI também a roda, pelo botão (`heavy.yml`); no Android, ainda sem CI.
+`testes-primeiro` de cada repositório. Nos dois, o CI também a roda, pelo botão (`heavy.yml`).
 
 ## Teste de arquitetura
 
@@ -974,7 +990,12 @@ O `BuildFilesTest` lê os `*.gradle.kts` (fora os submódulos) e falha quando:
   não tem regra do pacote do app, o `:benchmarks` não tem o gerador da abertura (`includeInStartupProfile = true`), ou
   uma aba do `TopLevelDestination` não tem o seu `<Aba>BaselineProfile`.
 
+O `DocumentedPathsTest` é o `DocumentedPathsTests` do iOS: um caminho citado entre crases no `CLAUDE.md`, no
+`ARQUITETURA.md`, no `README.md`, nas rules ou nas skills tem de existir. Só confere os caminhos das pastas do Android
+(`app/`, `build-logic/`, `gradle/`, `scripts/`, `.claude/`, `.github/`, `feature/`, `data/`, minúsculas), nome a nome,
+porque o disco do Mac não diferencia `Data/` de `data/`; aceita o caminho relativo ao pacote do app, e o tipo sem o `.kt`.
+
 Testes ao lado conferem que as regras enxergam as telas, plantam uma violação por regra (cada uma tem de voltar com o
 nome dela) e conferem que as formas permitidas passam. **Regra nova entra no teste junto com o texto daqui e com a sua
 violação plantada**; para provar no código de verdade, plante a violação num arquivo, rode só `ArchitectureTests` e
-desfaça (ver a armadilha no `CLAUDE.md`).
+desfaça (ver `testes.md`, nas rules).
