@@ -160,7 +160,10 @@ struct ArchitectureTests {
         let planted: [String: String] = [
             "Features/Ternary/TernaryViewModel.swift": "message = offline\n    ? \"Sem conexão.\"\n    : \"Falhou.\"\n",
             "Features/Tuple/TupleViewModel.swift": "case .denied: (\"Negado\", .bad)\n",
+            "Features/Computed/ComputedViewModel.swift": "var screenTitle: String {\n    isNew ? \"Novo item\" : \"Editar item\"\n}\n",
+            "Features/Func/FuncViewModel.swift": "func label() -> String {\n    return done ? \"Feito\" : \"Pendente\"\n}\n",
             "Features/Fine/FineViewModel.swift": "let text: LocalizedStringResource = offline ? \"Sem conexão.\" : \"Falhou.\"\nmessage = text\n"
+                + "var title: LocalizedStringResource { isNew ? \"Novo\" : \"Editar\" }\n"
         ]
         for (path, text) in planted {
             let file = root.appending(path: path)
@@ -170,17 +173,24 @@ struct ArchitectureTests {
 
         let found = try Self.unextractedTextViolations(in: root)
 
-        #expect(found == ["Features/Ternary/TernaryViewModel.swift", "Features/Tuple/TupleViewModel.swift"])
+        #expect(found == [
+            "Features/Computed/ComputedViewModel.swift", "Features/Func/FuncViewModel.swift",
+            "Features/Ternary/TernaryViewModel.swift", "Features/Tuple/TupleViewModel.swift"
+        ])
     }
 
     static func unextractedTextViolations(in root: URL) throws -> [String] {
         let ternaryIntoProperty = #"(?m)^[ \t]*(?:self\.)?[A-Za-z_][\w.]* = [^\n?]+?\s*\n?\s*\?\s*"[^"\n]*"\s*\n?\s*:\s*"[^"\n]*""#
+        // The same ternary as what a `String` property or function gives back (`var title: String { a ? "…" : "…" }`):
+        // typed `String`, Xcode extracts only the first branch. A `LocalizedStringResource` one extracts both.
+        let ternaryAsString = #"(?:\bvar\s+\w+\s*:\s*String\s*\{|->\s*String\s*\{)\s*(?:return\s+)?[^\n{}?]+\?\s*"[^"\n]*"\s*\n?\s*:\s*"[^"\n]*""#
         let literalTuple = #"\(\s*"[^"\n]*"\s*,\s*\.[a-z]"#
 
         return try FileManager.default.subpathsOfDirectory(atPath: root.path()).sorted().filter { path in
             guard path.hasSuffix(".swift") else { return false }
             let text = try String(contentsOf: root.appending(path: path), encoding: .utf8)
             return text.range(of: ternaryIntoProperty, options: .regularExpression) != nil
+                || text.range(of: ternaryAsString, options: .regularExpression) != nil
                 || text.range(of: literalTuple, options: .regularExpression) != nil
         }
     }

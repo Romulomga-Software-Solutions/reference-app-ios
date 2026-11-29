@@ -35,7 +35,7 @@ struct ItemEditorView: View {
                 }
             }
         }
-        .navigationTitle(viewModel.screenTitle)
+        .navigationTitle(Text(viewModel.screenTitle))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
