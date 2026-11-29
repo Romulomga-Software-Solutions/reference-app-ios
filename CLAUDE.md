@@ -12,7 +12,7 @@ App de exemplo do padrão, iOS. Bundle ID `com.romulomga.referenceapp`, time `38
 - **Regras por assunto:** `.claude/rules/` (telas, viewmodels, dados, domínio, composição, navegação, serviços, design
   system, textos, testes, projeto), carregadas quando você lê ou edita um arquivo do escopo. As armadilhas de cada
   assunto moram lá; aqui ficam só as que valem em qualquer tarefa.
-- **Features de referência:** Feriados (`App/Sources/Features/Feriados/`) para leitura; o editor de Itens
+- **Features de referência:** Feriados (`App/Sources/Features/Holidays/`) para leitura; o editor de Itens
   (`App/Sources/Features/Items/ItemEditor/`) para formulário e gravação.
 - **Entrevista:** no esqueleto não há; a skill `novo-app-ios` registra aqui as respostas da entrevista do app novo.
 
