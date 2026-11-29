@@ -68,12 +68,19 @@ jobs:
         id: sim
         run: echo "udid=$(python3 Scripts/ci_simulator.py up)" >> "$GITHUB_OUTPUT"
 
+      # Build and test apart, so the log shows how long each takes; the xcresult comes from the test step only.
+      - name: Build dos testes
+        run: |
+          xcodebuild -project App/ReferenceApp.xcodeproj -scheme ReferenceApp \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
+            build-for-testing
+
       - name: Testes de unidade
         run: |
           xcodebuild -project App/ReferenceApp.xcodeproj -scheme ReferenceApp \
             -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
             -resultBundlePath "$RUNNER_TEMP/unit-tests.xcresult" \
-            test
+            test-without-building
 
       - name: Desliga o simulador
         if: always()
