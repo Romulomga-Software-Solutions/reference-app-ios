@@ -1,8 +1,8 @@
 import CoreKitSync
 import CoreKitTesting
 import Foundation
-import Testing
 @testable import ReferenceApp
+import Testing
 
 /// `ReferenceAppStore` and its values stream (`Data/Store/`): the rules every feature relies on are tested here, once.
 @MainActor

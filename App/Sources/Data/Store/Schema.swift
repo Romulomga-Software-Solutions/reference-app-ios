@@ -1,8 +1,8 @@
 import Foundation
 import SwiftData
 
-/// The database, versioned from day one: a version shipped is frozen (each one carries its own copy of the models), and a
-/// change is a new version and a migration stage, never an edit of one before it.
+// The database, versioned from day one: a version shipped is frozen (each one carries its own copy of the models), and a
+// change is a new version and a migration stage, never an edit of one before it.
 
 // MARK: - V1 (frozen)
 
@@ -57,7 +57,8 @@ enum SchemaV2: VersionedSchema {
     /// A bank as the last sync left it. The business type is `Bank` (`Domain/Banks/`).
     @Model
     final class BankRecord {
-        @Attribute(.unique) var ispb = ""
+        @Attribute(.unique)
+        var ispb = ""
         var code: Int?
         var name = ""
         var fullName = ""
@@ -73,7 +74,8 @@ enum SchemaV2: VersionedSchema {
     /// Where one subject's sync stands (`SyncState`), saved with the data the pull brought.
     @Model
     final class SyncStateRecord {
-        @Attribute(.unique) var subject = ""
+        @Attribute(.unique)
+        var subject = ""
         var cursor: String?
         var syncedAt: Date?
 
@@ -85,7 +87,8 @@ enum SchemaV2: VersionedSchema {
     /// One change waiting to go (`PendingChange`), saved with the record it changes.
     @Model
     final class PendingChangeRecord {
-        @Attribute(.unique) var id = UUID()
+        @Attribute(.unique)
+        var id = UUID()
         var subject = ""
         var entityID = ""
         var kind = ""

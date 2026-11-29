@@ -34,14 +34,13 @@ struct HolidaysView: View {
             .task { await viewModel.observe() }
     }
 
-    @ViewBuilder
-    private var content: some View {
+    @ViewBuilder private var content: some View {
         switch viewModel.content {
         case .notRead:
             Color.clear
 
         case .loading:
-            ProgressView()
+            DSLoadingState()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
 
         case .failed(let failure):

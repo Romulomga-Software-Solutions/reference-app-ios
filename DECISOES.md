@@ -67,6 +67,7 @@ porquê e o que foi descartado, vem depois.
 | 51 | O `.xcodeproj` fica fora do git, menos o `Package.resolved` | Projeto | 29/11 |  |
 | 52 | Documentação em camadas para o Claude Code, e caminho citado que não existe falha | Claude Code | 29/11 | completa a 44 |
 | 53 | Android: faixa da minor no catálogo e o lock do Gradle | Android | 29/11 | completa a 51 |
+| 54 | A baseline do SwiftLint zerada | Lint | 29/11 | completa a 48 |
 
 **Como o Claude Code fica configurado (ordem combinada):**
 
@@ -1077,6 +1078,26 @@ Uma auditoria por leitura (sem build) apontou bugs e custos do molde. Conferido 
   nova chega como edição no catálogo); a dependency verification do Gradle (protege o artefato, não escolhe a versão).
 - **Nos apps:** os apps Android ganham as faixas, o `DependencyLocking.kt`, os locks, o `scripts/libs.py` e o passo do
   CI quando migrarem. No iOS nada muda: é o que o `minorVersion` e o `Package.resolved` já fazem.
+
+## 54. A baseline do SwiftLint zerada (29/11)
+
+- **Decisão (dono):** o esqueleto não carrega dívida de lint: a `.swiftlint.baseline.json` é `[]`, com as 79 entradas
+  corrigidas no código. A ordem dos imports, o `_` nos números e as vírgulas finais saíram pelo `swiftlint --fix`
+  (conferido: nada além dessas três regras mudou); o resto à mão (atributos na linha que a configuração pede, o `!`
+  dos testes, o `v1`, o comentário de documentação solto, as cadeias de chamadas). Duas mudanças de regra, com o ok do
+  dono: `function_parameter_count` aceita até 7, porque o `NetworkServing` do CoreKit tem pedidos com 6 e 7
+  parâmetros e todo dublê dele repete a assinatura; e a mensagem do `ds_progress_view` aponta o `DSLoadingState` do
+  DSKit (citava componentes que não existem). Feriados e a tela de abertura usam o `DSLoadingState`; na abertura,
+  sobre a cor de destaque, com `.tint` e `.foregroundStyle` em `Color.onAccent`.
+- **Por quê:** o esqueleto é copiado por todo app novo: uma baseline com 79 entradas ensinava que dívida é normal e
+  passava para cada cópia. E nenhuma regra é desligada para zerar a conta: nada de `swiftlint:disable` novo; quando o
+  código não pode mudar, a regra muda com o ok do dono, para todos os arquivos.
+- **Descartado:** `swiftlint:disable:next` nas seis assinaturas do `NetworkServing` (contorna a regra arquivo a
+  arquivo); deixar as seis na baseline; mudar a API do CoreKit agora (um tipo de pedido no lugar dos parâmetros: fica
+  para uma sessão do CoreKit, se o dono quiser).
+- **Nos apps:** a skill `novo-app-ios` copia o lint e a baseline vazia, então o app novo nasce sem dívida. Nos
+  existentes, zerar a baseline na migração, do mesmo jeito. No Android, o equivalente numa sessão de lá: zerar as
+  baselines do ktlint e do Android Lint, sem desligar regra.
 
 ## Pendências fora do ReferenceApp
 

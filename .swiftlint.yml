@@ -87,6 +87,12 @@ force_try:
 
 no_extension_access_modifier: warning
 
+# Up to 7 (dono, 29/11): the `NetworkServing` protocol of CoreKit has requests with 6 and 7 parameters, and every
+# double and sample of it (`SampleNetwork`, `NetworkServingMock`) repeats that signature.
+function_parameter_count:
+  warning: 7
+  error: 8
+
 attributes:
   always_on_same_line:
     - "@Test"
@@ -218,7 +224,7 @@ custom_rules:
   ds_progress_view:
     name: "Spinner do sistema"
     regex: '\bProgressView\(\)'
-    message: "Use LoadMoreIndicator, ProgressCard ou LoadingView (DesignSystem)."
+    message: "Use o DSLoadingState do DSKit (carregamento centralizado, com legenda opcional)."
     severity: warning
     excluded: ["App/Sources/DesignSystem/.*", "App/Tests/.*"]
 

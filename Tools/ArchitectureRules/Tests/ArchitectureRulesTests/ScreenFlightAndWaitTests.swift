@@ -61,7 +61,8 @@ struct ScreenFlightAndWaitTests {
                 // Inside a flight, or handing over to the view model's own retry or refresh (which is in one).
                 let inAFlight = body.range(of: #"\w+\.run\s*[({]"#, options: .regularExpression) != nil
                 let delegates = body.trimmingCharacters(in: .whitespacesAndNewlines)
-                    .components(separatedBy: "\n").filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
+                    .components(separatedBy: "\n")
+                    .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
                     .allSatisfy { $0.range(of: #"^\s*(}|await\s+(retry|refresh)\w*\(\)\s*)$"#, options: .regularExpression) != nil }
                 if !inAFlight, !delegates {
                     found.append("\(path):\(index + 1): \(name)() runs outside a SingleFlight")
@@ -148,14 +149,19 @@ struct ScreenFlightAndWaitTests {
 
     static func sleepViolations(in root: URL) throws -> [String] {
         // `Architecture/` plants sleeps in strings, on purpose.
-        try swiftPaths(in: root).filter { !$0.hasPrefix("Architecture/") }.flatMap { path in
-            try String(contentsOf: root.appending(path: path), encoding: .utf8).components(separatedBy: "\n").enumerated().compactMap { index, line in
-                let code = line.replacingOccurrences(of: #"//.*"#, with: "", options: .regularExpression)
-                guard code.range(of: #"\b(Task|Thread)\.sleep\b|(?<![\w.])u?sleep\(|\bTask\.yield\(\)"#, options: .regularExpression) != nil else { return nil }
-                return "\(path):\(index + 1): \(line.trimmingCharacters(in: .whitespaces))"
+        try swiftPaths(in: root)
+            .filter { !$0.hasPrefix("Architecture/") }
+            .flatMap { path in
+                try String(contentsOf: root.appending(path: path), encoding: .utf8)
+                    .components(separatedBy: "\n")
+                    .enumerated()
+                    .compactMap { index, line in
+                        let code = line.replacingOccurrences(of: #"//.*"#, with: "", options: .regularExpression)
+                        guard code.range(of: #"\b(Task|Thread)\.sleep\b|(?<![\w.])u?sleep\(|\bTask\.yield\(\)"#, options: .regularExpression) != nil else { return nil }
+                        return "\(path):\(index + 1): \(line.trimmingCharacters(in: .whitespaces))"
+                    }
             }
-        }
-        .sorted()
+            .sorted()
     }
 
     // MARK: - Support

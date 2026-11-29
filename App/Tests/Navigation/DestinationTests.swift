@@ -1,6 +1,6 @@
 import Foundation
-import Testing
 @testable import ReferenceApp
+import Testing
 
 /// `Destination` (`Navigation/`): where each route lives and which URL opens it.
 struct DestinationTests {

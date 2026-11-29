@@ -1,7 +1,7 @@
 import CoreKitTesting
 import Foundation
-import Testing
 @testable import ReferenceApp
+import Testing
 
 /// `StoreOpeningViewModel` (`Features/StoreOpening/`): the message waits a moment, so a quick launch shows nothing.
 @MainActor

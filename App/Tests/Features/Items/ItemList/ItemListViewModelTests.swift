@@ -1,7 +1,7 @@
 import CoreKitTesting
 import Foundation
-import Testing
 @testable import ReferenceApp
+import Testing
 
 /// `ItemListViewModel` (`Features/Items/ItemList/`): what is the view model's. The order, the failed save and the
 /// stream itself are the store's (`Tests/Data/ReferenceAppStoreTests.swift`).

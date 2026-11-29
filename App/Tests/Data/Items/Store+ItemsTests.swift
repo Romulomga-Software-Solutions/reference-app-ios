@@ -1,6 +1,6 @@
 import Foundation
-import Testing
 @testable import ReferenceApp
+import Testing
 
 /// The items in the store (`Data/Items/`): what goes in comes back as the business model, the writes apply and enforce
 /// the title rule (the rule itself is `ItemTitle`'s, tested in `Tests/Domain/`) and log only what was saved.

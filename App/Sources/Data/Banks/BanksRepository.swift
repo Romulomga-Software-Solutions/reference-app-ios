@@ -7,7 +7,7 @@ import Foundation
 @MainActor
 final class BanksRepository {
     /// How old a copy may be before opening the screen reads the server again.
-    static let maxAge: Duration = .seconds(24 * 3600)
+    static let maxAge: Duration = .seconds(24 * 3_600)
 
     private let store: ReferenceAppStore
 

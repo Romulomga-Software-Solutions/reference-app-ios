@@ -1,7 +1,7 @@
 import CoreKitTesting
 import Foundation
-import Testing
 @testable import ReferenceApp
+import Testing
 
 /// `TabBadgesViewModel` (`Features/TabBadges/`): the numbers the tab shell draws.
 @MainActor
