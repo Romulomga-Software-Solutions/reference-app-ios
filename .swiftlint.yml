@@ -223,8 +223,9 @@ custom_rules:
 
   ds_progress_view:
     name: "Spinner do sistema"
-    regex: '\bProgressView\(\)'
-    message: "Use o DSLoadingState do DSKit (carregamento centralizado, com legenda opcional)."
+    # Empty or with a caption; a determinate bar (`ProgressView(value:)`) is not a spinner and stays free.
+    regex: '\bProgressView\(\s*(\)|")'
+    message: "Use o DSLoadingState do DSKit (carregamento centralizado, com legenda opcional: DSLoadingState(message:))."
     severity: warning
     excluded: ["App/Sources/DesignSystem/.*", "App/Tests/.*"]
 
