@@ -1,6 +1,6 @@
 import Foundation
-import Testing
 @testable import ReferenceApp
+import Testing
 
 /// `ItemEditorViewModel` (`Features/Items/ItemEditor/`): the latch, the validation, the failed save that keeps the
 /// sheet and says so, and the form's read-once. The rollback of a failed save is the store's.

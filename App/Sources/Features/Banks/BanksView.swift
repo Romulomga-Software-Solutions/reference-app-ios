@@ -28,8 +28,7 @@ struct BanksView: View {
         .accessibilityIdentifier(A11yID.retry)
     }
 
-    @ViewBuilder
-    private var content: some View {
+    @ViewBuilder private var content: some View {
         switch viewModel.content {
         case .notRead:
             Color.clear

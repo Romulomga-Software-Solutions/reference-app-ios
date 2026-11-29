@@ -1,7 +1,7 @@
 import CoreKitSync
 import Foundation
-import Testing
 @testable import ReferenceApp
+import Testing
 
 /// What is the banks' own: the full list written with its state in one save (inserted, updated, removed, the records
 /// with a change waiting kept), a failed save writing nothing, and the end of the session. Order, retries, one run at a

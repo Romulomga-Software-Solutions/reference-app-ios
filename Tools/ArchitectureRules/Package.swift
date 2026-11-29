@@ -9,7 +9,7 @@ let package = Package(
     platforms: [.macOS(.v14)],
     dependencies: [
         .package(url: "https://github.com/Romulomga/CoreKit", from: "0.1.27"),
-        .package(url: "https://github.com/perrystreetsoftware/Harmonize.git", from: "1.3.0"),
+        .package(url: "https://github.com/perrystreetsoftware/Harmonize.git", from: "1.3.0")
     ],
     targets: [
         .testTarget(
@@ -17,8 +17,8 @@ let package = Package(
             dependencies: [
                 .product(name: "CoreKitArchitecture", package: "CoreKit"),
                 .product(name: "Harmonize", package: "Harmonize"),
-                .product(name: "HarmonizeSemantics", package: "Harmonize"),
+                .product(name: "HarmonizeSemantics", package: "Harmonize")
             ]
-        ),
+        )
     ]
 )

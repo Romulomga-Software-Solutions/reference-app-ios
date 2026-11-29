@@ -2,11 +2,10 @@ import XCTest
 
 /// The main path, end to end: create an item and see it in the list. `--uitests` starts with an empty in-memory store.
 final class SmokeUITests: XCTestCase {
-    private var app: XCUIApplication!
+    private lazy var app = XCUIApplication()
 
     override func setUp() {
         continueAfterFailure = false
-        app = XCUIApplication()
         app.launchArguments = ["--uitests", "-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR"]
         app.launch()
     }

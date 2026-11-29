@@ -15,16 +15,12 @@ struct StoreOpeningView: View {
             Color.accent
                 .ignoresSafeArea()
 
+            // On the accent color: the spinner and the caption take `onAccent` (the app's tint is the accent itself).
             if viewModel.showsMessage {
-                VStack(spacing: DSSpacing.md) {
-                    ProgressView()
-                        .tint(.white)
-
-                    Text("Preparando seus dados…")
-                        .font(DSTypography.body())
-                        .foregroundStyle(.white)
-                }
-                .transition(.opacity)
+                DSLoadingState(message: "Preparando seus dados…")
+                    .tint(Color.onAccent)
+                    .foregroundStyle(Color.onAccent)
+                    .transition(.opacity)
             }
         }
         .animation(.easeInOut, value: viewModel.showsMessage)

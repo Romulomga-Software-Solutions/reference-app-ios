@@ -1,7 +1,7 @@
 import CoreKitSync
 import Foundation
-import Testing
 @testable import ReferenceApp
+import Testing
 
 /// How long a banks sync holds the main thread (`applyBanks` runs there, inside the engine). Measured on 18/11 in the
 /// simulator, in-memory, for 5,000 banks: about 230 ms for the first sync and 50 ms for one that brought nothing new.

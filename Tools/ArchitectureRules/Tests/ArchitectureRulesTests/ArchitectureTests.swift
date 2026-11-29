@@ -127,7 +127,7 @@ struct ArchitectureTests {
             "Features/Planted/PlantedViewModel.swift": "init(dependencies: DependencyContainer) {}\n",
             "Data/PlantedStore.swift": "let container: DependencyContainer\n",
             "App/RootView.swift": "let dependencies: DependencyContainer\n",
-            "Navigation/Destination.swift": "static func build(dependencies: DependencyContainer) {}\n",
+            "Navigation/Destination.swift": "static func build(dependencies: DependencyContainer) {}\n"
         ])
 
         #expect(found.count == 2, Comment(rawValue: "\n" + found.joined(separator: "\n")))
@@ -160,7 +160,7 @@ struct ArchitectureTests {
         let planted: [String: String] = [
             "Features/Ternary/TernaryViewModel.swift": "message = offline\n    ? \"Sem conexão.\"\n    : \"Falhou.\"\n",
             "Features/Tuple/TupleViewModel.swift": "case .denied: (\"Negado\", .bad)\n",
-            "Features/Fine/FineViewModel.swift": "let text: LocalizedStringResource = offline ? \"Sem conexão.\" : \"Falhou.\"\nmessage = text\n",
+            "Features/Fine/FineViewModel.swift": "let text: LocalizedStringResource = offline ? \"Sem conexão.\" : \"Falhou.\"\nmessage = text\n"
         ]
         for (path, text) in planted {
             let file = root.appending(path: path)

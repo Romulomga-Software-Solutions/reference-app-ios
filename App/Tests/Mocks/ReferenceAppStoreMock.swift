@@ -1,7 +1,7 @@
 import CoreKitTesting
 import Foundation
-import SwiftData
 @testable import ReferenceApp
+import SwiftData
 
 /// The real store over an in-memory database, with a save that can be told to fail.
 @MainActor

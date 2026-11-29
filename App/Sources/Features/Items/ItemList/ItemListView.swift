@@ -29,8 +29,7 @@ struct ItemListView: View {
             .task { await viewModel.observe() }
     }
 
-    @ViewBuilder
-    private var content: some View {
+    @ViewBuilder private var content: some View {
         switch viewModel.items {
         case nil:
             // Not read yet: one frame, before the `.task` brings the rows.
