@@ -79,6 +79,8 @@ struct ArchitectureTests {
             "DesignSystem/Location.swift": ("let manager = CLLocationManager()", "DesignSystem/ calls a service of the system (Services/)"),
             "App/Crash.swift": ("Crashlytics.crashlytics().setUserID(user.id)", "user identity sent to the crash reporter or the telemetry"),
             "Data/Items/ItemsFixtures.swift": ("let photo = URL(string: \"https://picsum.photos/200\")", "sample data points at the network in Release"),
+            "Features/Q/QView.swift": (".sheet(isPresented: $showsPicker) {", "screen opened outside the navigation"),
+            "App/PlantedCover.swift": (".fullScreenCover(item: $paywall) { source in", "screen opened outside the navigation")
         ]
 
         let found = try Self.check(Self.rules(models: ["ItemRecord"]), on: planted.mapValues { $0.code })
@@ -110,7 +112,9 @@ struct ArchitectureTests {
                 + "case .tooShort: \"Segure por pelo menos 1 segundo.\"\n",
             "DesignSystem/Components/Picker.swift": "import PhotosUI\n",
             "Services/Location/LocationProvider.swift": "import CoreLocation\n",
-            "Features/S/SView.swift": "Image(systemName: isOn ? Symbol.pause : Symbol.play)\nImage(.logo)\ncase .image: Symbol.image\n",
+            "Features/S/SView.swift": "Image(systemName: isOn ? Symbol.pause : Symbol.play)\nImage(.logo)\ncase .image: Symbol.image\n"
+                + "coordinator.navigate(to: .itemPicker(excluding: id)) { (item: Item) in viewModel.copy(from: item) }\n",
+            "DesignSystem/Components/ShareSheet.swift": ".sheet(item: $file) { file in ActivitySheet(items: [file.url]) }\n"
         ])
 
         #expect(found.isEmpty, Comment(rawValue: "\n" + found.joined(separator: "\n")))
@@ -341,6 +345,13 @@ struct ArchitectureTests {
             ),
             ArchitectureRule("Combine or ObservableObject", files: { _ in true }, forbidding: #"^import Combine\b|\bObservableObject\b|@Published\b"#),
             ArchitectureRule("empty catch", files: { _ in true }, forbidding: #"catch\s*\{\s*\}"#),
+            // Every screen of ours opens by its route, so the navigation reports it and a picker hands its value back
+            // with `finish(with:)` (DECISOES 49). A system sheet (share) is a DesignSystem modifier.
+            ArchitectureRule(
+                "screen opened outside the navigation",
+                files: { $0.hasPrefix("Features/") || $0.hasPrefix("App/") },
+                forbidding: #"\.(sheet|fullScreenCover)\("#
+            )
         ]
     }
 

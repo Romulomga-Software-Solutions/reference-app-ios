@@ -7,12 +7,19 @@ struct DestinationTests {
     @Test func everyRouteLivesInItsTab() {
         #expect(Destination.items.tab == .items)
         #expect(Destination.itemEditor(itemID: nil).tab == .items)
+        #expect(Destination.itemPicker(excluding: nil).tab == .items)
         #expect(Destination.settings.tab == .settings)
     }
 
-    @Test func theEditorIsASheet() {
+    @Test func theEditorAndThePickerAreSheets() {
         #expect(Destination.itemEditor(itemID: nil).presentation == .sheet)
+        #expect(Destination.itemPicker(excluding: nil).presentation == .sheet)
         #expect(Destination.items.presentation == .push)
+    }
+
+    /// The route name reaches the analytics and the crash reporter: a name, never the id.
+    @Test func thePickerReportsItsName() {
+        #expect(Destination.itemPicker(excluding: UUID()).routeName == "item_picker")
     }
 
     @Test func anItemURLOpensItsEditor() throws {

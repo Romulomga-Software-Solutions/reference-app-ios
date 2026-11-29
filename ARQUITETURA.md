@@ -466,6 +466,16 @@ O `Navigator` do CoreKitNavigation tem a navegação inteira; o app só declara 
     em `CFBundleURLTypes` no `project.yml`);
   - **`routeName`**: o nome fixo da tela, sem dado (ids são UUID, nunca nome), lido pelo analytics e pelo crash
     reporter.
+- **Toda tela nossa abre pela rota**, nunca por `.sheet`/`.fullScreenCover` local na tela ou na raiz (garantido: AT
+  "screen opened outside the navigation"): é assim que a navegação relata a tela ao analytics e ao crash reporter, e que
+  um link a alcança. A folha do sistema (compartilhar) é um modificador do `DesignSystem/`.
+- **Rota que devolve um valor** (um seletor: cliente, item, assinatura, recorte de foto): quem abre passa o que fazer
+  com a escolha, `coordinator.navigate(to: .itemPicker(excluding: id)) { (item: Item) in viewModel.copy(from: item) }`,
+  e a tela aberta chama `coordinator.finish(with: item)`, que entrega e fecha a folha, a capa ou o push (CoreKit
+  0.1.28). A rota é um valor e não carrega a closure: o `Coordinator` a guarda, ligada à rota, e a esquece quando a
+  tela fecha de outro jeito (arrastar, voltar, link). Entrega uma vez; fechar sem escolher não chama ninguém. O que a
+  tela precisa para abrir (a imagem a recortar) vai no caso da rota. A ViewModel de quem abriu recebe o valor num
+  método (`copy(from:)`, `apply(_:)`) e não grava nada até o Salvar.
 - **`Destination.resolve(_:dependencies:)`** monta cada tela a partir da rota: cria a ViewModel com o que ela usa do
   container e a entrega à View. A tela sem rota tem a sua função ao lado (`Destination.storeRecovery()`).
 - **Quando o `Destination` crescer demais** (passou de umas 30 rotas, ou o `resolve` ficou difícil de ler): cada
@@ -705,7 +715,8 @@ primeiro `SingleFlight` do esqueleto é o "Tentar de novo" de Feriados e Bancos 
 | Aba nova | um `NavigationTab` na `MainTabView` e o `tab` das rotas | um caso no `TopLevelDestination`, as entradas na `MainTabs` e um `<Aba>BaselineProfile` em `benchmarks/.../baselineprofile/`; regerar o perfil |
 | Caminho novo que precisa ser rápido | — | um gerador em `benchmarks/.../baselineprofile/` (e uma medição, se for para comparar), e regerar o perfil no aparelho |
 | Tela que a raiz mostra sem rota | `Features/<F>/` com ViewModel; uma função estática no `Destination` que a monta | `feature/<x>/` |
-| Folha ou cover | a `presentation` da rota; a tela chama `navigate(to:)` sem `type:` | a entrada |
+| Folha ou cover | a `presentation` da rota; a tela chama `navigate(to:)` sem `type:`; nunca `.sheet` local | a entrada |
+| Seletor (tela que devolve um valor) | a rota (`.itemPicker`), quem abre usa `navigate(to:) { (valor: T) in … }` e a tela chama `coordinator.finish(with:)` | o gêmeo do CoreKit-Android, a definir na sessão de lá (DECISOES 49) |
 | Deep link | `init?(url:)` do `Destination` + teste em `Tests/Navigation/DestinationTests.swift`; o esquema em `CFBundleURLTypes` do `project.yml` | `ItemLinks` em `navigation/`, a chave como `NavigableKey` (`tab`, `replacesStack`) e o parser na caixa do `AppModule`; teste em `app/DeepLinksTest.kt` |
 | Subview de uma tela só | `private` no arquivo da View da tela: um arquivo de View por tela, mesmo que fique grande | composable `private` no arquivo da tela |
 | View usada por duas telas | `DesignSystem/Components/<Nome>.swift`, recebendo valores e closures | `designsystem/` (o esqueleto ainda não tem uma), recebendo valores e callbacks |

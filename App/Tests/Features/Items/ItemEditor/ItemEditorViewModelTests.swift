@@ -77,6 +77,20 @@ struct ItemEditorViewModelTests {
         #expect(store.items().isEmpty)
     }
 
+    /// The picker's item replaces the title and the note, and nothing is saved until Salvar.
+    @Test func copyingAnotherItemFillsTheFormWithoutSaving() throws {
+        let source = try #require(store.createItem(title: "Modelo", note: "Com a anotação"))
+        let viewModel = ItemEditorViewModel(itemID: nil, store: store)
+        viewModel.load()
+        viewModel.title = "Digitado"
+
+        viewModel.copy(from: source)
+
+        #expect(viewModel.title == "Modelo")
+        #expect(viewModel.note == "Com a anotação")
+        #expect(store.items().count == 1, "copying saves nothing")
+    }
+
     @Test func theScreenTitleSaysNewItemOrEditItem() throws {
         let newItem = ItemEditorViewModel(itemID: nil, store: store)
         #expect(newItem.screenTitle == "Novo item")

@@ -21,13 +21,16 @@ enum Destination: DeepLinkDestination {
     // Items
     /// New (nil) or edited item.
     case itemEditor(itemID: UUID?)
+    /// Picks another item to copy from (the editor's "Copiar de outro item"): hands the chosen `Item` back with
+    /// `finish(with:)`. The item being edited is left out.
+    case itemPicker(excluding: UUID?)
 
     // MARK: - Where and how
 
     /// The tab whose stack the route lives in.
     var tab: Destination? {
         switch self {
-        case .items, .itemEditor: .items
+        case .items, .itemEditor, .itemPicker: .items
         case .holidays: .holidays
         case .banks: .banks
         case .settings: .settings
@@ -37,7 +40,7 @@ enum Destination: DeepLinkDestination {
     /// How a route shows, in the app and from a deep link alike: the editor is a sheet.
     var presentation: NavigationType {
         switch self {
-        case .itemEditor: .sheet
+        case .itemEditor, .itemPicker: .sheet
         case .items, .holidays, .banks, .settings: .push
         }
     }
@@ -63,6 +66,7 @@ enum Destination: DeepLinkDestination {
         case .banks: "banks"
         case .settings: "settings"
         case .itemEditor: "item_editor"
+        case .itemPicker: "item_picker"
         }
     }
 
@@ -88,6 +92,9 @@ enum Destination: DeepLinkDestination {
 
         case .itemEditor(let itemID):
             ItemEditorView(viewModel: ItemEditorViewModel(itemID: itemID, store: dependencies.store))
+
+        case .itemPicker(let excluding):
+            ItemPickerView(viewModel: ItemPickerViewModel(excluding: excluding, store: dependencies.store))
         }
     }
 

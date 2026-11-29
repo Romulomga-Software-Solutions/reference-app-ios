@@ -14,6 +14,7 @@ enum A11yID {
     static let itemsAdd = "items.add"
     static let itemTitle = "item.title"
     static let itemSave = "item.save"
+    static let itemCopy = "item.copy"
 
     static func row(_ name: String) -> String { "row.\(name)" }
 }

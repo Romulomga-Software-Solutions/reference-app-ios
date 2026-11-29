@@ -46,7 +46,7 @@ struct ItemListView: View {
                     Button {
                         coordinator.navigate(to: .itemEditor(itemID: item.id))
                     } label: {
-                        ItemRow(item: item)
+                        ItemRow(title: item.title, note: item.note)
                     }
                     .accessibilityIdentifier(A11yID.row(item.title))
                 }
@@ -60,22 +60,6 @@ struct ItemListView: View {
                 }
             }
             .scrollContentBackground(.hidden)
-        }
-    }
-}
-
-private struct ItemRow: View {
-    let item: Item
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: DSSpacing.xxs) {
-            Text(item.title)
-                .font(DSTypography.body().weight(.semibold))
-
-            if !item.note.isEmpty {
-                Text(item.note)
-                    .font(DSTypography.footnote())
-            }
         }
     }
 }

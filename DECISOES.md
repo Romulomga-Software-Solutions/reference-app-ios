@@ -867,6 +867,24 @@ Uma auditoria por leitura (sem build) apontou bugs e custos do molde. Conferido 
   repositório, então todo app novo já nasce sem elas. No Android, ver se as regras de tamanho do detekt/ktlint dão o
   mesmo problema com a baseline e perguntar ao dono.
 
+## 49. Toda tela abre pela rota, e uma rota pode devolver um valor (29/11)
+
+- **Mudou:** CoreKit 0.1.28 traz `Coordinator.navigate(to:type:onResult:)` e `finish(with:)`. O esqueleto ganhou um
+  exemplo, o "Copiar de outro item" no editor: a rota `.itemPicker(excluding:)` abre em folha, lista os outros itens e
+  devolve o escolhido; o editor copia título e anotação (`copy(from:)`), sem gravar. A linha de item foi para
+  `DesignSystem/Components/ItemRow.swift`, porque agora duas telas a usam. Regra nova no teste de arquitetura:
+  "screen opened outside the navigation" (`.sheet`/`.fullScreenCover` em `Features/` ou `App/`).
+- **Por quê:** na paridade do ReciboJa com o esqueleto (29/11), 16 telas se relatavam à mão com `.trackScreen`, e 7
+  abriam como folha local: paywall, onboarding, registrar pagamentos e quatro seletores que devolvem um valor por
+  closure. A navegação só relata rota (item 9), então essas sumiriam do analytics. O dono escolheu que todas virem
+  rota, e para os seletores um padrão de resultado, desenhado no CoreKit e aprovado por ele.
+- **Limite:** a closure fica no `Coordinator` enquanto a tela está aberta; não sobrevive a o app ser morto (não há o
+  que devolver a uma tela que não existe mais). Um valor de outro tipo não é entregue e a tela fica aberta.
+- **Nos apps:** trocar toda `.sheet`/`.fullScreenCover` local por uma rota (a regra acha). ReciboJa: as 7 acima, em
+  29/11. Os outros (Canetto, MagicPick, Homer, Minha Micro Área) quando passarem pela regra. No Android, o
+  CoreKit-Android ganha o gêmeo por conceito numa sessão de lá, e o `ARQUITETURA.md` do reference-app-android recebe
+  este mesmo texto.
+
 ## Pendências fora do ReferenceApp
 
 - Os `ARQUITETURA.md`/`CLAUDE.md` de cada app: reescrever a partir deste repositório. Feito: o `CLAUDE.md` global
