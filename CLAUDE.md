@@ -4,7 +4,7 @@ App de exemplo do padrão, iOS. Bundle ID `com.romulomga.referenceapp`, time `38
 `novo-app-ios` em 2026-11-17 e dividido em dois repositórios em 2026-11-27 (decisão 46).
 
 - **Padrão:** [`ARQUITETURA.md`](ARQUITETURA.md) (comece pela "O padrão em uma página", no topo) e
-  [`DECISOES.md`](DECISOES.md) (o índice no topo diz o que está vigente). Mudou uma regra: o `ARQUITETURA.md`, o
+  [`DECISOES.md`](DECISOES.md) (o índice no topo, com a área e a relação entre as decisões). Mudou uma regra: o `ARQUITETURA.md`, o
   `DECISOES.md`, o arquivo de `.claude/rules/` do assunto e o teste de arquitetura, juntos.
 - **Gêmeo:** `~/Desktop/reference-app-android` (`github.com/Romulomga-Software-Solutions/reference-app-android`). Uma
   sessão mexe só neste repositório; a tarefa que vale também para lá termina com o "Prompt para o gêmeo" (regra
