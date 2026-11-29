@@ -34,7 +34,7 @@ struct BanksView: View {
             Color.clear
 
         case .loading:
-            ProgressView("Baixando a lista de bancos")
+            DSLoadingState(message: "Baixando a lista de bancos")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
 
         case .needsConnection:
