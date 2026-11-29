@@ -1,4 +1,12 @@
 disabled_rules: # rule identifiers to exclude from running
+  # The size rules put a count in their message, and the baseline matches a violation by its whole message: every
+  # edit to a long file turned an old violation into a "new" one, even when the file shrank (owner, 2026-11-28).
+  - closure_body_length
+  - cyclomatic_complexity
+  - file_length
+  - function_body_length
+  - line_length
+  - type_body_length
   - nesting
   - object_literal # It will conflict with SwiftGen and will make the SwiftGen migration harder
   - trailing_closure
@@ -6,7 +14,6 @@ disabled_rules: # rule identifiers to exclude from running
 opt_in_rules:
   - array_init
   - attributes
-  - closure_body_length
   - closure_end_indentation
   - closure_spacing
   - collection_alignment
@@ -60,8 +67,6 @@ opt_in_rules:
 analyzer_rules:
   - unused_import
 
-file_length: 500
-line_length: 150
 large_tuple: 4
 
 included:
@@ -79,10 +84,6 @@ force_cast: warning
 
 force_try:
   severity: warning
-
-type_body_length:
-  warning: 300
-  error: 1200
 
 no_extension_access_modifier: warning
 

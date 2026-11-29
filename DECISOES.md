@@ -854,6 +854,19 @@ Uma auditoria por leitura (sem build) apontou bugs e custos do molde. Conferido 
   órfão desde 23/11, segurava 101 processos e quase toda a swap, e o `simctl` não o listava), mostrando o pid e o
   `kill -TERM`; e o comando da skill do Homer iOS usa o iPhone do `Scripts/test.sh` (o Xcode 27 não traz o 17 Pro).
 
+## 48. As regras de tamanho do SwiftLint ficam desligadas (28/11)
+
+- **Decisão (dono):** `closure_body_length`, `file_length`, `line_length`, `type_body_length`, `function_body_length` e
+  `cyclomatic_complexity` saem do `.swiftlint.yml` (em `disabled_rules`, com o motivo ao lado), e as entradas delas
+  saem da baseline.
+- **Por quê:** a baseline do SwiftLint compara a violação pela mensagem inteira, e essas regras põem um número nela
+  ("currently spans 74 lines"). Toda edição num arquivo antigo e grande muda o número e vira violação "nova", mesmo
+  quando o arquivo encolhe. Na migração do ReciboJa isso obrigou a picotar telas SwiftUI só para o número bater, e um
+  arquivo que trocava de pasta perdia todas as entradas antigas.
+- **Nos apps:** o ReciboJa já desligou (28/11) e zerou as duas baselines. A skill `novo-app-ios` copia o lint deste
+  repositório, então todo app novo já nasce sem elas. No Android, ver se as regras de tamanho do detekt/ktlint dão o
+  mesmo problema com a baseline e perguntar ao dono.
+
 ## Pendências fora do ReferenceApp
 
 - Os `ARQUITETURA.md`/`CLAUDE.md` de cada app: reescrever a partir deste repositório. Feito: o `CLAUDE.md` global
