@@ -895,7 +895,7 @@ Uma auditoria por leitura (sem build) apontou bugs e custos do molde. Conferido 
   só pelo dono. O simulador é um aparelho com nome, "ReferenceApp CI", criado no runtime mais novo do runner se
   faltar e desligado no fim (`Scripts/ci_simulator.py`); nunca um UUID fixo.
 - **Branches (dono): GitHub flow com tags.** A `main` está sempre pronta para a loja e só recebe PR com o CI verde
-  (branch protection, que o dono pode furar numa urgência); o trabalho vai em branches curtas, apagadas no merge. O
+  (sem branch protection: o GitHub só a oferece em repositório privado no plano pago; a regra é do processo); o trabalho vai em branches curtas, apagadas no merge. O
   fastlane só gera build de uma árvore limpa com o commit no GitHub e marca o commit: `v<versão>+<build>` no `upload`
   (nunca se move) e `v<versão>` no `release` (passa para o build novo quando a versão volta da rejeição; o `release`
   recusa um build sem a tag dele). Correção de uma versão da loja com a `main` à frente: branch a partir da tag.
@@ -912,9 +912,9 @@ Uma auditoria por leitura (sem build) apontou bugs e custos do molde. Conferido 
   texto agora aponta para este CI.
 - **Nos apps:** a skill `novo-app-ios` copia o `.github/` com o resto do commit (`git archive`), então o app novo
   nasce com o CI; ele usa o mesmo runner quando o runner atende o repositório novo (um runner da organização
-  atende todos os repositórios do grupo dele). A branch protection da `main` é do GitHub, não do código: cada
-  repositório novo liga a dele depois do primeiro PR verde. Os apps existentes ganham o CI, as tags do fastlane e a
-  branch protection quando migrarem. No Android, o item 12 (CI adiado) continua até uma sessão de lá montar o gêmeo (`./gradlew` com
+  atende todos os repositórios do grupo dele). Num plano pago do GitHub, cada repositório liga a branch protection
+  da `main` exigindo o job "Arquitetura, lint e testes de unidade". Os apps existentes ganham o CI e as tags do
+  fastlane quando migrarem. No Android, o item 12 (CI adiado) continua até uma sessão de lá montar o gêmeo (`./gradlew` com
   `-Proborazzi.test.verify=false`, como diz o item).
 
 ## Pendências fora do ReferenceApp

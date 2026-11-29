@@ -105,7 +105,8 @@ o que fica fora da v1. -->
   O `build` recusa árvore suja ou commit fora do GitHub; o `upload` cria a tag `v<versão>+<build>` e o `release`, a
   `v<versão>` (e recusa um build sem a tag dele). As tags vão para o GitHub na hora (decisão 50).
 - **Branches:** GitHub flow. Trabalho numa branch curta a partir da `main`, PR com o CI verde, merge e a branch
-  apagada; nunca commit direto na `main` (a branch protection barra, o dono pode furar numa urgência).
+  apagada; nunca commit direto na `main` (sem branch protection no plano grátis: a regra é do processo). O GitHub
+  apaga a branch no merge.
 
 ## Mutação numa máquina nova
 

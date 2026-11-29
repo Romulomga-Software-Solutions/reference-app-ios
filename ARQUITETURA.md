@@ -582,8 +582,8 @@ guarda só a lista de eventos. Não há protocolo, classe nem espião de analyti
 
 - **iOS:** XcodeGen (`project.yml`; o `.xcodeproj` não se edita), Swift 6 com concorrência estrita (`complete`),
   iOS 17, String Catalog. Publicação por fastlane (lanes no `CLAUDE.md`), sempre à mão, nunca pelo CI.
-  - **Branches (GitHub flow):** a `main` está sempre pronta para a loja e só recebe PR com o CI verde (branch
-    protection); todo trabalho é uma branch curta (`feat/…`, `fix/…`, `chore/…`) que nasce da `main` e é apagada no
+  - **Branches (GitHub flow):** a `main` está sempre pronta para a loja e só recebe PR com o CI verde (o
+    plano grátis não tem branch protection em repositório privado: a regra é do processo); todo trabalho é uma branch curta (`feat/…`, `fix/…`, `chore/…`) que nasce da `main` e é apagada no
     merge. Sem `develop` nem `release/*`. O build sai de uma árvore limpa com o commit já no GitHub, e o fastlane marca
     o commit: `v<versão>+<build>` em cada build que sobe ao TestFlight (nunca se move) e `v<versão>` no build mandado
     para revisão (passa para o build novo quando a versão volta da rejeição). Correção de uma versão da loja com a
