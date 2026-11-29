@@ -924,7 +924,8 @@ com arquivo e linha quando:
 - uma classe de `Data/` com `clear()` não é `SessionCache`, ou o container a monta fora de `sessionCaches.keep(...)`
   (`SessionCacheRegistrationTests`, que lê `Data/` e o container);
 - um caminho citado entre crases no `CLAUDE.md`, no `ARQUITETURA.md`, no `README.md`, nas rules ou nas skills não
-  existe (`DocumentedPathsTests`; só os caminhos das pastas do iOS, porque este arquivo também cita as do Android);
+  existe (`DocumentedPathsTests`; só os caminhos das pastas do iOS, porque este arquivo também cita as do Android, e
+  nome a nome, porque o disco do Mac não diferencia `Sources/` de `sources/`);
 - um ternário de dois literais é atribuído a uma propriedade, ou um literal entra numa tupla (o texto não chega ao
   catalog; ver "Textos e localização"). Essa regra atravessa linhas e lê o arquivo inteiro, fora do
   `ArchitectureCheck`;
