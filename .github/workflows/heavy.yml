@@ -37,7 +37,7 @@ jobs:
     runs-on: [self-hosted, macOS]
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Ferramentas
         run: |
@@ -65,7 +65,7 @@ jobs:
 
       - name: Resultado dos testes
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ui-tests-xcresult
           path: ${{ runner.temp }}/ui-tests.xcresult
@@ -80,7 +80,7 @@ jobs:
     runs-on: [self-hosted, macOS]
     timeout-minutes: 240
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
