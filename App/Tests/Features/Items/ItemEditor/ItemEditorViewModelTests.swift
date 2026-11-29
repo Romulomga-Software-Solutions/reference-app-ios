@@ -93,10 +93,10 @@ struct ItemEditorViewModelTests {
 
     @Test func theScreenTitleSaysNewItemOrEditItem() throws {
         let newItem = ItemEditorViewModel(itemID: nil, store: store)
-        #expect(newItem.screenTitle == "Novo item")
+        #expect(String(localized: newItem.screenTitle) == "Novo item")
 
         let item = try #require(store.createItem(title: "Antigo", note: ""))
         let existing = ItemEditorViewModel(itemID: item.id, store: store)
-        #expect(existing.screenTitle == "Editar item")
+        #expect(String(localized: existing.screenTitle) == "Editar item")
     }
 }

@@ -28,6 +28,15 @@
     "Conecte-se à internet para baixar a lista." : {
 
     },
+    "Copiar de outro item" : {
+
+    },
+    "Crie mais um item para copiar dele." : {
+
+    },
+    "Editar item" : {
+
+    },
     "Ele pode ter sido apagado." : {
 
     },
@@ -62,6 +71,9 @@
 
     },
     "Nenhum item" : {
+
+    },
+    "Nenhum outro item" : {
 
     },
     "Nome ou código" : {
