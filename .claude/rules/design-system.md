@@ -7,8 +7,8 @@ paths:
 # Design system e visual (iOS)
 
 - Fora de `DesignSystem/`, layout só por token do DSKit: `DSSpacing`, `DSRadius`, `dsShadow`, `DSMotion`,
-  `DSTypography`, cor por token ou colorset; nunca número, `.white`/`.black`/`Color(red:)` nem `ProgressView()` solto
-  (garantido: lint `ds_*`). Sem API obsoleta do SwiftUI (garantido: lint).
+  `DSTypography`, cor por token ou colorset; nunca número, `.white`/`.black`/`Color(red:)` nem `ProgressView` de
+  carregamento, vazio ou com legenda (é o `DSLoadingState`) (garantido: lint `ds_*`). Sem API obsoleta do SwiftUI (garantido: lint).
 - Ícone só pelo `Symbol` (nome pelo significado, em `DesignSystem/Symbol.swift` e em `Symbol.all`): nunca
   `systemImage:`/`systemName:` literal (garantido: AT + lint) nem `Image(Symbol.x)` como asset (garantido: AT).
 - `Components/` recebe dados e closures: não lê coordinator, navigator nem dependência do ambiente e não cita `@Model`
