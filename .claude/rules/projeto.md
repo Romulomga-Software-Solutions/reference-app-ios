@@ -9,7 +9,8 @@ paths:
 ---
 # Projeto (iOS)
 
-- XcodeGen: edite o `App/project.yml`, nunca o `.pbxproj`; criou, moveu ou apagou arquivo, `xcodegen generate` em
+- XcodeGen: o `.xcodeproj` é gerado e fica fora do git, menos o `Package.resolved` (commite-o quando uma versão de
+  pacote mudar). Edite o `App/project.yml`, nunca o `.pbxproj`; criou, moveu ou apagou arquivo, `xcodegen generate` em
   `App` (o hook roda sozinho num arquivo novo). Esvaziou uma pasta, apague-a antes de gerar.
 - Mudar o `project.yml`, um entitlement ou o `.swiftlint.yml` pede o ok do dono (o `settings.json` pergunta).
 - SwiftLint: `.swiftlint.yml` na raiz, `--strict` com a baseline `.swiftlint.baseline.json` (só o que é novo falha);

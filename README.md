@@ -11,7 +11,7 @@ App de exemplo do padrão, iOS. O gêmeo Android é o [`reference-app-android`](
 ## Rodar
 
 ```sh
-cd App && xcodegen generate                                    # depois de mexer no project.yml ou criar arquivos
+cd App && xcodegen generate                                    # depois de clonar, trocar de branch, mexer no project.yml ou criar arquivos
 xcodebuild -project ReferenceApp.xcodeproj -scheme ReferenceApp \
   -destination 'platform=iOS Simulator,id=<UUID>' test         # testes do app
 swift test --package-path Tools/ArchitectureRules              # as regras de arquitetura (na raiz do repositório)

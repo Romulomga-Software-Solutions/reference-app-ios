@@ -580,7 +580,8 @@ guarda só a lista de eventos. Não há protocolo, classe nem espião de analyti
 
 ## Projeto
 
-- **iOS:** XcodeGen (`project.yml`; o `.xcodeproj` não se edita), Swift 6 com concorrência estrita (`complete`),
+- **iOS:** XcodeGen (`project.yml`; o `.xcodeproj` é gerado, fica fora do git e não se edita; só o `Package.resolved`
+  dele vai para o git, porque trava as versões dos pacotes; decisão 51), Swift 6 com concorrência estrita (`complete`),
   iOS 17, String Catalog. Publicação por fastlane (lanes no `CLAUDE.md`), sempre à mão, nunca pelo CI.
   - **Branches (GitHub flow):** a `main` está sempre pronta para a loja e só recebe PR com o CI verde (o
     plano grátis não tem branch protection em repositório privado: a regra é do processo); todo trabalho é uma branch curta (`feat/…`, `fix/…`, `chore/…`) que nasce da `main` e é apagada no
@@ -592,7 +593,8 @@ guarda só a lista de eventos. Não há protocolo, classe nem espião de analyti
     em todo PR e pelo botão: regras de arquitetura, SwiftLint `--strict` com a baseline e os testes de unidade. O
     `heavy.yml` ("Pesado") só pelo botão: os testes de UI e depois a mutação nos arquivos mudados contra a main, nunca
     os dois juntos. O simulador é o "ReferenceApp CI", criado no runtime mais novo se faltar e desligado no fim
-    (`Scripts/ci_simulator.py`). Sem segredos: os testes sobem no container de preview.
+    (`Scripts/ci_simulator.py`). Sem segredos: os testes sobem no container de preview. Depois do `xcodegen`, o CI
+    resolve os pacotes só pelo `Package.resolved` e falha se ele não atende ao `project.yml` ou se a resolução o muda.
 - **Android:** Gradle com Kotlin DSL, JDK 21, minSdk 30, Kotlin e AGP iguais aos do DSKit-Android e do
   CoreKit-Android (entram por `includeBuild`, como submódulos numa tag, e o AGP não aceita duas versões no mesmo
   build). Os passos do Now in Android (decisões 37 a 41):
@@ -615,7 +617,7 @@ guarda só a lista de eventos. Não há protocolo, classe nem espião de analyti
 
 ```
 reference-app-ios/
-└── App/                            projeto XcodeGen (`project.yml`; o .xcodeproj é gerado)
+└── App/                            projeto XcodeGen (`project.yml`; o .xcodeproj é gerado, fora do git)
     ├── Sources/App                 só a raiz: ReferenceAppApp, RootView e DependencyContainer/ (núcleo, +Live, +Server,
     │                               +Preview, +Launch); nenhuma tela além da RootView (o teste de arquitetura barra)
     ├── Sources/Navigation          Destination (as rotas, o resolve que monta cada tela, storeRecovery(), tabBadges()) e
