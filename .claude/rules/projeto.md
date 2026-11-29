@@ -17,6 +17,8 @@ paths:
   baseline só com o ok do dono.
 - Segundo plano: o id do `BGTaskSchedulerPermittedIdentifiers` e o do código mudam juntos.
 - Firebase só com o `GoogleService-Info.plist` (fora do git). Publicação pelo fastlane: confirme com o dono antes de
-  `upload`, `beta` ou `release`.
+  `upload`, `beta` ou `release`. O build exige árvore limpa e o commit no GitHub; o `upload` e o `release` criam e
+  enviam as tags `v<versão>+<build>` e `v<versão>`.
+- GitHub flow: branch curta a partir da `main` e PR com o CI verde; nunca commit direto na `main`.
 
 Fonte: `CLAUDE.md`, "Armadilhas" e "Comandos"; `ARQUITETURA.md`, "Projeto".

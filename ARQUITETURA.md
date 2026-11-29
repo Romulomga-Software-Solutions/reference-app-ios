@@ -466,6 +466,16 @@ O `Navigator` do CoreKitNavigation tem a navegação inteira; o app só declara 
     em `CFBundleURLTypes` no `project.yml`);
   - **`routeName`**: o nome fixo da tela, sem dado (ids são UUID, nunca nome), lido pelo analytics e pelo crash
     reporter.
+- **Toda tela nossa abre pela rota**, nunca por `.sheet`/`.fullScreenCover` local na tela ou na raiz (garantido: AT
+  "screen opened outside the navigation"): é assim que a navegação relata a tela ao analytics e ao crash reporter, e que
+  um link a alcança. A folha do sistema (compartilhar) é um modificador do `DesignSystem/`.
+- **Rota que devolve um valor** (um seletor: cliente, item, assinatura, recorte de foto): quem abre passa o que fazer
+  com a escolha, `coordinator.navigate(to: .itemPicker(excluding: id)) { (item: Item) in viewModel.copy(from: item) }`,
+  e a tela aberta chama `coordinator.finish(with: item)`, que entrega e fecha a folha, a capa ou o push (CoreKit
+  0.1.28). A rota é um valor e não carrega a closure: o `Coordinator` a guarda, ligada à rota, e a esquece quando a
+  tela fecha de outro jeito (arrastar, voltar, link). Entrega uma vez; fechar sem escolher não chama ninguém. O que a
+  tela precisa para abrir (a imagem a recortar) vai no caso da rota. A ViewModel de quem abriu recebe o valor num
+  método (`copy(from:)`, `apply(_:)`) e não grava nada até o Salvar.
 - **`Destination.resolve(_:dependencies:)`** monta cada tela a partir da rota: cria a ViewModel com o que ela usa do
   container e a entrega à View. A tela sem rota tem a sua função ao lado (`Destination.storeRecovery()`).
 - **Quando o `Destination` crescer demais** (passou de umas 30 rotas, ou o `resolve` ficou difícil de ler): cada
@@ -571,7 +581,18 @@ guarda só a lista de eventos. Não há protocolo, classe nem espião de analyti
 ## Projeto
 
 - **iOS:** XcodeGen (`project.yml`; o `.xcodeproj` não se edita), Swift 6 com concorrência estrita (`complete`),
-  iOS 17, String Catalog. Publicação por fastlane (lanes no `CLAUDE.md`).
+  iOS 17, String Catalog. Publicação por fastlane (lanes no `CLAUDE.md`), sempre à mão, nunca pelo CI.
+  - **Branches (GitHub flow):** a `main` está sempre pronta para a loja e só recebe PR com o CI verde (o
+    plano grátis não tem branch protection em repositório privado: a regra é do processo); todo trabalho é uma branch curta (`feat/…`, `fix/…`, `chore/…`) que nasce da `main` e é apagada no
+    merge. Sem `develop` nem `release/*`. O build sai de uma árvore limpa com o commit já no GitHub, e o fastlane marca
+    o commit: `v<versão>+<build>` em cada build que sobe ao TestFlight (nunca se move) e `v<versão>` no build mandado
+    para revisão (passa para o build novo quando a versão volta da rejeição). Correção de uma versão da loja com a
+    `main` já à frente: branch a partir da tag, envio dela e merge na `main`.
+  - **CI:** GitHub Actions num runner self-hosted (um Mac à parte do de trabalho; decisão 50). O `ci.yml` roda
+    em todo PR e pelo botão: regras de arquitetura, SwiftLint `--strict` com a baseline e os testes de unidade. O
+    `heavy.yml` ("Pesado") só pelo botão: os testes de UI e depois a mutação nos arquivos mudados contra a main, nunca
+    os dois juntos. O simulador é o "ReferenceApp CI", criado no runtime mais novo se faltar e desligado no fim
+    (`Scripts/ci_simulator.py`). Sem segredos: os testes sobem no container de preview.
 - **Android:** Gradle com Kotlin DSL, JDK 21, minSdk 30, Kotlin e AGP iguais aos do DSKit-Android e do
   CoreKit-Android (entram por `includeBuild`, como submódulos numa tag, e o AGP não aceita duas versões no mesmo
   build). Os passos do Now in Android (decisões 37 a 41):
@@ -705,7 +726,8 @@ primeiro `SingleFlight` do esqueleto é o "Tentar de novo" de Feriados e Bancos 
 | Aba nova | um `NavigationTab` na `MainTabView` e o `tab` das rotas | um caso no `TopLevelDestination`, as entradas na `MainTabs` e um `<Aba>BaselineProfile` em `benchmarks/.../baselineprofile/`; regerar o perfil |
 | Caminho novo que precisa ser rápido | — | um gerador em `benchmarks/.../baselineprofile/` (e uma medição, se for para comparar), e regerar o perfil no aparelho |
 | Tela que a raiz mostra sem rota | `Features/<F>/` com ViewModel; uma função estática no `Destination` que a monta | `feature/<x>/` |
-| Folha ou cover | a `presentation` da rota; a tela chama `navigate(to:)` sem `type:` | a entrada |
+| Folha ou cover | a `presentation` da rota; a tela chama `navigate(to:)` sem `type:`; nunca `.sheet` local | a entrada |
+| Seletor (tela que devolve um valor) | a rota (`.itemPicker`), quem abre usa `navigate(to:) { (valor: T) in … }` e a tela chama `coordinator.finish(with:)` | o gêmeo do CoreKit-Android, a definir na sessão de lá (DECISOES 49) |
 | Deep link | `init?(url:)` do `Destination` + teste em `Tests/Navigation/DestinationTests.swift`; o esquema em `CFBundleURLTypes` do `project.yml` | `ItemLinks` em `navigation/`, a chave como `NavigableKey` (`tab`, `replacesStack`) e o parser na caixa do `AppModule`; teste em `app/DeepLinksTest.kt` |
 | Subview de uma tela só | `private` no arquivo da View da tela: um arquivo de View por tela, mesmo que fique grande | composable `private` no arquivo da tela |
 | View usada por duas telas | `DesignSystem/Components/<Nome>.swift`, recebendo valores e closures | `designsystem/` (o esqueleto ainda não tem uma), recebendo valores e callbacks |
@@ -796,7 +818,7 @@ mutante: cada um abre o app no simulador; o script para acima de 30 min estimado
 convention plugin `<app>.mutation`, um arquivo por vez só com o teste espelho (segundos). Função de uma linha não vira
 mutante no iOS: lá a garantia continua sendo o teste espelho. Uma morte em que o código mutado nem rodou (o simulador não
 falou com o teste) é "sem veredito", nunca nota. O fluxo inteiro, dos casos aprovados à mutação, é a skill
-`testes-primeiro` de cada repositório; o job de CI está escrito e desligado.
+`testes-primeiro` de cada repositório. No iOS, o CI também a roda, pelo botão (`heavy.yml`); no Android, ainda sem CI.
 
 ## Teste de arquitetura
 

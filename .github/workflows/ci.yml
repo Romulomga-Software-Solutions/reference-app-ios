@@ -1,0 +1,77 @@
+# CI do iOS (DECISOES 50): em todo PR e pelo botão. Roda no runner self-hosted (um Mac), nunca num hosted.
+# O que roda é o mesmo da tabela "Verificação automática" do CLAUDE.md: regras de arquitetura, lint e testes de unidade.
+# Sem segredos: os testes sobem no container de preview, sem Firebase nem a chave da loja.
+name: CI
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+# Um push novo no mesmo PR cancela a rodada anterior: o runner é uma máquina só.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Arquitetura, lint e testes de unidade
+    runs-on: [self-hosted, macOS]
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ferramentas
+        run: |
+          # O LaunchAgent do runner não lê o perfil do shell: o Homebrew e o ~/.local/bin entram aqui.
+          echo "/opt/homebrew/bin" >> "$GITHUB_PATH"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          Scripts/ci_tools.sh
+
+      # The package's build (1.8 GB, mostly SwiftSyntax through Harmonize) lives outside the checkout, which wipes
+      # ignored files every run, so a run only recompiles what changed. One folder per repository and per runner: two
+      # runners on the same Mac never share it, and one runner runs one job at a time. Only the build is retried, with
+      # the folder wiped (a module left by an older Swift after an Xcode update); a broken rule fails at once.
+      - name: Regras de arquitetura
+        run: |
+          scratch="$HOME/Library/Caches/ci/${GITHUB_REPOSITORY#*/}/$RUNNER_NAME/ArchitectureRules"
+          mkdir -p "$scratch" && touch "$(dirname "$scratch")/.metadata_never_index"
+          build() { swift build --build-tests --package-path Tools/ArchitectureRules --scratch-path "$scratch"; }
+          if ! build; then
+            echo "::warning::O build das regras de arquitetura falhou com a pasta guardada: apagando e compilando do zero."
+            rm -rf "$scratch" && mkdir -p "$scratch"
+            build
+          fi
+          swift test --skip-build --package-path Tools/ArchitectureRules --scratch-path "$scratch"
+
+      - name: SwiftLint
+        run: swiftlint lint --strict --baseline .swiftlint.baseline.json --reporter github-actions-logging
+
+      - name: Projeto
+        run: cd App && xcodegen generate
+
+      - name: Simulador
+        id: sim
+        run: echo "udid=$(python3 Scripts/ci_simulator.py up)" >> "$GITHUB_OUTPUT"
+
+      - name: Testes de unidade
+        run: |
+          xcodebuild -project App/ReferenceApp.xcodeproj -scheme ReferenceApp \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
+            -resultBundlePath "$RUNNER_TEMP/unit-tests.xcresult" \
+            test
+
+      - name: Desliga o simulador
+        if: always()
+        run: python3 Scripts/ci_simulator.py down
+
+      - name: Resultado dos testes
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-tests-xcresult
+          path: ${{ runner.temp }}/unit-tests.xcresult
+          retention-days: 7
+          if-no-files-found: ignore

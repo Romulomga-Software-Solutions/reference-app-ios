@@ -55,6 +55,13 @@ final class ItemEditorViewModel {
         }
     }
 
+    /// What the picker handed back ("Copiar de outro item"): its title and note replace what is typed; nothing is
+    /// saved until Salvar.
+    func copy(from item: Item) {
+        title = item.title
+        note = item.note
+    }
+
     /// True when it saved and the sheet can close. A failed save keeps what was typed and says so.
     func save() -> Bool {
         guard !isClosing, canSave else { return false }

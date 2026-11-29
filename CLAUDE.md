@@ -28,6 +28,7 @@ App de exemplo do padrão, iOS.
 | Antes de gravar um `.swift` | Hook (`.claude/hooks/pre_edit.py`): as `custom_rules` do SwiftLint sobre o conteúdo proposto. Bloqueia o que é novo. |
 | Depois de gravar | Hook: SwiftLint `--strict` com a baseline no arquivo (e `xcodegen` num `.swift` novo). |
 | Ao encerrar a tarefa | Hook (`stop_check.py`): `swift test --package-path Tools/ArchitectureRules` (sem compilar o app) e o lint dos arquivos mudados, commitados incluídos. Libera na terceira tentativa, com aviso. Avisa, sem bloquear, quando a tarefa tira um teste ou uma asserção, pula um teste, ou deixa o `ARQUITETURA.md` ou o `DECISOES.md` diferente do Android. |
+| Em todo PR | GitHub Actions no runner self-hosted (`.github/workflows/ci.yml`): regras de arquitetura, SwiftLint e testes de unidade. Pelo botão, o "Pesado" (`heavy.yml`): testes de UI e a mutação nos mudados. Sem CD: o fastlane continua à mão (decisão 50). |
 | Antes de dar por pronto | As suítes inteiras (ver Comandos) e `Scripts/mutation.sh` nos arquivos mudados (mutação numa cópia, à mão; ver `testes.md` e a skill `testes-primeiro`). |
 
 As permissões do `.claude/settings.json` barram editar o projeto gerado e os segredos, e perguntam antes de mexer no
@@ -101,6 +102,11 @@ o que fica fora da v1. -->
 - **Publicação:** fastlane (`fastlane/`), com a chave da App Store Connect em `fastlane/.env` (fora do git). Lanes:
   `status` e `groups` (só leitura), `build` (build = último do TestFlight + 1), `upload`, `beta` (build + upload) e
   `release` (liga o build à versão e manda para revisão). Antes de `upload`, `beta` ou `release`, confirmar com o dono.
+  O `build` recusa árvore suja ou commit fora do GitHub; o `upload` cria a tag `v<versão>+<build>` e o `release`, a
+  `v<versão>` (e recusa um build sem a tag dele). As tags vão para o GitHub na hora (decisão 50).
+- **Branches:** GitHub flow. Trabalho numa branch curta a partir da `main`, PR com o CI verde, merge e a branch
+  apagada; nunca commit direto na `main` (sem branch protection no plano grátis: a regra é do processo). O GitHub
+  apaga a branch no merge.
 
 ## Mutação numa máquina nova
 

@@ -3,6 +3,7 @@ import SwiftUI
 
 struct ItemEditorView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(AppCoordinator.self) private var coordinator
 
     @State private var viewModel: ItemEditorViewModel
     @State private var focusedOnce = false
@@ -23,6 +24,14 @@ struct ItemEditorView: View {
                         .accessibilityIdentifier(A11yID.itemTitle)
 
                     TextField("Anotação (opcional)", text: $viewModel.note, axis: .vertical)
+
+                    Button("Copiar de outro item") {
+                        // The picker is a route: it hands the chosen item back here (`finish(with:)`, DECISOES 49).
+                        coordinator.navigate(to: .itemPicker(excluding: viewModel.itemID)) { (item: Item) in
+                            viewModel.copy(from: item)
+                        }
+                    }
+                    .accessibilityIdentifier(A11yID.itemCopy)
                 }
             }
         }
@@ -59,5 +68,6 @@ struct ItemEditorView: View {
     NavigationStack {
         Destination.resolve(.itemEditor(itemID: nil), dependencies: .preview())
     }
+    .environment(AppCoordinator())
 }
 #endif
