@@ -66,7 +66,8 @@ porquê e o que foi descartado, vem depois.
 | 50 | CI no GitHub Actions, num runner self-hosted, sem envio para a loja | Processo | 29/11 | corrige a 47 |
 | 51 | O `.xcodeproj` fica fora do git, menos o `Package.resolved` | Projeto | 29/11 |  |
 | 52 | Documentação em camadas para o Claude Code, e caminho citado que não existe falha | Claude Code | 29/11 | completa a 44 |
-| 53 | A baseline do SwiftLint zerada | Lint | 29/11 | completa a 48 |
+| 53 | Android: faixa da minor no catálogo e o lock do Gradle | Android | 29/11 | completa a 51 |
+| 54 | A baseline do SwiftLint zerada | Lint | 29/11 | completa a 48 |
 
 **Como o Claude Code fica configurado (ordem combinada):**
 
@@ -765,10 +766,10 @@ Uma auditoria por leitura (sem build) apontou bugs e custos do molde. Conferido 
   ViewModels repetem a mesma combinação de repositórios, em `data/<assunto>/` com `operator fun invoke`.
 - **Sincronização própria com WorkManager:** já existe o `SyncWork` do CoreKit-Android com o Worker do app.
 - **Flavors `demo`/`prod`:** dobrariam as variantes; os dados de exemplo das capturas vêm dos `XSamples`.
-- **CI (item 12), adiado:** o dono não tem CI por enquanto. As tarefas (`:build-logic:convention:check`, `ktlint`,
-  `lintDebug`, `testDebugUnitTest` com o ATF, `verifyRoborazziDebug` no Mac, `assembleRelease`, `:benchmarks:assemble`)
-  rodam na máquina antes de cada envio. Quando houver CI, ele roda os testes com `-Proborazzi.test.verify=false` (o
-  ATF vale, a comparação de pixel fica no Mac) e nunca gera o perfil (que é do aparelho de verdade).
+- **CI (item 12):** adiado até 29/11, quando entrou a decisão 50. O CI roda os testes com
+  `-Proborazzi.test.verify=false` (o ATF vale, a comparação de pixel fica no "Pesado" e no Mac do dono) e nunca gera
+  o perfil (que é do aparelho de verdade). O `assembleRelease` e o `:benchmarks:assemble` continuam na máquina, antes
+  de cada envio.
 - **Módulos `core:*` e por feature (itens 13 e 14):** só com um gatilho medido: o build incremental do `:app` passando
   de um limite combinado, uma feature que precisa existir fora do app, ou as regras de fronteira do teste de
   arquitetura difíceis de manter. Antes de qualquer módulo, tirar os ciclos entre features e o `core/` que importa
@@ -897,7 +898,7 @@ Uma auditoria por leitura (sem build) apontou bugs e custos do molde. Conferido 
   num arquivo em 100 %. Sobrevivente se resolve com teste, nunca mudando o código; equivalente só com o ok do dono, numa
   lista que o Claude Code pergunta antes de editar. A skill `testes-primeiro` é o fluxo: casos em linguagem natural
   aprovados pelo dono, testes escritos por um subagente Sonnet que não vê a implementação (o Opus na segunda falha
-  seguida), implementação sem mexer neles, mutação. Manual, nunca num hook; no iOS, também pelo botão do CI (decisão 50).
+  seguida), implementação sem mexer neles, mutação. Manual, nunca num hook; também pelo botão do CI (decisão 50).
 - **Por quê:** teste que passa sem pegar erro (asserção fraca, caso que falta) só aparece quando alguém muda a linha
   testada. No piloto (Events do Homer), a nota de cobertura parecia boa e a mutação achou o preço `"0"`, o limite de
   `isPast` e uma asserção que não via a primeira aparição.
@@ -976,8 +977,24 @@ Uma auditoria por leitura (sem build) apontou bugs e custos do molde. Conferido 
   nasce com o CI; ele usa o mesmo runner quando o runner atende o repositório novo (um runner da organização
   atende todos os repositórios do grupo dele). Num plano pago do GitHub, cada repositório liga a branch protection
   da `main` exigindo o job "Arquitetura, lint e testes de unidade". Os apps existentes ganham o CI e as tags do
-  fastlane quando migrarem. No Android, o item 12 (CI adiado) continua até uma sessão de lá montar o gêmeo (`./gradlew` com
-  `-Proborazzi.test.verify=false`, como diz o item).
+  fastlane quando migrarem. O Android ganhou o gêmeo no mesmo dia (abaixo).
+- **No Android (29/11):** o mesmo runner, os mesmos dois workflows e os mesmos nomes. O "CI" roda
+  `:build-logic:convention:check`, `:architecture:test`, `ktlint`, `:app:lintDebug` e `:app:testDebugUnitTest
+  -Proborazzi.test.verify=false` (item 12 da decisão 41), com o build dos testes (`:app:assembleDebugUnitTest`)
+  num passo à parte, como no iOS. O "Pesado" roda o `verifyRoborazziDebug` (o runner é um Mac,
+  como a máquina que grava; uma diferença só do runner vai para o dono, o CI nunca regrava) e depois o
+  `scripts/mutation.sh --base origin/main`. A mutação ganhou o orçamento do iOS: estima pelo tamanho dos arquivos
+  (o PIT não conta mutantes sem rodar), para acima de 30 min com a saída 3, e o `--yes` é a mesma caixa do botão. O
+  "Ferramentas" (`scripts/ci_tools.sh`) confere o JDK 21 e o Android SDK e os passa aos passos seguintes, porque o
+  serviço do runner não lê o perfil do shell e o checkout não tem `local.properties`. Nenhuma pasta nova fora do
+  checkout: o `~/.gradle` já guarda o build cache e as dependências, e o Gradle trava o acesso concorrente. O Android
+  ganhou também o fastlane (`build`, `upload`, `beta`, `release`, `status`) com as regras de tag do iOS: o bundle sai
+  assinado com a chave de upload pelas propriedades `android.injected.signing.*` e com a versão pelas
+  `referenceapp.versionCode`/`referenceapp.versionName` (o `android.injected.version.*` só vale no Android Studio), o `upload` vai ao teste interno e o
+  `release` promove o build à produção. Aprovada, a versão espera o dono publicar, como o `release` do iOS (dono,
+  29/11): a Play não segura um envio só, então a "Publicação gerenciada" do Play Console fica ligada em todo app, e o
+  `release` lembra de conferi-la (a API não diz se está ligada). O esqueleto ainda não tem app na Play nem chave de upload: as lanes ficam
+  prontas para o primeiro app que publicar, e a primeira versão vai à mão pelo Play Console.
 
 ## 51. O `.xcodeproj` fica fora do git, menos o `Package.resolved` (29/11)
 
@@ -998,7 +1015,7 @@ Uma auditoria por leitura (sem build) apontou bugs e custos do molde. Conferido 
 - **Nos apps:** a skill `novo-app-ios` já não copia o `.xcodeproj`; o app novo herda o `.gitignore` e o passo do CI, e
   precisa commitar o `Package.resolved` gerado na primeira abertura. Nos apps existentes, na migração: `git rm
   --cached` do projeto, o `.gitignore` e o primeiro `Package.resolved` no git. Só do iOS: o Android não tem projeto
-  gerado (o `gradle/libs.versions.toml` já fixa as versões).
+  gerado; as versões de lá têm faixa e lock próprios (decisão 53).
 
 ## 52. Documentação em camadas para o Claude Code, e caminho citado que não existe falha (29/11)
 
@@ -1023,8 +1040,46 @@ Uma auditoria por leitura (sem build) apontou bugs e custos do molde. Conferido 
   do assunto; a skill `novo-app-ios` copia este repositório, então o app novo já nasce assim. No Android, o
   equivalente numa sessão de lá: o `CLAUDE.md` enxuto, as armadilhas nas rules e a mesma conferência de caminhos no
   teste de arquitetura dele.
+- **No Android (29/11):** o `CLAUDE.md` foi de 118 para 69 linhas. As capturas no Mac e a prova de regra foram para
+  `testes.md`; o baseline profile e as variantes `.benchmark`, o CI, o fastlane e as versões (decisão 53), para
+  `projeto.md`, que passou a cobrir `.github/`, `scripts/`, `fastlane/` e os `gradle.lockfile`; a mutação numa máquina
+  nova, para a skill `testes-primeiro`. A regra é o `DocumentedPathsTest` do `:architecture` (`everyCitedPathExists`,
+  `theRuleCatchesAStalePath`), com as pastas do Android, comparando nome a nome (o disco do Mac não diferencia
+  maiúsculas), ignorando também a reticência de três pontos, e com os documentos e a árvore do repositório como
+  entradas do teste (senão o Gradle o daria por atualizado depois de um arquivo apagado). Achou `android/testes.md` e
+  `android/design-system.md` no `telas.md`, corrigidos.
 
-## 53. A baseline do SwiftLint zerada (29/11)
+## 53. Android: faixa da minor no catálogo e o lock do Gradle, como o `minorVersion` e o `Package.resolved` (29/11)
+
+- **Decisão (dono):** as bibliotecas do Android pedem a versão mais nova da minor, como o iOS pede o CoreKit e o DSKit
+  com `minorVersion`. O `gradle/libs.versions.toml` diz a faixa (`"[1.13.0,1.14)"`: de 1.13.0 até antes da 1.14), e
+  o lock do Gradle (`<módulo>/gradle.lockfile` e o `settings-gradle.lockfile`, no git) diz o que compila. O build só
+  usa o lock e falha quando ele não atende ao catálogo ou não tem uma dependência nova. A versão só sobe por
+  `python3 scripts/libs.py update`, que leva os submódulos à tag mais nova da faixa e regrava os locks
+  (`./gradlew resolveAndLockAll --write-locks`); o diff vai num PR, com a esteira.
+- **Exatos, sem faixa:** AGP, Kotlin e KSP (o `includeBuild` faz um build só com os submódulos, e o AGP não aceita duas
+  versões), os plugins e o que anda com um plugin (Hilt, Room, Roborazzi, benchmark, PIT), o BOM do Compose (a versão é
+  uma data) e as versões do Android (SDKs, Java).
+- **Submódulos:** o DSKit-Android e o CoreKit-Android entram pelo código, e a coordenada do catálogo é trocada pelo
+  `includeBuild`: a faixa (`dskit = "[0.1.18,0.2)"`) diz a minor, e o lock é o commit do submódulo, que tem de ser uma
+  tag dentro dela.
+- **Duas proteções que a faixa pedia** (`DependencyLocking.kt`, no `build-logic`): um módulo pedido por faixa nunca
+  pega alfa, beta ou rc (o Maven põe `1.13.1-rc01` antes de `1.14`); e cada classpath de compilação segue o de
+  execução. Sem a segunda, no primeiro lock (29/11), o lifecycle compilaria na 2.11.1 e rodaria na 2.11.0: a 2.11.1
+  saiu sem todos os artefatos do grupo atômico do androidx, e só a execução os tem.
+- **No CI:** o passo "Versões" (`python3 scripts/libs.py check`) confere os submódulos e roda o
+  `./gradlew checkDependencyLocks`, que compara cada faixa declarada numa configuração com a versão travada nela.
+  Existe porque, para um lock fora da faixa, o Gradle 9.6 só diz "has no target nodes". Provado com o piso do
+  `activityCompose` acima do lock e com o do `corekit` acima da tag, plantados e desfeitos. Uma dependência nova fora
+  do lock o próprio Gradle recusa, com recado claro ("not part of the dependency lock state").
+- **Por quê:** o mesmo do iOS (decisão 51): cada máquina e o CI compilam as mesmas versões, que mudam num commit, e
+  a atualização não edita o catálogo, que pede o ok do dono.
+- **Descartado:** versões exatas com o Dependabot abrindo um PR por versão nova (mais comum no Android, mas a versão
+  nova chega como edição no catálogo); a dependency verification do Gradle (protege o artefato, não escolhe a versão).
+- **Nos apps:** os apps Android ganham as faixas, o `DependencyLocking.kt`, os locks, o `scripts/libs.py` e o passo do
+  CI quando migrarem. No iOS nada muda: é o que o `minorVersion` e o `Package.resolved` já fazem.
+
+## 54. A baseline do SwiftLint zerada (29/11)
 
 - **Decisão (dono):** o esqueleto não carrega dívida de lint: a `.swiftlint.baseline.json` é `[]`, com as 79 entradas
   corrigidas no código. A ordem dos imports, o `_` nos números e as vírgulas finais saíram pelo `swiftlint --fix`
