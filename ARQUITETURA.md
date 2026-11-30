@@ -684,8 +684,8 @@ guarda só a lista de eventos. Não há protocolo, classe nem espião de analyti
     dependências moram no `~/.gradle`, fora do checkout, e o Gradle trava o acesso de dois runners no mesmo Mac. O
     perfil nunca é gerado no CI (é do aparelho de verdade). O CI não deixa processo vivo no runner (decisão 56): os
     dois workflows rodam sem daemon do Gradle (`GRADLE_OPTS: "-Dorg.gradle.daemon=false"`) e cada job termina, mesmo
-    com falha, com `./gradlew --stop` e `pkill -f KotlinCompileDaemon`; o `gradle.properties` mantém o daemon no Mac
-    do dono.
+    com falha ou cancelado, com `scripts/ci_stop_daemons.sh`, que encerra só os processos `java` do job (pelo
+    `RUNNER_TRACKING_ID` no ambiente) e diz no log o que ficou; o `gradle.properties` mantém o daemon no Mac do dono.
 
 ## Mapa das pastas (iOS)
 
