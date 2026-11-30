@@ -23,7 +23,8 @@ paths:
 - O CI não deixa processo vivo no runner, que é dividido com os jobs do Android (decisão 56): todo job termina com o
   passo "Encerrar simuladores e processos" (`if: always()`, `python3 Scripts/ci_simulator.py down`), o último do job.
   Job novo ganha o mesmo passo; simulador novo do CI (outro nome) entra no `OURS` do script. A limpeza vai só por
-  nome, pelo `RUNNER_TRACKING_ID` e pela pasta do job: nunca `simctl shutdown all` nem `pkill`/`killall` por nome.
+  nome, pelo `RUNNER_TRACKING_ID` e pela pasta do job: nunca `simctl shutdown all` nem `pkill`/`killall` por nome, e um clone `XMR-<pid>-…` com a ferramenta viva é
+  de outro job e fica.
 - Mudar o `project.yml`, um entitlement ou o `.swiftlint.yml` pede o ok do dono (o `settings.json` pergunta).
 - SwiftLint: `.swiftlint.yml` na raiz, `--strict` com a baseline `.swiftlint.baseline.json` (só o que é novo falha);
   roda também no build. Regra nova de texto entra como `custom_rules`, com mensagem que diz o que fazer. Atualizar a

@@ -8,8 +8,9 @@ UUID: the runner's Xcode is not this Mac's).
   1. the job's processes still running, by this job's RUNNER_TRACKING_ID or by working inside the checkout (or the
      mutation's worktree): a step the runner cancelled can leave its child, the mutation's Python or an xcodebuild,
      running until the job ends;
-  2. the job's simulators: "ReferenceApp CI", "ReferenceApp Mutation", the mutation tool's "XMR-…" clones and
-     xcodebuild's parallel-testing clones of them, shut down, and the clones deleted. A simulator is born from
+  2. the job's simulators: "ReferenceApp CI", "ReferenceApp Mutation", the mutation tool's "XMR-<pid>-…" clones whose
+     tool is no longer running (a live one is another job's mutation on the shared Mac) and xcodebuild's
+     parallel-testing clones of them, shut down, and the clones deleted. A simulator is born from
      CoreSimulator, not from the job, so the runner's own cleanup never finds it: an xcodebuild killed mid-test (30/11)
      left "ReferenceApp CI" booted with 218 processes;
   3. a count of what is still alive, the line to read in the log, and a warning for an orphan simulator (running, with
@@ -167,11 +168,23 @@ def alive(pid):
         return False
 
 
+def tool_pid(name):
+    """The mutation tool names its clones XMR-<its pid>-…: XMR-12252-… belonged to the swift-mutation-testing pid 12252
+    of a ReciboJa run cancelled on the same runner a minute before (30/11)."""
+    found = re.search(re.escape(CLONE_PREFIX) + r"(\d+)-", name)
+    return int(found.group(1)) if found else None
+
+
 def stop_simulators():
     for label, prefix, devices in device_sets():
         for device in devices:
             name, udid = device["name"], device["udid"]
             if not is_ours(name):
+                continue
+            owner = tool_pid(name)
+            if owner and alive(owner):
+                # This job's tools were already stopped: a live owner is another job's mutation on the shared Mac.
+                print(f"O clone \"{name}\" ({label}) é de uma mutação viva de outro job (pid {owner}): fica.")
                 continue
             if device.get("state") != "Shutdown":
                 print(f"Desligando o simulador \"{name}\" ({label}, {udid})")
@@ -204,7 +217,8 @@ def down():
 
     sets = device_sets()
     booted = [f"\"{d['name']}\" ({label})" for label, _, devices in sets for d in devices
-              if is_ours(d["name"]) and d.get("state") != "Shutdown"]
+              if is_ours(d["name"]) and d.get("state") != "Shutdown"
+              and not (tool_pid(d["name"]) and alive(tool_pid(d["name"])))]
     left = job_processes(tracking_id, job_folders, spared)
     orphans = orphan_simulators({d["udid"] for _, _, devices in sets for d in devices})
     if booted or left:

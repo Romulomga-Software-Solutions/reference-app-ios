@@ -1152,8 +1152,8 @@ Uma auditoria por leitura (sem build) apontou bugs e custos do molde. Conferido 
   always()`, `python3 Scripts/ci_simulator.py down`): encerra os processos do job que ainda rodam (pelo
   `RUNNER_TRACKING_ID` que o runner põe no ambiente, ou pela pasta de trabalho no checkout ou na worktree da mutação,
   porque o macOS esconde o ambiente do `xcodebuild`), desliga os simuladores do job ("ReferenceApp CI", "ReferenceApp
-  Mutation" e os clones `XMR-…` e "Clone N of …", apagados) e termina o log com "Nada do job ficou vivo" ou um aviso
-  com o que ficou. Só por nome, pelo id e pela pasta do job, nunca `simctl shutdown all` nem `pkill` por nome: o Mac é
+  Mutation", os clones `XMR-<pid>-…` cuja ferramenta já parou e os "Clone N of …", apagados; o clone de uma mutação
+  viva é de outro job e fica) e termina o log com "Nada do job ficou vivo" ou um aviso com o que ficou. Só por nome, pelo id e pela pasta do job, nunca `simctl shutdown all` nem `pkill` por nome: o Mac é
   dividido. Medido em 30/11: `swift test` e o SwiftLint não deixam nada; o `xcodebuild` desliga o simulador sozinho
   no fim e num SIGINT, mas morto com SIGKILL deixa o "ReferenceApp CI" ligado com 218 processos, filhos do launchd e
   sem o ambiente do job, que a limpeza do próprio runner não acha.
@@ -1167,7 +1167,8 @@ Uma auditoria por leitura (sem build) apontou bugs e custos do molde. Conferido 
 - **Nos apps:** a skill `novo-app-ios` copia o `.github/` com o resto do commit. Nos apps existentes, junto com o CI,
   na migração: no Android, o mesmo `env` e o mesmo passo final em cada job que chama o Gradle; no iOS, o
   `Scripts/ci_simulator.py` com os nomes dos simuladores e a pasta da mutação do app, e o mesmo passo final em todo
-  job.
+  job. Urgente onde há mutação no CI: no primeiro PR com o passo (30/11), ele desligou dois clones `XMR-` ligados de
+  um "Pesado" do ReciboJa cancelado um minuto antes no mesmo runner (o runner matou a ferramenta e deixou os clones).
 
 ## Pendências fora do ReferenceApp
 
