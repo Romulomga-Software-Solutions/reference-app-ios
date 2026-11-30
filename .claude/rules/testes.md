@@ -15,7 +15,9 @@ paths:
   sobrevivente novo num arquivo em 100 % (`Scripts/mutation-perfect.txt`). Sobrevivente se resolve com teste novo ou
   asserção mais forte no teste espelho, nunca mudando o código de produção; equivalente só entra no
   `Scripts/mutation-equivalents.tsv` (uma linha de motivo) com o ok do dono. Acima de 30 min estimados o script para:
-  pergunte ao dono antes do `--yes`. Nunca num hook. O fluxo inteiro (casos, testes primeiro, implementação,
+  pergunte ao dono antes do `--yes`. Nunca num hook. O andamento, uma linha a cada 30 s (feitos, mortos,
+  sobreviventes, previsão de término), é o `Scripts/mutation-progress.sh` em outro terminal (só iOS: a rodada leva
+  horas no simulador; o PIT do Android roda em minutos). O fluxo inteiro (casos, testes primeiro, implementação,
   mutação) é a skill `testes-primeiro`, que também diz como instalar a ferramenta numa máquina nova.
 - Swift Testing; `Tests/` espelha `Sources/`, com o nome da tela ou da parte; `Mocks/` só dublês. Toda ViewModel tem o
   seu teste no espelho (garantido: Harmonize).
