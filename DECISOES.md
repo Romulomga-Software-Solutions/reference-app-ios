@@ -1146,9 +1146,13 @@ Uma auditoria por leitura (sem build) apontou bugs e custos do molde. Conferido 
 
 - **Decisão (dono):** todo job do CI termina sem deixar processo dele no runner, passe, falhe ou seja cancelado. No
   Android, os dois workflows desligam o daemon do Gradle (`GRADLE_OPTS: "-Dorg.gradle.daemon=false"` no nível do
-  workflow) e cada job termina com um passo `if: always()` que roda `./gradlew --stop || true` e `pkill -f
-  KotlinCompileDaemon || true` (o daemon do Kotlin nasce à parte do Gradle). O `gradle.properties` não muda: o daemon
-  continua ligado no Mac do dono. No iOS, cada job termina com o passo "Encerrar simuladores e processos" (`if:
+  workflow) e cada job termina com o passo "Encerrar daemons" (`if: always()`, `scripts/ci_stop_daemons.sh`): encerra
+  os processos `java` cujo ambiente tem o `RUNNER_TRACKING_ID` do job (o daemon do Gradle, os workers e o daemon do
+  Kotlin, que nasce à parte do Gradle e sobrevive ao build, filho do launchd, até 2 h ocioso) e termina o log com
+  "Nada do job ficou vivo" ou um aviso com o que ficou. O macOS mostra ao dono o ambiente de um `java` (`ps -E`); só
+  esconde o dos binários do sistema. Nunca `pkill -f KotlinCompileDaemon` nem `./gradlew --stop` (a primeira versão,
+  de 30/11): os dois alcançam os daemons de outro job, porque o `~/.gradle` e a pasta do daemon do Kotlin são do
+  usuário do runner. O `gradle.properties` não muda: o daemon continua ligado no Mac do dono. No iOS, cada job termina com o passo "Encerrar simuladores e processos" (`if:
   always()`, `python3 Scripts/ci_simulator.py down`): encerra os processos do job que ainda rodam (pelo
   `RUNNER_TRACKING_ID` que o runner põe no ambiente, ou pela pasta de trabalho no checkout ou na worktree da mutação,
   porque o macOS esconde o ambiente do `xcodebuild`), desliga os simuladores do job ("ReferenceApp CI", "ReferenceApp
@@ -1163,7 +1167,8 @@ Uma auditoria por leitura (sem build) apontou bugs e custos do molde. Conferido 
 - **Descartado:** `org.gradle.daemon=false` no `gradle.properties` (tiraria o daemon também do Mac do dono, onde ele
   economiza a partida de cada build); só o `--stop` no fim, sem desligar o daemon (um job cancelado no meio de um passo
   ainda deixaria o daemon até o passo final, e um runner que cai antes dele, para sempre); diminuir o heap (o
-  `includeBuild` do DSKit e do CoreKit fica sem memória com menos).
+  `includeBuild` do DSKit e do CoreKit fica sem memória com menos); o Kotlin `in-process` no CI (some o daemon do
+  Kotlin, mas cada chamada do Gradle compila numa JVM fria).
 - **Nos apps:** a skill `novo-app-ios` copia o `.github/` com o resto do commit. Nos apps existentes, junto com o CI,
   na migração: no Android, o mesmo `env` e o mesmo passo final em cada job que chama o Gradle; no iOS, o
   `Scripts/ci_simulator.py` com os nomes dos simuladores e a pasta da mutação do app, e o mesmo passo final em todo
