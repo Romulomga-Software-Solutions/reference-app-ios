@@ -1,8 +1,8 @@
 import CoreKitNetwork
 import CoreKitTesting
 import Foundation
-import Testing
 @testable import ReferenceApp
+import Testing
 
 /// `HolidaysViewModel` (`Features/Holidays/`): what is the view model's (the state the screen draws, the year, the
 /// title, the toast). Loading once per year and dropping stale answers are the cache's, tested in CoreKit.
@@ -14,7 +14,7 @@ struct HolidaysViewModelTests {
     private let now = Date(timeIntervalSince1970: 1_781_524_800)
 
     private func answerEveryYear() {
-        for year in 2025...2027 {
+        for year in 2_025...2_027 {
             network.answer(BrasilAPI.holidays(year: year), with: #"[{"date":"\#(year)-12-25","name":"Natal \#(year)","type":"national"}]"#)
         }
     }
@@ -23,7 +23,7 @@ struct HolidaysViewModelTests {
     @Test func aYearAlreadyReadComesWithObservingAndNothingBefore() async {
         answerEveryYear()
         let repository = HolidaysRepository(network: network)
-        await repository.refresh(2026)
+        await repository.refresh(2_026)
 
         let viewModel = HolidaysViewModel(repository: repository, now: { now })
         #expect(viewModel.content == .notRead)
@@ -32,7 +32,7 @@ struct HolidaysViewModelTests {
         let observing = Task { await viewModel.observe() }
         defer { observing.cancel() }
 
-        #expect(await eventually { viewModel.content == .holidays(repository.snapshot.year(2026).value ?? []) })
+        #expect(await eventually { viewModel.content == .holidays(repository.snapshot.year(2_026).value ?? []) })
     }
 
     @Test func observingLoadsTheYearAndShowsIt() async {
@@ -61,7 +61,7 @@ struct HolidaysViewModelTests {
     }
 
     @Test func aFailureWithNothingShownIsTheScreensAndTheRetryLoads() async {
-        network.fail(BrasilAPI.holidays(year: 2026), with: NetworkMonitorError.notConnected)
+        network.fail(BrasilAPI.holidays(year: 2_026), with: NetworkMonitorError.notConnected)
         let viewModel = HolidaysViewModel(repository: HolidaysRepository(network: network), now: { now })
         let observing = Task { await viewModel.observe() }
         defer { observing.cancel() }
@@ -78,12 +78,12 @@ struct HolidaysViewModelTests {
     @Test func aFailedRefreshWithTheListOnScreenKeepsItAndSaysSo() async {
         answerEveryYear()
         let repository = HolidaysRepository(network: network)
-        await repository.refresh(2026)
+        await repository.refresh(2_026)
         let viewModel = HolidaysViewModel(repository: repository, now: { now })
         let observing = Task { await viewModel.observe() }
         defer { observing.cancel() }
         #expect(await eventually { viewModel.holidays?.value != nil })
-        network.fail(BrasilAPI.holidays(year: 2026), with: NetworkResponseError.internalServerError(nil))
+        network.fail(BrasilAPI.holidays(year: 2_026), with: NetworkResponseError.internalServerError(nil))
 
         await viewModel.refresh()
 
@@ -96,7 +96,7 @@ struct HolidaysViewModelTests {
     @Test func twoTapsOnRetryAskTheServerOnce() async {
         answerEveryYear()
         let repository = HolidaysRepository(network: network)
-        await repository.refresh(2026)
+        await repository.refresh(2_026)
         let viewModel = HolidaysViewModel(repository: repository, now: { now })
         let asked = network.calls.count
 

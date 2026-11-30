@@ -6,6 +6,71 @@ nuances no próprio `CLAUDE.md`. Cada decisão abaixo tem o que mudou, por quê,
 em cada app ao migrar ("Nos apps"); o Homer aparece como exemplo porque é o maior. O desenho final está no
 [`ARQUITETURA.md`](ARQUITETURA.md); este arquivo é o registro do caminho.
 
+
+## Índice
+
+A coluna "Relação" vem das referências que as decisões fazem umas às outras: quando uma mudou ou completou outra, as
+duas leem juntas. A data é a da decisão (as sem data são da revisão de 17 e 18/11). O detalhe de cada uma, com o
+porquê e o que foi descartado, vem depois.
+
+| Nº | Decisão | Área | Data | Relação |
+|---|---|---|---|---|
+| 1 | `App/` só com a raiz | Composição | 17–18/11 |  |
+| 2 | `App/DependencyContainer/` | Composição | 17–18/11 |  |
+| 3 e 4 | Sem `ScreenBuilder`: a raiz passa uma closure | Composição | 17–18/11 |  |
+| 5 | Toda tela tem ViewModel | Telas | 17–18/11 |  |
+| 6 | Toda ViewModel é montada em `Navigation/` | Navegação | 17–18/11 | pasta renomeada pela 16 |
+| 7 | `Navigator` do CoreKit 0.1.6 | Navegação | 17–18/11 |  |
+| 8 | Cada rota diz como aparece: `presentation` (CoreKit 0.1.7, `a2f8a97`) | Navegação | 17–18/11 |  |
+| 9 | Telas na telemetria pela navegação | Analytics | 17–18/11 |  |
+| 10 | O aviso de falha é da tela que gravou | Telas | 17–18/11 |  |
+| 11 | `.dsTheme(.default)` | Visual | 17–18/11 |  |
+| 12 | `DesignSystem/` e `Symbol` | Visual | 17–18/11 |  |
+| 13 | Textos e localização (documentado nesta revisão; sem mudança de código) | Textos | 17–18/11 |  |
+| 14 | Tudo no `Destination`, sem builder por feature | Navegação | 17–18/11 |  |
+| 15 | A casca das abas mora em `Navigation/`, sem genérico | Navegação | 17–18/11 | pasta renomeada pela 16 |
+| 16 | `Coordinator/` vira `Navigation/` | Navegação | 17–18/11 | renomeia a pasta das 6 e 15 |
+| 17 | `Domain/`: modelos de negócio e regras, sem pacote; o `@Model` só em `Data/` | Domínio | 17–18/11 |  |
+| 18 | Extensões precisam se justificar; sai o `Layout.swift` | Visual | 17–18/11 |  |
+| 19 | Sem `AppClock`: o tempo entra como `now: () -> Date` | Domínio | 17–18/11 |  |
+| 20 | Analytics é do CoreKit; o app guarda só os eventos | Analytics | 17–18/11 |  |
+| 21 | `Data/` só com pastas: `Store/`, um arquivo por assunto, `Settings/` | Dados | 17–18/11 |  |
+| 22 | `AppSettings` mora em `Services/Settings/` | Serviços | 17–18/11 |  |
+| 23 | Feature de uma tela sem subpasta; `Mocks/` só com dublês | Testes | 17–18/11 |  |
+| 24 | CoreKit pensado para um app qualquer, e a rede entra nele | CoreKit | 17–18/11 |  |
+| 25 | Os três jeitos de um assunto: offline, online e meio a meio | Dados | 17–18/11 |  |
+| 26 | Num app com login, o `Navigator` mora na raiz (CoreKit 0.1.16 e 0.1.17) | Navegação | 17–18/11 |  |
+| 27 | Auditoria externa de 18/11: o que entrou e o que ficou de fora | Auditoria | 17–18/11 |  |
+| 28 | O `init` da ViewModel não lê nada (segunda auditoria, 18/11) | Telas | 17–18/11 |  |
+| 29 | O fluxo de uma tela segue só o seu assunto | Dados | 18/11 |  |
+| 30 | O `apply` do sync fica na thread principal, medido | Dados | 18/11 |  |
+| 31 | O banco abre fora do `init` do `App` | Composição | 18/11 |  |
+| 32 | Um enum de conteúdo por tela, sem genérico | Telas | 18/11 |  |
+| 33 | Texto que o String Catalog não enxerga | Textos | 18/11 |  |
+| 34 | Regras que vieram das auditorias do Homer | Auditoria | 21/11 |  |
+| 35 | O que a sexta auditoria do Homer achou que vale para qualquer app | Auditoria | 21/11 |  |
+| 36 | O contador na aba é de uma ViewModel; a casca só desenha | Navegação | 22/11 |  |
+| 37 | Build do Android em convention plugins, com catálogo e ktlint | Android | 25/11 |  |
+| 38 | Capturas de tela com Roborazzi | Android | 25/11 |  |
+| 39 | Baseline profile e macrobenchmark | Android | 25/11 |  |
+| 40 | Dublês à mão, sem mock; estado de tela pelo `stateInScreen` | Android | 25/11 |  |
+| 41 | O que do Now in Android fica de fora, e por quê | Android | 25/11 |  |
+| 42 | Extensão que não se justifica no app também não vai para o DSKit | Visual | 25/11 |  |
+| 43 | Android: a tela fixa a língua em pt-BR, sem copiar os textos das bibliotecas | Android | 25/11 |  |
+| 44 | O Claude Code acerta de primeira: regras por assunto, hooks e regras de arquitetura em segundos | Claude Code | 26/11 | pastas das regras: 46 e 52 |
+| 45 | Uma plataforma por sessão, com o prompt do gêmeo no fim | Processo | 27/11 | repositórios: 46 |
+| 46 | Dois repositórios: `reference-app-ios` e `reference-app-android` | Processo | 27/11 |  |
+| 47 | Mutação nos arquivos mudados e a skill `testes-primeiro` | Testes | 27/11 | frase do CI corrigida pela 50 |
+| 48 | As regras de tamanho do SwiftLint ficam desligadas | Lint | 28/11 |  |
+| 49 | Toda tela abre pela rota, e uma rota pode devolver um valor | Navegação | 29/11 | completa a 9 |
+| 50 | CI no GitHub Actions, num runner self-hosted, sem envio para a loja | Processo | 29/11 | corrige a 47 |
+| 51 | O `.xcodeproj` fica fora do git, menos o `Package.resolved` | Projeto | 29/11 |  |
+| 52 | Documentação em camadas para o Claude Code, e caminho citado que não existe falha | Claude Code | 29/11 | completa a 44 |
+| 53 | Android: faixa da minor no catálogo e o lock do Gradle | Android | 29/11 | completa a 51 |
+| 54 | A baseline do SwiftLint zerada | Lint | 29/11 | completa a 48 |
+| 55 | Todo texto de tela está no String Catalog | Textos | 29/11 | completa a 13 e a 33 |
+| 56 | O CI não deixa processo vivo no runner | Processo | 30/11 | completa a 50 |
+
 **Como o Claude Code fica configurado (ordem combinada):**
 
 1. Terminar a revisão aqui.
@@ -703,10 +768,10 @@ Uma auditoria por leitura (sem build) apontou bugs e custos do molde. Conferido 
   ViewModels repetem a mesma combinação de repositórios, em `data/<assunto>/` com `operator fun invoke`.
 - **Sincronização própria com WorkManager:** já existe o `SyncWork` do CoreKit-Android com o Worker do app.
 - **Flavors `demo`/`prod`:** dobrariam as variantes; os dados de exemplo das capturas vêm dos `XSamples`.
-- **CI (item 12), adiado:** o dono não tem CI por enquanto. As tarefas (`:build-logic:convention:check`, `ktlint`,
-  `lintDebug`, `testDebugUnitTest` com o ATF, `verifyRoborazziDebug` no Mac, `assembleRelease`, `:benchmarks:assemble`)
-  rodam na máquina antes de cada envio. Quando houver CI, ele roda os testes com `-Proborazzi.test.verify=false` (o
-  ATF vale, a comparação de pixel fica no Mac) e nunca gera o perfil (que é do aparelho de verdade).
+- **CI (item 12):** adiado até 29/11, quando entrou a decisão 50. O CI roda os testes com
+  `-Proborazzi.test.verify=false` (o ATF vale, a comparação de pixel fica no "Pesado" e no Mac do dono) e nunca gera
+  o perfil (que é do aparelho de verdade). O `assembleRelease` e o `:benchmarks:assemble` continuam na máquina, antes
+  de cada envio.
 - **Módulos `core:*` e por feature (itens 13 e 14):** só com um gatilho medido: o build incremental do `:app` passando
   de um limite combinado, uma feature que precisa existir fora do app, ou as regras de fronteira do teste de
   arquitetura difíceis de manter. Antes de qualquer módulo, tirar os ciclos entre features e o `core/` que importa
@@ -835,7 +900,7 @@ Uma auditoria por leitura (sem build) apontou bugs e custos do molde. Conferido 
   num arquivo em 100 %. Sobrevivente se resolve com teste, nunca mudando o código; equivalente só com o ok do dono, numa
   lista que o Claude Code pergunta antes de editar. A skill `testes-primeiro` é o fluxo: casos em linguagem natural
   aprovados pelo dono, testes escritos por um subagente Sonnet que não vê a implementação (o Opus na segunda falha
-  seguida), implementação sem mexer neles, mutação. Manual, nunca num hook; no iOS, também pelo botão do CI (decisão 50).
+  seguida), implementação sem mexer neles, mutação. Manual, nunca num hook; também pelo botão do CI (decisão 50).
 - **Por quê:** teste que passa sem pegar erro (asserção fraca, caso que falta) só aparece quando alguém muda a linha
   testada. No piloto (Events do Homer), a nota de cobertura parecia boa e a mutação achou o preço `"0"`, o limite de
   `isPast` e uma asserção que não via a primeira aparição.
@@ -914,8 +979,24 @@ Uma auditoria por leitura (sem build) apontou bugs e custos do molde. Conferido 
   nasce com o CI; ele usa o mesmo runner quando o runner atende o repositório novo (um runner da organização
   atende todos os repositórios do grupo dele). Num plano pago do GitHub, cada repositório liga a branch protection
   da `main` exigindo o job "Arquitetura, lint e testes de unidade". Os apps existentes ganham o CI e as tags do
-  fastlane quando migrarem. No Android, o item 12 (CI adiado) continua até uma sessão de lá montar o gêmeo (`./gradlew` com
-  `-Proborazzi.test.verify=false`, como diz o item).
+  fastlane quando migrarem. O Android ganhou o gêmeo no mesmo dia (abaixo).
+- **No Android (29/11):** o mesmo runner, os mesmos dois workflows e os mesmos nomes. O "CI" roda
+  `:build-logic:convention:check`, `:architecture:test`, `ktlint`, `:app:lintDebug` e `:app:testDebugUnitTest
+  -Proborazzi.test.verify=false` (item 12 da decisão 41), com o build dos testes (`:app:assembleDebugUnitTest`)
+  num passo à parte, como no iOS. O "Pesado" roda o `verifyRoborazziDebug` (o runner é um Mac,
+  como a máquina que grava; uma diferença só do runner vai para o dono, o CI nunca regrava) e depois o
+  `scripts/mutation.sh --base origin/main`. A mutação ganhou o orçamento do iOS: estima pelo tamanho dos arquivos
+  (o PIT não conta mutantes sem rodar), para acima de 30 min com a saída 3, e o `--yes` é a mesma caixa do botão. O
+  "Ferramentas" (`scripts/ci_tools.sh`) confere o JDK 21 e o Android SDK e os passa aos passos seguintes, porque o
+  serviço do runner não lê o perfil do shell e o checkout não tem `local.properties`. Nenhuma pasta nova fora do
+  checkout: o `~/.gradle` já guarda o build cache e as dependências, e o Gradle trava o acesso concorrente. O Android
+  ganhou também o fastlane (`build`, `upload`, `beta`, `release`, `status`) com as regras de tag do iOS: o bundle sai
+  assinado com a chave de upload pelas propriedades `android.injected.signing.*` e com a versão pelas
+  `referenceapp.versionCode`/`referenceapp.versionName` (o `android.injected.version.*` só vale no Android Studio), o `upload` vai ao teste interno e o
+  `release` promove o build à produção. Aprovada, a versão espera o dono publicar, como o `release` do iOS (dono,
+  29/11): a Play não segura um envio só, então a "Publicação gerenciada" do Play Console fica ligada em todo app, e o
+  `release` lembra de conferi-la (a API não diz se está ligada). O esqueleto ainda não tem app na Play nem chave de upload: as lanes ficam
+  prontas para o primeiro app que publicar, e a primeira versão vai à mão pelo Play Console.
 
 ## 51. O `.xcodeproj` fica fora do git, menos o `Package.resolved` (29/11)
 
@@ -936,7 +1017,163 @@ Uma auditoria por leitura (sem build) apontou bugs e custos do molde. Conferido 
 - **Nos apps:** a skill `novo-app-ios` já não copia o `.xcodeproj`; o app novo herda o `.gitignore` e o passo do CI, e
   precisa commitar o `Package.resolved` gerado na primeira abertura. Nos apps existentes, na migração: `git rm
   --cached` do projeto, o `.gitignore` e o primeiro `Package.resolved` no git. Só do iOS: o Android não tem projeto
-  gerado (o `gradle/libs.versions.toml` já fixa as versões).
+  gerado; as versões de lá têm faixa e lock próprios (decisão 53).
+
+## 52. Documentação em camadas para o Claude Code, e caminho citado que não existe falha (29/11)
+
+- **Decisão (dono):** cada camada carrega só o que precisa. O `CLAUDE.md` do projeto fica com o que vale em toda
+  tarefa (verificação, as armadilhas que atravessam o app, flags, comandos): de 133 para 70 linhas. As armadilhas de um
+  assunto vão para o `.claude/rules/` dele, que só carrega quando o Claude Code toca num arquivo do escopo (banco,
+  `@Model` e cancelamento em `dados.md`, abertura e segundo plano em `composicao.md`, prova de regra e Harmonize em
+  `testes.md`, XcodeGen e CI em `projeto.md`, que passa a cobrir `.github/` e `Scripts/`). Um procedimento de uma vez
+  por máquina vira passo de skill (a instalação da mutação, na `testes-primeiro`). O `ARQUITETURA.md` ganha no topo
+  "O padrão em uma página" e um sumário; este arquivo, o índice. Regra nova no teste de arquitetura
+  (`DocumentedPathsTests`): todo caminho citado entre crases no `CLAUDE.md`, no `ARQUITETURA.md`, no `README.md`, nas
+  rules e nas skills existe; só os caminhos das pastas do iOS (este arquivo e o `ARQUITETURA.md` também citam as do
+  Android), com o que fica fora do git de propósito numa lista curta.
+- **Por quê:** o `CLAUDE.md` entra em toda sessão; uma armadilha do banco ali ocupa contexto numa tarefa de texto. Os
+  dois documentos do padrão somam 1.875 linhas e não tinham por onde começar. E a documentação derivava sem ninguém ver:
+  `ios/textos.md` e `ios/design-system.md` (pastas de antes da divisão em dois repositórios), o caminho das flags no
+  `CLAUDE.md` e o "job de CI escrito e desligado" (decisão 50). O Claude Code lê o documento como verdade.
+- **Descartado:** dividir o `ARQUITETURA.md` em arquivos por seção (o hook compara o arquivo com o do Android, e a skill
+  `novo-app-ios` o copia inteiro); uma decisão por arquivo no `DECISOES.md` (o índice resolve o "por onde começar"
+  sem mudar o histórico); `@import` do `ARQUITETURA.md` no `CLAUDE.md` (carregaria 900 linhas em toda sessão).
+- **Nos apps:** o `CLAUDE.md` de cada app passa a ter só o que vale em toda tarefa, e as armadilhas vão para as rules
+  do assunto; a skill `novo-app-ios` copia este repositório, então o app novo já nasce assim. No Android, o
+  equivalente numa sessão de lá: o `CLAUDE.md` enxuto, as armadilhas nas rules e a mesma conferência de caminhos no
+  teste de arquitetura dele.
+- **No Android (29/11):** o `CLAUDE.md` foi de 118 para 69 linhas. As capturas no Mac e a prova de regra foram para
+  `testes.md`; o baseline profile e as variantes `.benchmark`, o CI, o fastlane e as versões (decisão 53), para
+  `projeto.md`, que passou a cobrir `.github/`, `scripts/`, `fastlane/` e os `gradle.lockfile`; a mutação numa máquina
+  nova, para a skill `testes-primeiro`. A regra é o `DocumentedPathsTest` do `:architecture` (`everyCitedPathExists`,
+  `theRuleCatchesAStalePath`), com as pastas do Android, comparando nome a nome (o disco do Mac não diferencia
+  maiúsculas), ignorando também a reticência de três pontos, e com os documentos e a árvore do repositório como
+  entradas do teste (senão o Gradle o daria por atualizado depois de um arquivo apagado). Achou `android/testes.md` e
+  `android/design-system.md` no `telas.md`, corrigidos.
+
+## 53. Android: faixa da minor no catálogo e o lock do Gradle, como o `minorVersion` e o `Package.resolved` (29/11)
+
+- **Decisão (dono):** as bibliotecas do Android pedem a versão mais nova da minor, como o iOS pede o CoreKit e o DSKit
+  com `minorVersion`. O `gradle/libs.versions.toml` diz a faixa (`"[1.13.0,1.14)"`: de 1.13.0 até antes da 1.14), e
+  o lock do Gradle (`<módulo>/gradle.lockfile` e o `settings-gradle.lockfile`, no git) diz o que compila. O build só
+  usa o lock e falha quando ele não atende ao catálogo ou não tem uma dependência nova. A versão só sobe por
+  `python3 scripts/libs.py update`, que leva os submódulos à tag mais nova da faixa e regrava os locks
+  (`./gradlew resolveAndLockAll --write-locks`); o diff vai num PR, com a esteira.
+- **Exatos, sem faixa:** AGP, Kotlin e KSP (o `includeBuild` faz um build só com os submódulos, e o AGP não aceita duas
+  versões), os plugins e o que anda com um plugin (Hilt, Room, Roborazzi, benchmark, PIT), o BOM do Compose (a versão é
+  uma data) e as versões do Android (SDKs, Java).
+- **Submódulos:** o DSKit-Android e o CoreKit-Android entram pelo código, e a coordenada do catálogo é trocada pelo
+  `includeBuild`: a faixa (`dskit = "[0.1.18,0.2)"`) diz a minor, e o lock é o commit do submódulo, que tem de ser uma
+  tag dentro dela.
+- **Duas proteções que a faixa pedia** (`DependencyLocking.kt`, no `build-logic`): um módulo pedido por faixa nunca
+  pega alfa, beta ou rc (o Maven põe `1.13.1-rc01` antes de `1.14`); e cada classpath de compilação segue o de
+  execução. Sem a segunda, no primeiro lock (29/11), o lifecycle compilaria na 2.11.1 e rodaria na 2.11.0: a 2.11.1
+  saiu sem todos os artefatos do grupo atômico do androidx, e só a execução os tem.
+- **No CI:** o passo "Versões" (`python3 scripts/libs.py check`) confere os submódulos e roda o
+  `./gradlew checkDependencyLocks`, que compara cada faixa declarada numa configuração com a versão travada nela.
+  Existe porque, para um lock fora da faixa, o Gradle 9.6 só diz "has no target nodes". Provado com o piso do
+  `activityCompose` acima do lock e com o do `corekit` acima da tag, plantados e desfeitos. Uma dependência nova fora
+  do lock o próprio Gradle recusa, com recado claro ("not part of the dependency lock state").
+- **Por quê:** o mesmo do iOS (decisão 51): cada máquina e o CI compilam as mesmas versões, que mudam num commit, e
+  a atualização não edita o catálogo, que pede o ok do dono.
+- **Descartado:** versões exatas com o Dependabot abrindo um PR por versão nova (mais comum no Android, mas a versão
+  nova chega como edição no catálogo); a dependency verification do Gradle (protege o artefato, não escolhe a versão).
+- **Nos apps:** os apps Android ganham as faixas, o `DependencyLocking.kt`, os locks, o `scripts/libs.py` e o passo do
+  CI quando migrarem. No iOS nada muda: é o que o `minorVersion` e o `Package.resolved` já fazem.
+
+## 54. A baseline do SwiftLint zerada (29/11)
+
+- **Decisão (dono):** o esqueleto não carrega dívida de lint: a `.swiftlint.baseline.json` é `[]`, com as 79 entradas
+  corrigidas no código. A ordem dos imports, o `_` nos números e as vírgulas finais saíram pelo `swiftlint --fix`
+  (conferido: nada além dessas três regras mudou); o resto à mão (atributos na linha que a configuração pede, o `!`
+  dos testes, o `v1`, o comentário de documentação solto, as cadeias de chamadas). Duas mudanças de regra, com o ok do
+  dono: `function_parameter_count` aceita até 7, porque o `NetworkServing` do CoreKit tem pedidos com 6 e 7
+  parâmetros e todo dublê dele repete a assinatura; e a mensagem do `ds_progress_view` aponta o `DSLoadingState` do
+  DSKit (citava componentes que não existem). Feriados e a tela de abertura usam o `DSLoadingState`; na abertura,
+  sobre a cor de destaque, com `.tint` e `.foregroundStyle` em `Color.onAccent`.
+- **Por quê:** o esqueleto é copiado por todo app novo: uma baseline com 79 entradas ensinava que dívida é normal e
+  passava para cada cópia. E nenhuma regra é desligada para zerar a conta: nada de `swiftlint:disable` novo; quando o
+  código não pode mudar, a regra muda com o ok do dono, para todos os arquivos.
+- **Descartado:** `swiftlint:disable:next` nas seis assinaturas do `NetworkServing` (contorna a regra arquivo a
+  arquivo); deixar as seis na baseline; mudar a API do CoreKit agora (um tipo de pedido no lugar dos parâmetros: fica
+  para uma sessão do CoreKit, se o dono quiser).
+- **Nos apps:** a skill `novo-app-ios` copia o lint e a baseline vazia, então o app novo nasce sem dívida. Nos
+  existentes, zerar a baseline na migração, do mesmo jeito. No Android, o equivalente numa sessão de lá: zerar as
+  baselines do ktlint e do Android Lint, sem desligar regra.
+- **No Android (29/11):** não havia baseline do ktlint nem do Android Lint, nem supressão no código (`@Suppress`,
+  `ktlint-disable`, `@SuppressLint`, `tools:ignore`). Duas regras do ktlint estavam desligadas desde o esqueleto
+  (`property-naming` e `filename`): ligadas, o código passa sem correção, e o dono as ligou para não deixar entrar
+  dívida nova. A tarefa `ktlint` não passava pelo `build-logic` nem pelos `*.gradle.kts` (só o hook, arquivo a arquivo), e
+  lá havia um import fora de ordem no `RoborazziConventionPlugin.kt`, corrigido. Agora o `.ktlint` confere, em cada
+  módulo, o `src/` e os `.kts` dele, e a raiz o aplica para conferir o `build-logic/` e os `.kts` dela, com o
+  `java-base` (sem ele o ktlint-cli tem duas variantes iguais para o Gradle) e o lock de versões da 53. No Android Lint continuam desligadas só as três de "há versão
+  mais nova" (`AndroidGradlePluginVersion`, `GradleDependency`, `NewerVersionAvailable`), que dependem do dia e não do
+  código. O carregamento já era o `DSLoadingState` do DSKit-Android, com legenda (`message`) ou sem, e a tela de abertura
+  troca o indicador pelo `LocalDSLoadingIndicator` (o `Color.onAccent` de lá). A regra de lint do DSKit-Android
+  (`DSProgressIndicator`) só pegava o `CircularProgressIndicator()` sem argumentos; o dono decidiu corrigi-la na lib,
+  para valer em todos os apps. Desde o DSKit-Android 0.1.19, todo indicador indeterminado do Material fora do DSKit é
+  erro, com ou sem argumentos; ficam livres o determinado (`progress = …`) e o escrito direto no
+  `LocalDSLoadingIndicator provides { … }` (um lambda guardado num `val` antes do `provides` é erro).
+
+## 55. Todo texto de tela está no String Catalog (29/11)
+
+- **Decisão (dono):** regra nova no teste de arquitetura (`CatalogTextsTests`): todo texto que uma tela desenha está no
+  `Localizable.xcstrings`. Ela lê o primeiro literal de `Text`, `Button`, `Label`, `TextField`, `SecureField`, `Toggle`,
+  `navigationTitle` e `ProgressView`, e os literais de `title:` e `message:` (os componentes do DSKit), e deixa de fora
+  o `#if DEBUG` (previews e dados de exemplo), os comentários e o texto com interpolação (a chave dele é `%@`/`%lld`).
+  Junto, a regra do catálogo (decisão 33) pega também a propriedade ou a função `String` que devolve um ternário de
+  dois literais (o `screenTitle` do editor de Itens, que virou `LocalizedStringResource`), e o `ds_progress_view` pega
+  o `ProgressView` com legenda.
+- **Por quê:** o `xcodebuild` não grava o catálogo, só um build dentro do Xcode, e o Claude Code nunca compila lá. Em
+  29/11 faltavam quatro textos: "Editar item" (o ternário `String`, que o Xcode extrai só no primeiro ramo) e os três
+  do seletor de itens da decisão 49. Num app de uma língua só o texto aparece igual, e o erro só surge no dia de uma
+  tradução, ou no catálogo que o dono revisa.
+- **Descartado:** compilar no Xcode pelo MCP a cada texto novo (depende do Xcode aberto e não vale no CI); um script
+  que regera o catálogo (o formato é do Xcode, e um script que escreve nele briga com o próximo build).
+- **Nos apps:** o teste vem com a skill `novo-app-ios`. Nos apps existentes, na migração: rodar a regra, acrescentar o
+  que faltar no catálogo e manter. No Android, o equivalente numa sessão de lá, se fizer sentido: lá os textos moram
+  no `strings.xml` e a tela os lê por `stringResource`; ver numa sessão de lá se o lint ou o teste de arquitetura já
+  barra um literal no Compose.
+- **No Android (29/11):** a regra já existia no teste de arquitetura ("literal text in a screen", desde o esqueleto):
+  `Text("…")` e os argumentos `title`, `message`, `label`, `text`, `headline`, `supporting` e `contentDescription` com
+  literal, em `feature/`, `designsystem/` e `app/`. Lá não há o problema do `xcodebuild`: o `strings.xml` é o próprio
+  arquivo, e um `stringResource` com chave que não existe não compila. A brecha era o texto que um componente do
+  DSKit-Android recebe por posição (`DSButton("Salvar", …)`, `DSListItem("…")`), e a regra passou a pegá-lo, menos o
+  `DSPreview…` dos previews; o dado de exemplo (`XSamples`) não passa por um componente. Como as outras desse teste, ela
+  lê linha a linha: um literal na linha seguinte ao `DSButton(` escapa.
+
+## 56. O CI não deixa processo vivo no runner (30/11)
+
+- **Decisão (dono):** todo job do CI termina sem deixar processo dele no runner, passe, falhe ou seja cancelado. No
+  Android, os dois workflows desligam o daemon do Gradle (`GRADLE_OPTS: "-Dorg.gradle.daemon=false"` no nível do
+  workflow) e cada job termina com o passo "Encerrar daemons" (`if: always()`, `scripts/ci_stop_daemons.sh`): encerra
+  os processos `java` cujo ambiente tem o `RUNNER_TRACKING_ID` do job (o daemon do Gradle, os workers e o daemon do
+  Kotlin, que nasce à parte do Gradle e sobrevive ao build, filho do launchd, até 2 h ocioso) e termina o log com
+  "Nada do job ficou vivo" ou um aviso com o que ficou. O macOS mostra ao dono o ambiente de um `java` (`ps -E`); só
+  esconde o dos binários do sistema. Nunca `pkill -f KotlinCompileDaemon` nem `./gradlew --stop` (a primeira versão,
+  de 30/11): os dois alcançam os daemons de outro job, porque o `~/.gradle` e a pasta do daemon do Kotlin são do
+  usuário do runner. O `gradle.properties` não muda: o daemon continua ligado no Mac do dono. No iOS, cada job termina com o passo "Encerrar simuladores e processos" (`if:
+  always()`, `python3 Scripts/ci_simulator.py down`): encerra os processos do job que ainda rodam (pelo
+  `RUNNER_TRACKING_ID` que o runner põe no ambiente, ou pela pasta de trabalho no checkout ou na worktree da mutação,
+  porque o macOS esconde o ambiente do `xcodebuild`), desliga os simuladores do job ("ReferenceApp CI", "ReferenceApp
+  Mutation", os clones `XMR-<pid>-…` cuja ferramenta já parou e os "Clone N of …", apagados; o clone de uma mutação
+  viva é de outro job e fica) e termina o log com "Nada do job ficou vivo" ou um aviso com o que ficou. Só por nome, pelo id e pela pasta do job, nunca `simctl shutdown all` nem `pkill` por nome: o Mac é
+  dividido. Medido em 30/11: `swift test` e o SwiftLint não deixam nada; o `xcodebuild` desliga o simulador sozinho
+  no fim e num SIGINT, mas morto com SIGKILL deixa o "ReferenceApp CI" ligado com 218 processos, filhos do launchd e
+  sem o ambiente do job, que a limpeza do próprio runner não acha.
+- **Por quê:** o runner é um Mac só (o MacBook Air), dividido entre os jobs do iOS e os do Android. O Gradle deixava
+  daemons vivos até 3 h, cada um com até 4 GB de heap (`org.gradle.jvmargs=-Xmx4096m`), e a mutação do iOS parou duas
+  vezes por falta de memória de troca.
+- **Descartado:** `org.gradle.daemon=false` no `gradle.properties` (tiraria o daemon também do Mac do dono, onde ele
+  economiza a partida de cada build); só o `--stop` no fim, sem desligar o daemon (um job cancelado no meio de um passo
+  ainda deixaria o daemon até o passo final, e um runner que cai antes dele, para sempre); diminuir o heap (o
+  `includeBuild` do DSKit e do CoreKit fica sem memória com menos); o Kotlin `in-process` no CI (some o daemon do
+  Kotlin, mas cada chamada do Gradle compila numa JVM fria).
+- **Nos apps:** a skill `novo-app-ios` copia o `.github/` com o resto do commit. Nos apps existentes, junto com o CI,
+  na migração: no Android, o mesmo `env` e o mesmo passo final em cada job que chama o Gradle; no iOS, o
+  `Scripts/ci_simulator.py` com os nomes dos simuladores e a pasta da mutação do app, e o mesmo passo final em todo
+  job. Urgente onde há mutação no CI: no primeiro PR com o passo (30/11), ele desligou dois clones `XMR-` ligados de
+  um "Pesado" do ReciboJa cancelado um minuto antes no mesmo runner (o runner matou a ferramenta e deixou os clones).
 
 ## Pendências fora do ReferenceApp
 

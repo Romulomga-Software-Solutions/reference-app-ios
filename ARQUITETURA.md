@@ -3,7 +3,8 @@
 Como o app é organizado, onde mora cada tipo de regra e onde pôr uma coisa nova. **O ReferenceApp é o esqueleto de
 todos os apps e a fonte do padrão:** o `CLAUDE.md` global aponta para cá, a skill `novo-app-ios` copia o último commit
 deste repositório (não tem cópia própria) e cada app segue o que está aqui; o que um app tem a
-mais (rede, login, widget) entra no `ARQUITETURA.md` dele, e as nuances (flags, armadilhas, decisões) no `CLAUDE.md`.
+mais (rede, login, widget) entra no `ARQUITETURA.md` dele, as nuances (flags, decisões da entrevista) no `CLAUDE.md` e
+as armadilhas de cada assunto no `.claude/rules/` dele.
 Quem muda a organização, ou uma regra, muda na mesma entrega o código, este documento, o `DECISOES.md` e o teste de
 arquitetura, com as suítes verdes. As decisões tomadas na revisão de 2026-11-17, com
 o porquê, o que foi descartado e o que conferir em cada app, estão em [`DECISOES.md`](DECISOES.md).
@@ -13,10 +14,60 @@ o porquê, o que foi descartado e o que conferir em cada app, estão em [`DECISO
 > fica diferente do outro). As partes "Android" descrevem o que existe lá, ao lado do iOS; o que muda por plataforma
 > está dito onde aparece. Cada app tem uma cópia deste arquivo com o que ele tem a mais.
 
-O `CLAUDE.md` do projeto guarda o que é só dele (decisões, flags, armadilhas); aqui fica a forma, com o porquê. As
-regras que o Claude Code precisa ao mexer num arquivo moram em `.claude/rules/ios/` e `.claude/rules/android/`, um
-assunto por arquivo, cada um limitado às pastas dele e dizendo de que seção daqui veio; as que uma ferramenta garante
-(lint, teste de arquitetura, hook) aparecem lá numa linha, com "(garantido: …)". Decisão 44.
+O `CLAUDE.md` do projeto guarda só o que vale em toda tarefa (verificação, flags, comandos e as armadilhas que
+atravessam o app); aqui fica a forma, com o porquê. As regras que o Claude Code precisa ao mexer num arquivo moram em
+`.claude/rules/` de cada repositório, um assunto por arquivo, cada um limitado às pastas dele, com as armadilhas do
+assunto e dizendo de que seção daqui veio; as que uma ferramenta garante (lint, teste de arquitetura, hook) aparecem lá
+numa linha, com "(garantido: …)". Decisões 44 e 52.
+
+## O padrão em uma página
+
+Quem chega lê isto; o resto do arquivo é o detalhe de cada linha, com o porquê.
+
+1. **Camadas:** a View só desenha → a ViewModel tem o estado e as regras da tela → o store ou o repositório é a fonte
+   da verdade e entrega um fluxo → serviço e rede → o domínio, só modelos e regras puras (`Foundation`). A dependência
+   só desce. ([Camadas](#camadas))
+2. **Toda tela tem ViewModel**, montada só na navegação; o `init` não lê nada. Sem singleton nem service locator;
+   protocolo só onde há troca real. ([Telas e ViewModels](#telas-e-viewmodels), [DI](#di))
+3. **A tela segue um fluxo** do store: nunca guarda a lista "dela" nem segura modelo do banco ou DTO.
+   ([Dados](#dados-o-store-é-a-fonte-da-verdade))
+4. **Cada assunto escolhe um dos três jeitos:** offline, online ou meio a meio com sync; na dúvida, offline.
+   ([Os três jeitos de um assunto](#os-três-jeitos-de-um-assunto))
+5. **Toque duplo:** toda ação assíncrona que grava, envia, apaga, abre ou pergunta passa por `SingleFlight`; o botão lê
+   `isRunning`. ([Toque duplo](#toque-duplo-singleflight))
+6. **Salvar que falha** mantém a tela com o digitado e avisa; nunca fecha calado. Cancelamento não é falha.
+   ([Uma ação de ponta a ponta](#uma-ação-de-ponta-a-ponta-salvar-item))
+7. **Toda tela abre pela rota**, e uma rota pode devolver um valor; a ViewModel nunca segura a navegação.
+   ([Navegação](#navegação))
+8. **O tempo entra por parâmetro:** nada lê `Date()` numa View, numa ViewModel ou no domínio.
+   ([Onde mora cada tipo de regra](#onde-mora-cada-tipo-de-regra))
+9. **Textos** no String Catalog (pt-BR); texto que depende de decisão sai da ViewModel e é testado ali. **Telemetria**
+   nunca identifica alguém, e uma chave nos Ajustes desliga tudo. ([Textos](#textos-e-localização),
+   [Analytics](#analytics-firebase-e-o-que-mais-o-app-usar))
+10. **Base comum:** o não visual no CoreKit, o visual no DSKit (e os gêmeos Android); nunca recriar no app o que eles
+    têm. ([Projeto](#projeto))
+11. **Regra verificável é garantida por ferramenta:** lint, teste de arquitetura em segundos (cada regra provada por
+    uma violação plantada), hooks do Claude Code e CI em todo PR; violação antiga vai para uma baseline que só diminui.
+    ([Teste de arquitetura](#teste-de-arquitetura), [Testes](#testes-cada-regra-testada-uma-vez-onde-ela-mora))
+12. **Processo:** GitHub flow (branch curta, PR com CI verde, squash); cada build enviado é uma tag; uma sessão do
+    Claude Code mexe numa plataforma só e entrega o prompt para o gêmeo. ([Projeto](#projeto))
+
+Coisa nova e não sabe onde pôr: [Onde pôr uma coisa nova](#onde-pôr-uma-coisa-nova). Por que algo é assim: o índice
+do [`DECISOES.md`](DECISOES.md).
+
+## Sumário
+
+- [Camadas](#camadas) · [Composição](#composição-app) · [Domínio](#domínio-o-negócio-sem-infraestrutura) ·
+  [Dados](#dados-o-store-é-a-fonte-da-verdade) · [Os três jeitos de um assunto](#os-três-jeitos-de-um-assunto) ·
+  [Sessão](#sessão-app-com-conta)
+- [Telas e ViewModels](#telas-e-viewmodels) · [Textos e localização](#textos-e-localização) ·
+  [Ícones](#ícones-designsystemsymbolswift) · [DI](#di) · [Navegação](#navegação) ·
+  [Analytics](#analytics-firebase-e-o-que-mais-o-app-usar)
+- [Projeto](#projeto) · [Mapa das pastas (iOS)](#mapa-das-pastas-ios) ·
+  [Mapa das pastas (Android)](#mapa-das-pastas-android)
+- [Uma ação de ponta a ponta](#uma-ação-de-ponta-a-ponta-salvar-item) · [Toque duplo](#toque-duplo-singleflight) ·
+  [Onde pôr uma coisa nova](#onde-pôr-uma-coisa-nova)
+- [Testes](#testes-cada-regra-testada-uma-vez-onde-ela-mora) · [Teste de arquitetura](#teste-de-arquitetura)
 
 ## Camadas
 
@@ -595,6 +646,9 @@ guarda só a lista de eventos. Não há protocolo, classe nem espião de analyti
     os dois juntos. O simulador é o "ReferenceApp CI", criado no runtime mais novo se faltar e desligado no fim
     (`Scripts/ci_simulator.py`). Sem segredos: os testes sobem no container de preview. Depois do `xcodegen`, o CI
     resolve os pacotes só pelo `Package.resolved` e falha se ele não atende ao `project.yml` ou se a resolução o muda.
+    O CI não deixa processo vivo no runner (decisão 56): todo job termina, mesmo com falha ou cancelado, com
+    `python3 Scripts/ci_simulator.py down`, que encerra os processos do job (pelo `RUNNER_TRACKING_ID` ou pela pasta de
+    trabalho), desliga os simuladores do job, apaga os clones e diz no log o que ficou.
 - **Android:** Gradle com Kotlin DSL, JDK 21, minSdk 30, Kotlin e AGP iguais aos do DSKit-Android e do
   CoreKit-Android (entram por `includeBuild`, como submódulos numa tag, e o AGP não aceita duas versões no mesmo
   build). Os passos do Now in Android (decisões 37 a 41):
@@ -602,8 +656,15 @@ guarda só a lista de eventos. Não há protocolo, classe nem espião de analyti
     `.android.test`, `.jvm.library`, `.compose`, `.hilt`, `.ktlint`, `.lint`, `.roborazzi`, `.baselineprofile`). O
     `build.gradle.kts` de um módulo só aplica plugins e declara o que é dele (namespace, applicationId, build types,
     dependências). Nada de `buildSrc` nem de script aplicado com `apply(from = …)`.
-  - **Versões** só em `gradle/libs.versions.toml`, com as do `build-logic` e os ids dos convention plugins.
-  - **ktlint** pelo plugin `.ktlint` (entra no `check`; `ktlintFormat` corrige); **Android Lint** com avisos como erro
+  - **Versões** só em `gradle/libs.versions.toml`, com as do `build-logic` e os ids dos convention plugins. A
+    biblioteca pede uma faixa da minor (`"[1.13.0,1.14)"`, o `minorVersion` do iOS), e o que compila é o lock
+    (`<módulo>/gradle.lockfile`, no git), como o `Package.resolved`; a faixa nunca pega pré-lançamento, e a compilação
+    segue a versão da execução. Ficam exatos AGP, Kotlin e KSP (iguais aos dos submódulos), os plugins e o que anda com
+    eles, e o BOM do Compose. O DSKit-Android e o CoreKit-Android têm a faixa no catálogo e a tag do submódulo como
+    lock. `python3 scripts/libs.py update` leva tudo à versão mais nova da faixa; o CI confere com o `check`
+    (decisão 53).
+  - **ktlint** pelo plugin `.ktlint` (entra no `check`; `ktlintFormat` corrige; na raiz, confere o `build-logic/` e
+    os `.kts`); **Android Lint** com avisos como erro
     pelo `.lint` (`checkDependencies`, SARIF), com as regras do DSKit-Android vindas no AAR. Sem Detekt nem Spotless.
   - **Capturas** pelo `.roborazzi` (ver Testes) e **baseline profile** pelo `.baselineprofile`: o `:benchmarks`
     (`com.android.test`) tem um gerador para a abertura e um por aba, e as medições (abertura a frio, troca de aba).
@@ -611,7 +672,20 @@ guarda só a lista de eventos. Não há protocolo, classe nem espião de analyti
     antes de cada versão de loja (`./gradlew :app:generateReleaseBaselineProfile`). As variantes do plugin
     (`nonMinifiedRelease`, `benchmarkRelease`) copiam o release, não são depuráveis e têm `applicationIdSuffix =
     ".benchmark"`, para nunca substituírem o app de loja no aparelho.
-  - **Sem CI por enquanto:** as tarefas rodam na máquina, antes de cada envio (os comandos estão no `README.md`).
+  - **Publicação** por fastlane (lanes no `CLAUDE.md`), sempre à mão, nunca pelo CI, com o mesmo GitHub flow e as
+    mesmas tags do iOS. O `build` gera o bundle assinado com a chave de upload (version code = o maior da Play + 1)
+    de uma árvore limpa com o commit no GitHub; o `upload` o sobe ao teste interno e marca `v<versão>+<build>`; o
+    `release` promove esse build à produção, que vai à revisão, e marca `v<versão>`. Aprovada, a versão espera o dono
+    publicar, como no iOS: a "Publicação gerenciada" do Play Console fica ligada em todo app.
+  - **CI:** o mesmo runner self-hosted (decisão 50). O `ci.yml`: `:build-logic:convention:check`,
+    `:architecture:test`, `ktlint`, `:app:lintDebug` e `:app:testDebugUnitTest -Proborazzi.test.verify=false` (o ATF
+    vale; a comparação de pixel fica no "Pesado" e no Mac do dono). O `heavy.yml`: o `verifyRoborazziDebug` e depois
+    a mutação nos arquivos mudados contra a main, com o mesmo orçamento e a mesma caixa do iOS. O build cache e as
+    dependências moram no `~/.gradle`, fora do checkout, e o Gradle trava o acesso de dois runners no mesmo Mac. O
+    perfil nunca é gerado no CI (é do aparelho de verdade). O CI não deixa processo vivo no runner (decisão 56): os
+    dois workflows rodam sem daemon do Gradle (`GRADLE_OPTS: "-Dorg.gradle.daemon=false"`) e cada job termina, mesmo
+    com falha ou cancelado, com `scripts/ci_stop_daemons.sh`, que encerra só os processos `java` do job (pelo
+    `RUNNER_TRACKING_ID` no ambiente) e diz no log o que ficou; o `gradle.properties` mantém o daemon no Mac do dono.
 
 ## Mapa das pastas (iOS)
 
@@ -820,7 +894,7 @@ mutante: cada um abre o app no simulador; o script para acima de 30 min estimado
 convention plugin `<app>.mutation`, um arquivo por vez só com o teste espelho (segundos). Função de uma linha não vira
 mutante no iOS: lá a garantia continua sendo o teste espelho. Uma morte em que o código mutado nem rodou (o simulador não
 falou com o teste) é "sem veredito", nunca nota. O fluxo inteiro, dos casos aprovados à mutação, é a skill
-`testes-primeiro` de cada repositório. No iOS, o CI também a roda, pelo botão (`heavy.yml`); no Android, ainda sem CI.
+`testes-primeiro` de cada repositório. Nos dois, o CI também a roda, pelo botão (`heavy.yml`).
 
 ## Teste de arquitetura
 
@@ -856,6 +930,12 @@ com arquivo e linha quando:
   um repositório), contando comentário, texto e `#if DEBUG` como fora (`DomainKnowsNoOneTests`);
 - uma classe de `Data/` com `clear()` não é `SessionCache`, ou o container a monta fora de `sessionCaches.keep(...)`
   (`SessionCacheRegistrationTests`, que lê `Data/` e o container);
+- um caminho citado entre crases no `CLAUDE.md`, no `ARQUITETURA.md`, no `README.md`, nas rules ou nas skills não
+  existe (`DocumentedPathsTests`; só os caminhos das pastas do iOS, porque este arquivo também cita as do Android, e
+  nome a nome, porque o disco do Mac não diferencia `Sources/` de `sources/`);
+- um texto que uma tela desenha (`Text`, `Button`, `Label`, `TextField`, `navigationTitle`, `title:`/`message:` de um
+  componente) não está no `Localizable.xcstrings` (`CatalogTextsTests`; fora `#if DEBUG`, comentário e texto com
+  interpolação), porque o `xcodebuild` não grava o catálogo;
 - um ternário de dois literais é atribuído a uma propriedade, ou um literal entra numa tupla (o texto não chega ao
   catalog; ver "Textos e localização"). Essa regra atravessa linhas e lê o arquivo inteiro, fora do
   `ArchitectureCheck`;
@@ -893,7 +973,8 @@ o conteúdo proposto.
 **Android** (`architecture/`, módulo JVM desde a decisão 44): o `ArchitectureTest`, sobre o `ArchitectureCheck` do
 `corekit-testing`, tem as mesmas regras com os nomes do Android (`@Entity` no lugar de `@Model`, `Navigator`,
 `hiltViewModel`, `BuildConfig` só em `di/`, as flags lidas só em `di/`, `SharedPreferences` só em `core/` e `di/`,
-texto literal numa tela no lugar do catalog) e as da proposta Now in Android:
+texto literal numa tela no lugar do catalog, também o que um componente do DSKit recebe por posição) e as da proposta
+Now in Android:
 
 - um `stateIn(` em `feature/` (use `stateInScreen`), ou `SharingStarted.Eagerly`/`Lazily` em qualquer lugar;
 - uma ViewModel expõe `MutableStateFlow`/`MutableSharedFlow` sem `private`;
@@ -921,7 +1002,12 @@ O `BuildFilesTest` lê os `*.gradle.kts` (fora os submódulos) e falha quando:
   não tem regra do pacote do app, o `:benchmarks` não tem o gerador da abertura (`includeInStartupProfile = true`), ou
   uma aba do `TopLevelDestination` não tem o seu `<Aba>BaselineProfile`.
 
+O `DocumentedPathsTest` é o `DocumentedPathsTests` do iOS: um caminho citado entre crases no `CLAUDE.md`, no
+`ARQUITETURA.md`, no `README.md`, nas rules ou nas skills tem de existir. Só confere os caminhos das pastas do Android
+(`app/`, `build-logic/`, `gradle/`, `scripts/`, `.claude/`, `.github/`, `feature/`, `data/`, minúsculas), nome a nome,
+porque o disco do Mac não diferencia `Data/` de `data/`; aceita o caminho relativo ao pacote do app, e o tipo sem o `.kt`.
+
 Testes ao lado conferem que as regras enxergam as telas, plantam uma violação por regra (cada uma tem de voltar com o
 nome dela) e conferem que as formas permitidas passam. **Regra nova entra no teste junto com o texto daqui e com a sua
 violação plantada**; para provar no código de verdade, plante a violação num arquivo, rode só `ArchitectureTests` e
-desfaça (ver a armadilha no `CLAUDE.md`).
+desfaça (ver `testes.md`, nas rules).

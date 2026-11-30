@@ -2,8 +2,8 @@ import CoreKitNetwork
 import CoreKitSync
 import CoreKitTesting
 import Foundation
-import Testing
 @testable import ReferenceApp
+import Testing
 
 /// `BanksViewModel` (`Features/Banks/`): what is the view model's (the state the screen draws, the search, the status
 /// line, the toast). What a sync writes is `BanksSync`'s; when it runs, the engine's and `BanksRepository`'s.

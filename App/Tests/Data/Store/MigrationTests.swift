@@ -1,8 +1,8 @@
 import CoreKitPersistence
 import Foundation
+@testable import ReferenceApp
 import SwiftData
 import Testing
-@testable import ReferenceApp
 
 /// An installed V1 database opens on the current schema with its items: freezing V1 before adding V2 is what makes the
 /// stage migrate (skip the freeze and V1 silently becomes V2, and every installed store fails to open).
@@ -13,12 +13,12 @@ struct MigrationTests {
         defer { try? FileManager.default.removeItem(at: file) }
 
         do {
-            let v1 = try ModelContainer(
+            let firstVersion = try ModelContainer(
                 for: Schema(versionedSchema: SchemaV1.self),
                 configurations: ModelConfiguration(url: file)
             )
-            v1.mainContext.insert(SchemaV1.ItemRecord(title: "De antes", note: "V1"))
-            try v1.mainContext.save()
+            firstVersion.mainContext.insert(SchemaV1.ItemRecord(title: "De antes", note: "V1"))
+            try firstVersion.mainContext.save()
         }
 
         let store = try StoreSyncTests.store(at: file)

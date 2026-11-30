@@ -2,9 +2,9 @@ import CoreKitAnalytics
 import CoreKitPersistence
 import CoreKitSync
 import Foundation
+@testable import ReferenceApp
 import SwiftData
 import Testing
-@testable import ReferenceApp
 
 /// The outbox the sync engine reads, in the app's database: oldest first, each outcome saved, and what was queued still
 /// there when the database opens again (the app closed with changes waiting).

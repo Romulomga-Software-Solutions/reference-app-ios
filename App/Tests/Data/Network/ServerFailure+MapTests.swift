@@ -1,7 +1,7 @@
 import CoreKitNetwork
 import Foundation
-import Testing
 @testable import ReferenceApp
+import Testing
 
 /// What a screen tells apart, and the cancellations that are never a failure (the cache blocks and the engine take
 /// `nil` as "the request gave up").

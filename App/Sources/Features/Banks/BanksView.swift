@@ -28,14 +28,13 @@ struct BanksView: View {
         .accessibilityIdentifier(A11yID.retry)
     }
 
-    @ViewBuilder
-    private var content: some View {
+    @ViewBuilder private var content: some View {
         switch viewModel.content {
         case .notRead:
             Color.clear
 
         case .loading:
-            ProgressView("Baixando a lista de bancos")
+            DSLoadingState(message: "Baixando a lista de bancos")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
 
         case .needsConnection:

@@ -1,8 +1,8 @@
 import CoreKitSync
 import CoreKitTesting
 import Foundation
-import Testing
 @testable import ReferenceApp
+import Testing
 
 /// The banks screen's rule of freshness: opening reads the server when the copy is a day old, or there is none.
 @MainActor
@@ -18,7 +18,7 @@ struct BanksRepositoryTests {
     @Test func aCopyFromTodayIsLeftAloneAndOneADayOldIsReadAgain() async throws {
         network.answer(BrasilAPI.banks, with: "[]")
         let now = Date(timeIntervalSince1970: 1_000_000)
-        store.setSyncState(SyncState(syncedAt: now.addingTimeInterval(-3600)), subject: BanksSync.subject)
+        store.setSyncState(SyncState(syncedAt: now.addingTimeInterval(-3_600)), subject: BanksSync.subject)
         try store.saveOrThrow()
 
         repository(now: now).syncIfStale()

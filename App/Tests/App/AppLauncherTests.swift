@@ -2,9 +2,9 @@ import CoreKitAnalytics
 import CoreKitPersistence
 import CoreKitTesting
 import Foundation
+@testable import ReferenceApp
 import SwiftData
 import Testing
-@testable import ReferenceApp
 
 /// `AppLauncher` (`App/DependencyContainer/DependencyContainer+Launch.swift`): the store opens off the App's `init`,
 /// once per process, and what arrives meanwhile (a deep link, a background run) waits for it.

@@ -32,7 +32,8 @@ final class ItemEditorViewModel {
         itemID == nil
     }
 
-    var screenTitle: String {
+    /// A resource, not a `String`: both texts reach the String Catalog (a `String` ternary gives Xcode only the first).
+    var screenTitle: LocalizedStringResource {
         isNew ? "Novo item" : "Editar item"
     }
 

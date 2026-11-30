@@ -1,7 +1,7 @@
 import CoreKitTesting
 import Foundation
-import Testing
 @testable import ReferenceApp
+import Testing
 
 /// `SettingsViewModel` (`Features/Settings/`).
 @MainActor

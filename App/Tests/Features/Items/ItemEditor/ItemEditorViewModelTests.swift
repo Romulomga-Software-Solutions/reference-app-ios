@@ -1,6 +1,6 @@
 import Foundation
-import Testing
 @testable import ReferenceApp
+import Testing
 
 /// `ItemEditorViewModel` (`Features/Items/ItemEditor/`): the latch, the validation, the failed save that keeps the
 /// sheet and says so, and the form's read-once. The rollback of a failed save is the store's.
@@ -93,10 +93,10 @@ struct ItemEditorViewModelTests {
 
     @Test func theScreenTitleSaysNewItemOrEditItem() throws {
         let newItem = ItemEditorViewModel(itemID: nil, store: store)
-        #expect(newItem.screenTitle == "Novo item")
+        #expect(String(localized: newItem.screenTitle) == "Novo item")
 
         let item = try #require(store.createItem(title: "Antigo", note: ""))
         let existing = ItemEditorViewModel(itemID: item.id, store: store)
-        #expect(existing.screenTitle == "Editar item")
+        #expect(String(localized: existing.screenTitle) == "Editar item")
     }
 }

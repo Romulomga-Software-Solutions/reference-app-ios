@@ -41,6 +41,14 @@ def total_mutants():
         return None
 
 
+def planned():
+    """The fingerprints of this run's mutants: the journal outlives a run, and an older run's entries don't count."""
+    try:
+        return {m["fingerprint"] for m in json.load(open(PLAN))["mutants"] if "fingerprint" in m}
+    except (OSError, ValueError, KeyError):
+        return set()
+
+
 def results():
     counts = {"killed": 0, "survived": 0, "timeout": 0, "unviable": 0, "noCoverage": 0}
     durations = []
@@ -48,11 +56,19 @@ def results():
         lines = open(JOURNAL).read().splitlines()
     except OSError:
         return counts, durations
-    for line in lines:
+    wanted = planned()
+    latest = {}
+    for number, line in enumerate(lines):
         try:
             entry = json.loads(line)
         except ValueError:
             continue
+        fingerprint = entry.get("fingerprint")
+        if wanted and fingerprint is not None and fingerprint not in wanted:
+            continue
+        # One result per mutant, the last one written.
+        latest[fingerprint if fingerprint is not None else f"line-{number}"] = entry
+    for entry in latest.values():
         status = entry.get("status")
         # {"kind": "killed", "by": "<test>"} / {"kind": "survived"} (swift-mutation-testing 1.7.1).
         name = status.get("kind", "") if isinstance(status, dict) else str(status or "")
