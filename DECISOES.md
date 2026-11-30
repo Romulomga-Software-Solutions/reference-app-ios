@@ -69,6 +69,7 @@ porquê e o que foi descartado, vem depois.
 | 53 | Android: faixa da minor no catálogo e o lock do Gradle | Android | 29/11 | completa a 51 |
 | 54 | A baseline do SwiftLint zerada | Lint | 29/11 | completa a 48 |
 | 55 | Todo texto de tela está no String Catalog | Textos | 29/11 | completa a 13 e a 33 |
+| 56 | O CI não deixa processo vivo no runner | Processo | 30/11 | completa a 50 |
 
 **Como o Claude Code fica configurado (ordem combinada):**
 
@@ -1140,6 +1141,33 @@ Uma auditoria por leitura (sem build) apontou bugs e custos do molde. Conferido 
   DSKit-Android recebe por posição (`DSButton("Salvar", …)`, `DSListItem("…")`), e a regra passou a pegá-lo, menos o
   `DSPreview…` dos previews; o dado de exemplo (`XSamples`) não passa por um componente. Como as outras desse teste, ela
   lê linha a linha: um literal na linha seguinte ao `DSButton(` escapa.
+
+## 56. O CI não deixa processo vivo no runner (30/11)
+
+- **Decisão (dono):** todo job do CI termina sem deixar processo dele no runner, passe, falhe ou seja cancelado. No
+  Android, os dois workflows desligam o daemon do Gradle (`GRADLE_OPTS: "-Dorg.gradle.daemon=false"` no nível do
+  workflow) e cada job termina com um passo `if: always()` que roda `./gradlew --stop || true` e `pkill -f
+  KotlinCompileDaemon || true` (o daemon do Kotlin nasce à parte do Gradle). O `gradle.properties` não muda: o daemon
+  continua ligado no Mac do dono. No iOS, cada job termina com o passo "Encerrar simuladores e processos" (`if:
+  always()`, `python3 Scripts/ci_simulator.py down`): encerra os processos do job que ainda rodam (pelo
+  `RUNNER_TRACKING_ID` que o runner põe no ambiente, ou pela pasta de trabalho no checkout ou na worktree da mutação,
+  porque o macOS esconde o ambiente do `xcodebuild`), desliga os simuladores do job ("ReferenceApp CI", "ReferenceApp
+  Mutation" e os clones `XMR-…` e "Clone N of …", apagados) e termina o log com "Nada do job ficou vivo" ou um aviso
+  com o que ficou. Só por nome, pelo id e pela pasta do job, nunca `simctl shutdown all` nem `pkill` por nome: o Mac é
+  dividido. Medido em 30/11: `swift test` e o SwiftLint não deixam nada; o `xcodebuild` desliga o simulador sozinho
+  no fim e num SIGINT, mas morto com SIGKILL deixa o "ReferenceApp CI" ligado com 218 processos, filhos do launchd e
+  sem o ambiente do job, que a limpeza do próprio runner não acha.
+- **Por quê:** o runner é um Mac só (o MacBook Air), dividido entre os jobs do iOS e os do Android. O Gradle deixava
+  daemons vivos até 3 h, cada um com até 4 GB de heap (`org.gradle.jvmargs=-Xmx4096m`), e a mutação do iOS parou duas
+  vezes por falta de memória de troca.
+- **Descartado:** `org.gradle.daemon=false` no `gradle.properties` (tiraria o daemon também do Mac do dono, onde ele
+  economiza a partida de cada build); só o `--stop` no fim, sem desligar o daemon (um job cancelado no meio de um passo
+  ainda deixaria o daemon até o passo final, e um runner que cai antes dele, para sempre); diminuir o heap (o
+  `includeBuild` do DSKit e do CoreKit fica sem memória com menos).
+- **Nos apps:** a skill `novo-app-ios` copia o `.github/` com o resto do commit. Nos apps existentes, junto com o CI,
+  na migração: no Android, o mesmo `env` e o mesmo passo final em cada job que chama o Gradle; no iOS, o
+  `Scripts/ci_simulator.py` com os nomes dos simuladores e a pasta da mutação do app, e o mesmo passo final em todo
+  job.
 
 ## Pendências fora do ReferenceApp
 

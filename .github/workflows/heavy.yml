@@ -59,10 +59,6 @@ jobs:
             -resultBundlePath "$RUNNER_TEMP/ui-tests.xcresult" \
             test
 
-      - name: Desliga o simulador
-        if: always()
-        run: python3 Scripts/ci_simulator.py down
-
       - name: Resultado dos testes
         if: failure()
         uses: actions/upload-artifact@v7
@@ -71,6 +67,14 @@ jobs:
           path: ${{ runner.temp }}/ui-tests.xcresult
           retention-days: 7
           if-no-files-found: ignore
+
+      # DECISOES 56: the job leaves nothing alive on the runner, passed, failed or cancelled. The simulators are born
+      # from CoreSimulator, not from the job, so the runner's own cleanup never finds them; the log ends with what was
+      # stopped and "Nada do job ficou vivo", or a warning naming what was left.
+      - name: Encerrar simuladores e processos
+        if: always()
+        timeout-minutes: 5
+        run: python3 Scripts/ci_simulator.py down
 
   mutation:
     name: Mutação nos arquivos mudados
@@ -101,3 +105,11 @@ jobs:
           else
             Scripts/mutation.sh --base "$BASE"
           fi
+
+      # DECISOES 56: the job leaves nothing alive on the runner, passed, failed or cancelled. The simulators are born
+      # from CoreSimulator, not from the job, so the runner's own cleanup never finds them; the log ends with what was
+      # stopped and "Nada do job ficou vivo", or a warning naming what was left.
+      - name: Encerrar simuladores e processos
+        if: always()
+        timeout-minutes: 5
+        run: python3 Scripts/ci_simulator.py down

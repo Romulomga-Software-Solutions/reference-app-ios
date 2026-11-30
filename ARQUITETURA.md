@@ -646,6 +646,9 @@ guarda só a lista de eventos. Não há protocolo, classe nem espião de analyti
     os dois juntos. O simulador é o "ReferenceApp CI", criado no runtime mais novo se faltar e desligado no fim
     (`Scripts/ci_simulator.py`). Sem segredos: os testes sobem no container de preview. Depois do `xcodegen`, o CI
     resolve os pacotes só pelo `Package.resolved` e falha se ele não atende ao `project.yml` ou se a resolução o muda.
+    O CI não deixa processo vivo no runner (decisão 56): todo job termina, mesmo com falha ou cancelado, com
+    `python3 Scripts/ci_simulator.py down`, que encerra os processos do job (pelo `RUNNER_TRACKING_ID` ou pela pasta de
+    trabalho), desliga os simuladores do job, apaga os clones e diz no log o que ficou.
 - **Android:** Gradle com Kotlin DSL, JDK 21, minSdk 30, Kotlin e AGP iguais aos do DSKit-Android e do
   CoreKit-Android (entram por `includeBuild`, como submódulos numa tag, e o AGP não aceita duas versões no mesmo
   build). Os passos do Now in Android (decisões 37 a 41):
@@ -679,7 +682,10 @@ guarda só a lista de eventos. Não há protocolo, classe nem espião de analyti
     vale; a comparação de pixel fica no "Pesado" e no Mac do dono). O `heavy.yml`: o `verifyRoborazziDebug` e depois
     a mutação nos arquivos mudados contra a main, com o mesmo orçamento e a mesma caixa do iOS. O build cache e as
     dependências moram no `~/.gradle`, fora do checkout, e o Gradle trava o acesso de dois runners no mesmo Mac. O
-    perfil nunca é gerado no CI (é do aparelho de verdade).
+    perfil nunca é gerado no CI (é do aparelho de verdade). O CI não deixa processo vivo no runner (decisão 56): os
+    dois workflows rodam sem daemon do Gradle (`GRADLE_OPTS: "-Dorg.gradle.daemon=false"`) e cada job termina, mesmo
+    com falha, com `./gradlew --stop` e `pkill -f KotlinCompileDaemon`; o `gradle.properties` mantém o daemon no Mac
+    do dono.
 
 ## Mapa das pastas (iOS)
 
