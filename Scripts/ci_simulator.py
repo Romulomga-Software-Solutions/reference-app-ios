@@ -212,7 +212,13 @@ def down():
     workspace = os.environ.get("GITHUB_WORKSPACE", "")
     job_folders = [workspace, os.path.expanduser("~/Library/Caches/referenceapp-mutation")] if workspace else []
     spared = ancestors()
-    stop_processes(job_processes(tracking_id, job_folders, spared))
+    # More than one pass: a process stopped in one can start another on its way out (the xcodebuild of a cancelled
+    # run, 30/11, ran a simctl after the first pass had listed the job's processes).
+    for _ in range(3):
+        running = job_processes(tracking_id, job_folders, spared)
+        if not running:
+            break
+        stop_processes(running)
     stop_simulators()
 
     sets = device_sets()
