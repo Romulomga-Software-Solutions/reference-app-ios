@@ -366,9 +366,18 @@ def describe_orphans(orphans):
 
 
 def swap_free_mb():
+    """The swap left, in MB; None when there is nothing to measure. macOS creates the swap as memory needs it: a Mac
+    just restarted reads "total = 0 used = 0 free = 0", which is no swap in use, not a full one (30/11)."""
     text = run(["sysctl", "-n", "vm.swapusage"], check=False).stdout
-    found = re.search(r"free = ([0-9]+)[.,]?([0-9]*)M", text)  # the decimal mark follows the Mac's locale
-    return float(f"{found.group(1)}.{found.group(2) or 0}") if found else None
+
+    def megabytes(field):
+        found = re.search(field + r" = ([0-9]+)[.,]?([0-9]*)M", text)  # the decimal mark follows the Mac's locale
+        return float(f"{found.group(1)}.{found.group(2) or 0}") if found else None
+
+    total, free = megabytes("total"), megabytes("free")
+    if total is None or free is None or total == 0:
+        return None
+    return free
 
 
 def guarded(command, cwd):
