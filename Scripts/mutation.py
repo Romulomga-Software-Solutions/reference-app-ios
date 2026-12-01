@@ -21,6 +21,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 APP = "App/Sources/"
@@ -339,7 +340,13 @@ def mark_perfect(rows):
 
 # MARK: one run of the tool
 
-MIN_SWAP_FREE_MB = 300
+# The Mac's own signal before it freezes: memory pressure "critical" (kern.memorystatus_vm_pressure_level 4; 1 is
+# normal, 2 a warning), held for a minute. The swap's free space is no guide: macOS adds a swap file as one fills, so a
+# run on the 8 GB runner read 273 MB free while compiling, on a Mac doing nothing else (30/11). What stops the swap
+# from growing is the disk, so a nearly full one stops the run too.
+CRITICAL_PRESSURE = 4
+CRITICAL_SECONDS = 60
+MIN_DISK_FREE_GB = 5
 
 
 def orphan_simulators():
@@ -365,35 +372,45 @@ def describe_orphans(orphans):
 
 
 
-def swap_free_mb():
-    """The swap left, in MB; None when there is nothing to measure. macOS creates the swap as memory needs it: a Mac
-    just restarted reads "total = 0 used = 0 free = 0", which is no swap in use, not a full one (30/11)."""
-    text = run(["sysctl", "-n", "vm.swapusage"], check=False).stdout
+def memory_pressure():
+    """1 normal, 2 warning, 4 critical (the kernel's level); None when it can't be read."""
+    level = run(["sysctl", "-n", "kern.memorystatus_vm_pressure_level"], check=False).stdout.strip()
+    return int(level) if level.isdigit() else None
 
-    def megabytes(field):
-        found = re.search(field + r" = ([0-9]+)[.,]?([0-9]*)M", text)  # the decimal mark follows the Mac's locale
-        return float(f"{found.group(1)}.{found.group(2) or 0}") if found else None
 
-    total, free = megabytes("total"), megabytes("free")
-    if total is None or free is None or total == 0:
-        return None
-    return free
+def disk_free_gb():
+    """Free space where macOS writes the swap files (the VM volume, or the system disk on an older layout)."""
+    folder = "/System/Volumes/VM" if os.path.isdir("/System/Volumes/VM") else "/"
+    stats = os.statvfs(folder)
+    return stats.f_bavail * stats.f_frsize / 1_000_000_000
+
+
+def memory_trouble(critical_since, now):
+    """Why the run must stop, or None. `critical_since` is when the pressure turned critical (None while it isn't)."""
+    if disk_free_gb() < MIN_DISK_FREE_GB:
+        return f"o disco ficou com menos de {MIN_DISK_FREE_GB} GB livres, e a troca de memória não tem onde crescer"
+    if critical_since is not None and now - critical_since >= CRITICAL_SECONDS:
+        return f"a pressão de memória ficou crítica por {CRITICAL_SECONDS} s"
+    return None
 
 
 def guarded(command, cwd):
-    """Run the tool, and stop it when memory runs out: Gradle, two simulators and Spotlight together exhausted the
-    swap and froze the Mac (27/11). The load average is no guide here: a run alone reaches 170 and the Mac is fine."""
+    """Run the tool, and stop it when the Mac runs out of memory: Gradle, two simulators and Spotlight together froze
+    the Mac (27/11). The load average is no guide here: a run alone reaches 170 and the Mac is fine."""
     process = subprocess.Popen(command, cwd=cwd, text=True)
+    critical_since = None
     while True:
         try:
             return process.wait(timeout=20)
         except subprocess.TimeoutExpired:
-            free = swap_free_mb()
-            if free is not None and free < MIN_SWAP_FREE_MB:
+            now = time.time()
+            critical_since = (critical_since or now) if memory_pressure() == CRITICAL_PRESSURE else None
+            reason = memory_trouble(critical_since, now)
+            if reason:
                 process.terminate()
                 orphans = orphan_simulators()
-                say(f"\nPARADO: a troca de memória ficou com {free:.0f} MB livres. Feche o que estiver pesado (um Gradle, "
-                    "outro simulador, um simulador órfão do Previews) e rode de novo."
+                say(f"\nPARADO: {reason}. Feche o que estiver pesado (um Gradle, outro simulador, um simulador órfão "
+                    "do Previews) e rode de novo."
                     + (f"\nSimuladores órfãos ainda de pé:\n{describe_orphans(orphans)}" if orphans else ""))
                 process.wait()
                 return None
@@ -472,9 +489,9 @@ def main():
         say("Simulador de pé sem aparelho (o Xcode fechou sem desligá-lo; ele segura memória e swap):\n"
             f"{describe_orphans(orphans)}\nEncerre e rode de novo.")
         return 2
-    free = swap_free_mb()
-    if free is not None and free < MIN_SWAP_FREE_MB * 2:
-        say(f"A troca de memória tem só {free:.0f} MB livres: feche o que estiver pesado antes da mutação.")
+    if memory_pressure() == CRITICAL_PRESSURE or disk_free_gb() < MIN_DISK_FREE_GB:
+        say(f"A pressão de memória está crítica ou o disco tem menos de {MIN_DISK_FREE_GB} GB livres: feche o que "
+            "estiver pesado (ou libere espaço) antes da mutação.")
         return 2
     before, before_status = snapshot(), status_lines()
     code = 2
